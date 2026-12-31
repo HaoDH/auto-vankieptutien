@@ -12,6 +12,12 @@ Cấu hình → Mods → bấm vào Tự Tu Luyện → **Kiểm bản mới**, 
 ## Phát hành bản mới
 Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh build.sh`, commit và push.
 
+## Vùng ưu tiên theo thọ
+Bảng hiện đang ở vùng nào. Tỉ số = số năm thọ còn lại / số năm cần để đầy tu vi (tính theo nhịp tu thật từ lúc vào cảnh giới, không chậm hơn ngồi chay).
+- Xanh (từ 1,5): săn đủ đan để đạt phẩm cao nhất.
+- Vàng (1,15 đến 1,5): chỉ lấy đan nâng phẩm ở phiên đấu giá gần (đi không quá 3 năm).
+- Đỏ (dưới 1,15, hoặc thọ còn dưới 30 năm): đủ chắc thành là đột phá, phẩm nào cũng được; bỏ chuyến đi xa; tìm và dùng đan tăng thọ.
+
 ## Lưu ý
 - Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.
 - Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.
