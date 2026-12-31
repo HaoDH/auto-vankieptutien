@@ -2512,6 +2512,7 @@
 
     async function banTrangBi() {
       if (!CFG.banDoThua) return;
+      if (giuDanh && giuDanh === khoaMoc()) return; // đang mặc bộ đột phá: công pháp tăng tốc vừa tháo ra không phải đồ thừa
       const nv = run().nhanVat;
       const dangXep = new Set(nv.kinhMach.manh.map((m) => m.item));
       for (const id of Object.keys(nv.tuiDo)) {
