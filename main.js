@@ -592,6 +592,13 @@
       const gan = kip.filter((d) => toi(d) <= nam + 8);
       return (gan.length ? gan.sort((a, b) => hang(a) - hang(b) || toi(a) - toi(b)) : kip.sort((a, b) => toi(a) - toi(b)))[0] || null;
     },
+    // Vùng đỏ: chỉ giữ việc tăng tu vi, thọ, tỉ lệ đột phá; bế quan đứng trên việc vặt
+    locVungDo(ds) {
+      const giu = /^(Bế quan|Uống|Dùng|Xếp|Đột phá|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp)/;
+      const ra = ds.filter((o) => giu.test(o.ten) || (/sự kiện/i.test(o.ten) && /tu vi|thọ|đột phá|đan|quả/i.test(o.lyDo)));
+      for (const o of ra) if (o.ten === 'Bế quan') o.diem = Math.max(o.diem, 95);
+      return ra;
+    },
     // Vùng đỏ: đan nâng phẩm không còn đáng tiền và năm đường
     locKeHoach(kh, vung) {
       if (vung !== 'do' || !kh) return kh;
@@ -599,7 +606,7 @@
     },
     // nút được phép đưa cho AI ở màn lạ: bỏ mọi thứ không hoàn tác, nguy hiểm, tốn đồ và nút menu
     locNutLa(ds) {
-      const cam = /thiêu|huyết độn|rời tông|rời khỏi|phản|xóa|xoá|kiếp mới|quay lại bản|đầu hàng|đánh|giết|tấn công|đột phá|xung kích|tự sát|vứt|bán|hủy|huỷ|đoạn tuyệt|từ bỏ|tặng|hiến|mua|trả giá|nộp|cấu hình|^mod|lưu|nạp|xuất|nhập|báo lỗi|^bắt đầu|^dừng|nhân vật|ngự linh|nhật ký|thế cục|nhân mạch|bản đồ|tỉ thí|chú giải|ghi chú|cảnh trí|danh sách/i;
+      const cam = /thiêu|huyết độn|rời tông|rời khỏi|phản|xóa|xoá|kiếp mới|quay lại bản|đầu hàng|đánh|giết|tấn công|đột phá|xung kích|tự sát|vứt|bán|hủy|huỷ|đoạn tuyệt|từ bỏ|tặng|hiến|mua|trả giá|nộp|cấu hình|^mod|lưu|nạp|xuất|nhập(?! định)|báo lỗi|^bắt đầu|^dừng|nhân vật|ngự linh|nhật ký|thế cục|nhân mạch|bản đồ|tỉ thí|chú giải|ghi chú|cảnh trí|danh sách/i;
       return [...new Set(ds.filter((t) => t.length > 1 && t.length < 90 && !cam.test(t)))].slice(0, 8);
     },
     // mã băm để chia sẻ lựa chọn: bỏ phần riêng của từng ván (năm, hạt giống) và phần chú thích sau nhãn
@@ -804,7 +811,7 @@
       const d = document.createElement('div');
       d.textContent = (run() ? 'Năm ' + Math.floor(run().nam) + ': ' : '') + s;
       nhatKy.prepend(d);
-      while (nhatKy.childElementCount > 40) nhatKy.lastChild.remove();
+      while (nhatKy.childElementCount > 300) nhatKy.lastChild.remove();
       console.info('[TTL]', d.textContent);
     };
     const dung = (lyDo) => { dangChay = false; clearTimeout(hen); nutChay.textContent = 'Bắt đầu'; ghi('Dừng: ' + lyDo); };
@@ -1017,6 +1024,7 @@
       return co;
     }
 
+    const thoCon = () => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi; } catch (x) { return 99; } };
     async function beQuan() {
       // đang ở sư môn thì ngồi trên linh mạch
       if (!nut('Nhập định') && !run().active && g.tongMonView?.() && hoatDongCo('ev.linh_mach_tong_mon')) {
@@ -1037,10 +1045,12 @@
         if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = tichDanTu();
-        if (!(q !== null && q < 5 && bam('1 năm'))) { if (!(co && (q === null || q >= 10) && bam('10 năm'))) bam('5 năm'); }
+        if (!(((q !== null && q < 5) || thoCon() < 6) && bam('1 năm'))) { if (!(co && (q === null || q >= 10) && bam('10 năm'))) bam('5 năm'); }
       }
       await ngu(250);
-      if (!bam('Nhập định')) return false;
+      if (!bam('Nhập định') && !bam('Vẫn nhập định')) return false;
+      // ngồi tốn phần lớn thọ còn lại thì game hỏi lại
+      await ngu(400); bam('Vẫn nhập định');
       lanBeQuan = run().nam;
       ghi('Bế quan' + (pha ? ' phá bình cảnh' : ' 5 năm'));
       return true;
@@ -1450,7 +1460,8 @@
     }
     async function xungKich() {
       if (tiLeHien() === null) { if (!bam('Tiếp tục') && !bam('Chuẩn bị đột phá')) await hoacDung('màn đột phá lạ'); return; }
-      const can = (await canTren()) ?? CFG.tiLeDotPhaToiThieu;
+      const cuoi = thoCon() <= 8;
+      const can = cuoi ? 0 : (await canTren()) ?? CFG.tiLeDotPhaToiThieu;
       // Đan nâng phẩm gắn trước (chỉ được 3 loại), rồi mới tới đan thêm tỉ lệ; không bao giờ đốt thọ
       const oDan = () => [...document.querySelectorAll('input[type=checkbox]')].map((i) => [i, sach(i.closest('label')?.textContent)]);
       for (const mau of vungTho() !== 'do' && CFG.chiPhamCaoNhat ? [/×\s*\d+.*phẩm chất \+/i, /×\s*\d+.*%\s*tỉ lệ/] : [/×\s*\d+.*%\s*tỉ lệ/]) {
@@ -1458,7 +1469,7 @@
       }
       // Màn đại cảnh giới có dòng phẩm; tiểu cảnh giới thì không có
       const coPham = /Phẩm chất nếu thành/i.test(sach(document.body.innerText));
-      const giuPham = coPham && giuPhamDuoc();
+      const giuPham = !cuoi && coPham && giuPhamDuoc();
       if (giuPham) await chonTranPham('Không giới hạn');
       const chacHoanMy = () => /Hoàn Mỹ\s*100\s*%/.test(sach(document.body.innerText));
       // Ưu tiên phẩm cao: đang giữ phẩm cao nhất thì không hạ trần
@@ -1778,6 +1789,8 @@
         if (b) { ghi('AI xử lý màn lạ: ' + ds[n]); b.click(); lap = 0; return; }
       }
       if (await viecDuPhong()) return;
+      const thoat = [...document.querySelectorAll('button')].find((x) => !x.closest('#ttl-panel') && x.getClientRects().length && !x.disabled && /^(Thôi|Đóng|Rời đi)$/.test(sach(x.textContent)));
+      if (thoat && !daHoiLa.has('thoat|' + dau)) { daHoiLa.add('thoat|' + dau); ghi('Kẹt màn hình: đóng lại rồi phân tích lại'); thoat.click(); lap = 0; return; }
       dung(lyDo);
     }
 
@@ -2069,7 +2082,8 @@
         return doc((c, nv) => {
           const con = K().thoNguyenToiDa(nv) - nv.tuoi;
           const can = K().retreatTargetGain(c, { untilExhausted: true });
-          const nam = K().chuanBiBeQuan(c).tuViNam;
+          let nam = K().chuanBiBeQuan(c).tuViNam || 0;
+          try { const sm = slotSuMon(); if (sm) nam = Math.max(nam, thuNgoi(run(), sm).tv || 0); } catch (x) { /* không thử được */ }
           if (!(nam > 0)) return null;
           const ngoi = can / nam;
           return { con, can, ngoi, du: con - ngoi };
@@ -2304,12 +2318,12 @@
         const moc = [r.seed, r.kiep, nv.canhGioi, nv.tieuCanhGioi, quy.thieu].join('|');
         if (moc !== mocQuy) {
           mocQuy = moc;
-          ghi('Quỹ thời gian: còn ' + Math.round(quy.con) + ' năm, tới Đại viên mãn cần ít nhất ' + Math.round(quy.toiThieu) + ' năm tu' + (quy.thieu ? ': không kịp, ưu tiên kéo thọ' : ': kịp, chờ đủ rồi mới xung kích'));
+          ghi('Quỹ thời gian: còn ' + Math.round(quy.con) + ' năm, tới Đại viên mãn (chưa tính bình cảnh) cần ' + Math.round(quy.toiThieu) + ' năm tu' + (quy.thieu ? ': không kịp, ưu tiên kéo thọ' : ': kịp, chờ đủ rồi mới xung kích'));
         }
       }
       // còn đủ năm thì không xung kích sớm ở Hậu kỳ: tỉ lệ và phẩm đều kém hơn Đại viên mãn
       const som = !!quy && !quy.thieu && nv.tieuCanhGioi === 2;
-      if (!som && !choPham && !hoan && !g.breakthroughTabs().dotPha && r.nam - namBoDotPha >= 5 && nut('Đột phá'))
+      if (!som && !choPham && !hoan && !g.breakthroughTabs().dotPha && r.nam - namBoDotPha >= (thoCon() <= 8 ? 1 : 5) && nut('Đột phá'))
         them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
       if (nv.tieuCanhGioi !== 3 && r.nam - namXep >= 3 && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
         them(95, 'Xếp kinh mạch', 'có đồ mới chưa dùng, tăng sức đánh', xepKinhMach);
@@ -2465,6 +2479,7 @@
       if (q !== null && q < 1) for (const o of ds) if (o.ten === 'Bế quan') o.diem = Math.min(o.diem, 4);
       // thọ gấp: bỏ việc đi xa tốn năm mà không thêm tu vi
       if (vung === 'do') for (let i = ds.length - 1; i >= 0; i--) if (/^Đi (bán đồ quý|buôn)/.test(ds[i].ten)) ds.splice(i, 1);
+      if (vung === 'do' && nv.canhGioi > 0 && ll > 0.3 && !ketBinhCanh() && (q === null || q >= 1) && ds.some((o) => o.ten === 'Bế quan')) ds.splice(0, ds.length, ...window.__ttlKeHoach.locVungDo(ds));
       ds.sort((a, b) => b.diem - a.diem);
       phanTichEl.textContent = (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + TEN_VUNG[vung] + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
       return ds;
@@ -2526,7 +2541,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.21.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.22.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
