@@ -3918,8 +3918,8 @@
       {
         const sm = (nv.tieuCanhGioi === 3 || somDuoc()) && choDP();
         // xung kích ở tông mình được cộng tỉ lệ; còn đan đang chờ mua thì mua trước
-        // đủ tu vi, đủ tỉ lệ, đủ tiền, đã ngộ đạo, thử trận tâm ma đã chắc thắng: đột phá ngay, đứng trên mọi việc khác
-        const sanSang = nv.canhGioi >= 4 && keMoc?.khoa === khoaMoc() && nv.tieuCanhGioi === 3 && keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0) && (nv.canhGioi !== 4 || r.flags?.ngo_dao) && tamMa.chac;
+        // đủ tu vi, đủ tỉ lệ, đủ tiền, đã ngộ đạo: đột phá ngay, đứng trên mọi việc khác
+        const sanSang = nv.canhGioi >= 4 && keMoc?.khoa === khoaMoc() && nv.tieuCanhGioi === 3 && keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0) && (nv.canhGioi !== 4 || r.flags?.ngo_dao); // trận tâm ma được đánh thử đúng năm đó ngay trước khi bấm
         if (sanSang && !keMoc.bo) {
           if (sm && sm !== r.viTri && diDuoc(sm)) them(100.45, 'Về ' + tt.placeName(sm) + ' đột phá', 'đã đủ mọi thứ', () => di(sm, 'đột phá'));
           else if (!sm || sm === r.viTri) them(100.45, 'Đột phá', 'đã đủ mọi thứ', () => bam('Đột phá'));
