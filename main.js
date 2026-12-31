@@ -1197,6 +1197,7 @@
       return moi.every((m) => manh().some((x) => giong(x, m)));
     }
     // Công pháp, pháp khí đáng mua: món nào thêm vào bộ hiện có thì tăng điểm nhiều nhất trên mỗi linh thạch
+    let monDoi = '';
     let timTB = { khoa: '', nam: -99, lt: 0 };
     const quaTB = () => { const r = run(), nv = r.nhanVat; return timTB.khoa !== [r.seed, r.kiep, nv.canhGioi].join('|') || r.nam - timTB.nam >= 15 || nv.linhThach >= timTB.lt * 1.5 + 200; };
     async function timCongPhap() {
@@ -1225,10 +1226,15 @@
         if (bo !== co && xepTot([...bo, x.id], 1).diem - xepTot(bo, 1).diem < 1.5) continue; // trùng chỗ với món đã chọn
         bo = [...bo, x.id]; tien -= x.gia + x.phi; timDan.ds.push({ ten: x.ten, so: 1, slot: x.slot, do: true });
       }
-      canKiem = [...new Set([...timDan.ds.filter((x) => x.do).map((x) => x.ten), ...dang.sort((a, b) => b.them - a.them).slice(0, 8).map((x) => x.ten)])];
+      // Tàng Kinh Các: món đủ cống hiến, tăng nhiều nhất, chưa trùng chỗ với món sắp mua
+      const doi = dang.filter((x) => x.kho && x.gia <= (nv.congHien || 0)).sort((a, b) => b.them - a.them).find((x) => xepTot([...bo, x.id], 1).diem - xepTot(bo, 1).diem > 1.5);
+      if (doi) bo = [...bo, doi.id];
+      const sau = bo === co ? nen : await xepNhieuLan(bo, 4);
+      monDoi = doi ? doi.ten : '';
+      canKiem = [...new Set([...(doi ? [doi.ten] : []), ...timDan.ds.filter((x) => x.do).map((x) => x.ten), ...dang.filter((x) => !x.kho).sort((a, b) => b.them - a.them).slice(0, 8).map((x) => x.ten)])];
       khoaLT = khoaHienTai(); ghiLT(khoaLT, canKiem);
       const moi = timDan.ds.filter((x) => x.do);
-      ghi('Công pháp: đang +' + Math.round(nen.toc * 100) + '% tốc độ tu; ' + (moi.length ? 'đi mua ' + moi.map((x) => x.ten + ' ở ' + tt.placeName(x.slot)).join(', ') : 'chưa có món vừa tiền')
+      ghi('Công pháp: đang +' + Math.round(nen.toc * 100) + '% tốc độ tu' + (bo === co ? '' : ', mua xong khoảng +' + Math.round(sau.toc * 100) + '%') + '; ' + (doi ? 'đổi ' + doi.ten + ' (' + doi.gia + ' cống hiến); ' : '') + (moi.length ? 'đi mua ' + moi.map((x) => x.ten + ' ở ' + tt.placeName(x.slot)).join(', ') : 'chưa có món vừa tiền')
         + (dang.some((x) => x.kho) ? '; muốn đổi ở Tàng Kinh Các: ' + dang.filter((x) => x.kho).sort((a, b) => b.them - a.them).slice(0, 3).map((x) => x.ten + ' (' + x.gia + ' cống hiến)').join(', ') : ''));
     }
 
@@ -2292,7 +2298,7 @@
       g.chooseActivity('ev.tang_kinh_cac');
       await ngu(900);
       const mon = conThieuTong();
-      const c = (g.encounterView()?.choices || []).find((x) => x.available && mon.includes(/^Đổi (.+?) \(/.exec(sach(x.text))?.[1]));
+      const c = (g.encounterView()?.choices || []).find((x) => x.available && (coLoi() && monDoi ? [monDoi] : mon).includes(/^Đổi (.+?) \(/.exec(sach(x.text))?.[1]));
       if (c) { ghi('Tàng Kinh Các: ' + sach(c.text)); g.choose(c.index); await ngu(900); }
       if (run().active) await roiManTong();
     }
