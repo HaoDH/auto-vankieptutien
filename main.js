@@ -980,7 +980,7 @@
       // Sự kiện, hái thuốc (từ 45 điểm) đi trước; chỉ ưu tiên ngồi khi đã lâu chưa bế quan mà lịch luyện còn dồn
       const lauChuaNgoi = r.nam - lanBeQuan >= 15 && ll >= 2;
       if (anToan(r.viTri) && !chanBQ) {
-        if (ll > 0.3) them(hp < CFG.khiHuyetToiThieu ? 80 : lauChuaNgoi ? 75 : ll >= 2 ? 44 : 30 + ll * 6, 'Bế quan', hp < CFG.khiHuyetToiThieu ? 'đang bị thương' : 'còn lịch luyện ' + ll.toFixed(1), beQuan);
+        if (ll > 0.3) them(hp < CFG.khiHuyetToiThieu ? 80 : lauChuaNgoi ? 89 : ll >= 2 ? 44 : 30 + ll * 6, 'Bế quan', hp < CFG.khiHuyetToiThieu ? 'đang bị thương' : 'còn lịch luyện ' + ll.toFixed(1), beQuan);
         else them(hp < CFG.khiHuyetToiThieu ? 80 : 5, 'Bế quan', 'cạn lịch luyện nên tu vi không tăng', beQuan);
       }
       const nha = [...Object.values(r.nodes), { slot: r.xuatPhat }]
@@ -1034,7 +1034,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.3', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
