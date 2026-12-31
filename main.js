@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.35.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.35.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -2003,9 +2003,20 @@
     // Trận dự báo khó thắng mà không thoát được theo cách thường: AI chọn, không bao giờ đốt thọ
     const daThuThoat = new Set(); // trận đã thử thoát: không chọn lại, kẻo quay vòng
     const duBaoChet = () => { try { const d = g.forecastCombat?.(); return d?.thang === false && d.khiHuyetThapNhat <= 0; } catch (x) { return false; } };
+    // Trận có luật (khảo hạch, đại bỉ, tỉ thí): thua không mất mạng, không mất linh thạch
+    const coLuat = () => !!(run()?.tran?.req?.coLuat || run()?.active?.waiting?.data?.coLuat);
+    // Biết chắc thua thì nhận thua ngay từ đầu: chỉ bị thương nhẹ, đánh tới cùng thì thương nặng hơn
+    async function nhanThua(e) {
+      if (!coLuat() || !nut('Nhận thua') || typeof g.combatAction !== 'function') return false;
+      g.combatAction({ loai: 'nhan_thua' });
+      await ngu(600);
+      if (tt.state().error) { g.clearError(); return false; }
+      ghi('Trận có luật chắc thua: nhận thua (' + (e?.ten || '') + ')');
+      return true;
+    }
     // Đánh là chết và không còn lối thoát nào khác: đốt thọ để sống (chủ đã cho phép đúng trường hợp này)
     async function huyetDon() {
-      if (!duBaoChet()) return false;
+      if (coLuat() || !duBaoChet()) return false;
       // bảng thoát không có huyết độn thì chỉ mở một lần, kẻo quay vòng
       const tran = [run().seed, run().kiep, run().active?.id, Math.floor(run().nam)].join('|');
       if (!nut('Huyết độn')) {
@@ -2070,6 +2081,7 @@
           // có dự báo thì tin dự báo; chữ trên trang chỉ dùng khi không dự báo được (bỏ phần nhật ký của auto)
           const chuTrang = () => document.body.innerText.replace(document.querySelector('#ttl-panel')?.innerText || '\u0000', '');
           if (!CFG.danhTranKho && (thua || (thang === undefined && /khó thắng|không dò ra|tử địa/.test(chuTrang())))) {
+            if (await nhanThua(e)) return;
             if (CFG.tuBoChay && (await boChay())) return;
             if (await aiTran(e)) return;
             if (await huyetDon()) return;
@@ -2844,12 +2856,27 @@
       if (!(await chonChu(RA_TONG)) && run().active) await dongManPhu();
       if (g.encounterView()?.done) g.closeEncounter();
     }
+    // Khảo hạch thăng bậc là một trận đánh thật: đánh thử trên bản sao, chắc thắng mới xin (thua thì bị thương và mấy năm sau mới được thi lại)
+    function thuKhaoHach() {
+      try {
+        const kq = trenBanSao((s) => { delete s.tran; }, (c, s) => {
+          K().startEncounter(c, 'ev.chap_su_duong', s.viTri);
+          const x = K().viewEncounter(c, s).choices.find((y) => y.available !== false && /Xin khảo hạch thăng/.test(y.text));
+          if (!x) return null;
+          K().choose(c, x.index);
+          const w = s.active?.waiting;
+          return w?.kind === 'combat' ? K().quickBattle(c, w.data).thang === true : true;
+        });
+        if (kq === false) ghi('Khảo hạch thăng bậc: đánh thử thấy thua, để sau');
+        return kq !== false;
+      } catch (x) { return true; } // không thử được thì cứ xin, chắc thua đã có nhận thua đỡ
+    }
     async function chapSu() {
       ghiTong({ ...nhoTong(), luong: run().nam });
       g.chooseActivity('ev.chap_su_duong');
       await ngu(900);
       if (await chonChu(/Xin sư phụ tiến cử/)) { ghi('Sư phụ tiến cử lên Chân truyền'); if (!run().active) { g.chooseActivity('ev.chap_su_duong'); await ngu(900); } }
-      const thang = await chonChu(/Xin khảo hạch thăng/);
+      const thang = thuKhaoHach() ? await chonChu(/Xin khảo hạch thăng/) : null;
       if (thang) { ghi(sach(thang.text)); return; } // khảo hạch do vòng chính xử lý tiếp
       if (await chonChu(/Lĩnh bổng lộc/)) ghi('Lĩnh bổng lộc tông môn');
       if (run().active) await roiManTong();
