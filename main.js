@@ -860,8 +860,10 @@
         await ngu(1000);
         if (!run().tran) { ghi('Đã bỏ chạy'); return true; }
       }
-      if (!bam('Ném đồ dụ địch')) return false;
-      await ngu(800);
+      if (!nut('Ném vừa đủ')) { // nút này bật/tắt bảng: đang mở thì đừng bấm lại
+        if (!bam('Ném đồ dụ địch')) return false;
+        await ngu(800);
+      }
       // game tự chọn đủ giá (linh thạch trước)
       if (bam('Ném vừa đủ')) {
         await ngu(500);
@@ -1424,7 +1426,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.8', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.9', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
