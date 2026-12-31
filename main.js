@@ -4,6 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
+  window.__ttlBan = '1.26.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -816,13 +817,26 @@
     const panel = document.createElement('div');
     panel.id = 'ttl-panel';
     panel.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:99999;width:230px;background:#f3ead8;border:1px solid #7a1f1f;border-radius:6px;padding:8px;font:12px/1.4 serif;color:#2b2b2b';
-    panel.innerHTML = '<b>Tự Tu Luyện</b> <button type="button" style="float:right">Bắt đầu</button><div style="margin-top:6px;max-height:90px;overflow:auto"></div><div class="ttl-pt" style="margin-top:6px;border-top:1px solid #7a1f1f;max-height:110px;overflow:auto;white-space:pre-line"></div><label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-buon"> Đi buôn đường dài</label><label style="display:block"><input type="checkbox" class="ttl-tong"> Tự vào tông môn</label><input type="text" class="ttl-tten" placeholder="Tên tông (trống: mod chọn)" style="width:100%;box-sizing:border-box">'
+    panel.innerHTML = '<b>Tự Tu Luyện</b> <span class="ttl-ban" title="Bản đang chạy" style="color:#7a1f1f">v' + window.__ttlBan + '</span> <button type="button" style="float:right">Bắt đầu</button><div style="margin-top:6px;max-height:90px;overflow:auto"></div><div class="ttl-pt" style="margin-top:6px;border-top:1px solid #7a1f1f;max-height:110px;overflow:auto;white-space:pre-line"></div><button type="button" class="ttl-mo" aria-expanded="true" style="display:block;width:100%;margin-top:6px;padding:3px 0;border:0;border-top:1px solid #7a1f1f;background:none;color:#7a1f1f;font:inherit;text-align:left;cursor:pointer">▾ Cài đặt</button><div class="ttl-cd"><label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-buon"> Đi buôn đường dài</label><label style="display:block"><input type="checkbox" class="ttl-tong"> Tự vào tông môn</label><input type="text" class="ttl-tten" placeholder="Tên tông (trống: mod chọn)" style="width:100%;box-sizing:border-box">'
       + '<label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-ai"> Hỏi AI khi khó</label><input type="password" class="ttl-aikey" autocomplete="off" placeholder="DeepSeek API key" title="Key lưu trong trình duyệt ở trang game; mod khác có thể đọc được. Nên dùng key riêng, nạp ít tiền." style="width:100%;box-sizing:border-box">'
       + '<label style="display:block"><input type="checkbox" class="ttl-aiquyet"> AI quyết mọi lựa chọn</label>'
       + '<select class="ttl-aimodel" style="width:100%"><option value="deepseek-flash">Flash (rẻ)</option><option value="deepseek-v4-pro">Pro (đắt hơn)</option></select><div class="ttl-aidem"></div>'
-      + '<label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-hoc"> Tự học</label><div class="ttl-hocdem"></div><a href="#" class="ttl-xuat">Xuất dữ liệu học</a>';
+      + '<label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-hoc"> Tự học</label><div class="ttl-hocdem"></div><a href="#" class="ttl-xuat">Xuất dữ liệu học</a></div>';
     document.body.appendChild(panel);
     const nutChay = panel.querySelector('button');
+    // phần cài đặt gập lại được; nhớ lựa chọn cho lần sau
+    const nutMo = panel.querySelector('.ttl-mo'), khungCD = panel.querySelector('.ttl-cd');
+    const gapCD = (gap) => {
+      khungCD.style.display = gap ? 'none' : '';
+      nutMo.textContent = (gap ? '▸' : '▾') + ' Cài đặt';
+      nutMo.setAttribute?.('aria-expanded', String(!gap));
+    };
+    if (nutMo && khungCD) {
+      let gap = false;
+      try { gap = localStorage.getItem('ttl_gap') === '1'; } catch (e) { /* bỏ qua */ }
+      gapCD(gap);
+      nutMo.onclick = () => { gap = !gap; gapCD(gap); try { localStorage.setItem('ttl_gap', gap ? '1' : '0'); } catch (e) { /* bỏ qua */ } };
+    }
     let moRong = null;
     const oBuon = panel.querySelector('.ttl-buon');
     if (oBuon) oBuon.onchange = () => { CFG.buonBan = oBuon.checked; };
@@ -2974,7 +2988,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.26.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: window.__ttlBan, apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
