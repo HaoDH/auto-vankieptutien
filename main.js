@@ -633,7 +633,7 @@
     },
     // Vùng đỏ: chỉ giữ việc tăng tu vi, thọ, tỉ lệ đột phá; bế quan đứng trên việc vặt
     locVungDo(ds, moiNgoi) {
-      const giu = /^(Bế quan|Chuẩn bị|Đi khai|Khai động phủ|Tìm nơi khai|Chăm linh điền|Tìm công pháp|Tấn giai|Uống|Dùng|Xếp|Đột phá|Tính mốc|Tìm chỗ bán|Vào tiệm|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp|Làm nhiệm vụ tông|Lĩnh bổng lộc|Tìm công pháp|Xem Tàng Kinh Các|Xem Bảo khố|Quyên linh thạch|Thỉnh giáo|Chuộc tội|Bái sư|Trò chuyện với sư phụ|Cúng nạp|Tìm trứng ngự linh|Tìm đồ tăng thọ|Trấn thủ|Bán đồ trả tiền|Đi bán đồ trả tiền|Xem dị hỏa|Đi lấy dị hỏa|Lấy dị hỏa|Luyện hóa dị hỏa|Luyện bản mệnh|Nuôi bản mệnh|Tìm chỗ đặt hàng|Tìm quỷ thị|Đi quỷ thị|Đổi hàng quỷ thị|Đi đặt hàng|Đặt hàng|Đi lấy hàng đặt|Lấy hàng đặt|Luyện đan bán|Đi bán đan|Vào tiệm bán đan|Khảo hạch đan đạo|Luyện đan kéo thọ|Mua nguyên liệu kéo thọ|Xem Đan phòng|Ấp \/ luyện|Cho ngự linh đi theo|Thăm dò|Xem sự kiện|Đi hái thuốc|Hái thuốc|Đi bán bớt đồ)/;
+      const giu = /^(Bế quan|Chuẩn bị|Đi khai|Khai động phủ|Tìm nơi khai|Chăm linh điền|Tìm công pháp|Tấn giai|Uống|Dùng|Xếp|Đột phá|Tính mốc|Tìm chỗ bán|Vào tiệm|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp|Làm nhiệm vụ tông|Lĩnh bổng lộc|Tìm công pháp|Xem Tàng Kinh Các|Xem Bảo khố|Quyên linh thạch|Thỉnh giáo|Chuộc tội|Bái sư|Trò chuyện với sư phụ|Cúng nạp|Tìm trứng ngự linh|Tìm đồ tăng thọ|Trấn thủ|Bán đồ trả tiền|Đi bán đồ trả tiền|Xem dị hỏa|Đi lấy dị hỏa|Lấy dị hỏa|Luyện hóa dị hỏa|Luyện bản mệnh|Mua pháp khí|Nuôi bản mệnh|Tìm chỗ đặt hàng|Tìm quỷ thị|Đi quỷ thị|Đổi hàng quỷ thị|Đi đặt hàng|Đặt hàng|Đi lấy hàng đặt|Lấy hàng đặt|Luyện đan bán|Đi bán đan|Vào tiệm bán đan|Khảo hạch đan đạo|Luyện đan kéo thọ|Mua nguyên liệu kéo thọ|Xem Đan phòng|Ấp \/ luyện|Cho ngự linh đi theo|Thăm dò|Xem sự kiện|Đi hái thuốc|Hái thuốc|Đi bán bớt đồ)/;
       const ra = ds.filter((o) => giu.test(o.ten) || (/sự kiện/i.test(o.ten) && /tu vi|lịch luyện|thọ|đột phá|đan|quả|linh thạch|quyết|công|kinh/i.test(o.lyDo)));
       for (const o of ra) if (o.ten === 'Bế quan') o.diem = moiNgoi ? 50 : Math.max(o.diem, 95);
       return ra;
@@ -3852,16 +3852,23 @@
       if (!tot) return ghi('Bản mệnh: chưa có pháp khí nào đáng luyện');
       if (tot.x.dat) { menhMuon = goc(tot.x.id); datHang.nam = -99; return ghi('Bản mệnh: muốn luyện ' + ten(tot.x.id) + ', tìm tiệm nhận đặt'); }
       if (tot.x.slot && !daCo(ten(tot.x.id))) {
-        timDan.ds.push({ ten: ten(tot.x.id), so: 1, slot: tot.x.slot, do: true });
-        menh.nam = run().nam - 9.5; menhGiu = tot.x.id;
-        ghi('Bản mệnh: đi mua ' + ten(tot.x.id) + ' (' + tot.x.gia + ') để luyện');
-        return tot.x.slot === run().viTri ? undefined : di(tot.x.slot, 'mua pháp khí luyện bản mệnh');
+        menhGiu = tot.x.id; menhMua = { id: tot.x.id, slot: tot.x.slot, nam: run().nam };
+        return ghi('Bản mệnh: chọn ' + ten(tot.x.id) + ' (' + tot.x.gia + ' linh thạch) ở ' + tt.placeName(tot.x.slot));
       }
       const i = manh().findIndex((m) => m.item === tot.x.id);
       if (i >= 0) { g.removePiece(i); await ngu(100); if (tt.state().error) g.clearError(); }
       const loiL = g.familiarAct((c) => NV().refineNatalAct(c, tot.x.id)); await ngu(400);
       if (tt.state().error) g.clearError();
       if (run().nhanVat.natal) { menhGiu = ''; ghi('Luyện ' + ten(tot.x.id) + ' thành bản mệnh pháp bảo (đốt ' + tot.q.essence + ' năm thọ)'); daThuXep.delete(tot.x.id); namXep = -99; } else { menh.nam = run().nam - 7; ghi('Luyện bản mệnh ' + ten(tot.x.id) + ': ' + (loiL || 'không thành, thử lại sau')); }
+    }
+    let menhMua = null;
+    async function muaMenh(tiem) {
+      const m = menhMua; menhMua = null;
+      g.chooseActivity(tiem); await ngu(900);
+      if (tt.state().error) { g.clearError(); return; }
+      const c = (g.encounterView()?.choices || []).find((x) => x.available !== false && sach(x.text).startsWith('Mua ' + ten(m.id) + ' ('));
+      if (c) { g.choose(c.index); await ngu(300); if (tt.state().error) g.clearError(); else { ghi('Mua ' + ten(m.id) + ' để luyện bản mệnh'); menh.nam = -99; } } else { menhGiu = ''; ghi('Tiệm hết ' + ten(m.id)); }
+      await roiTiem();
     }
     async function nuoiMenh() {
       menh.namNuoi = run().nam;
@@ -3909,8 +3916,14 @@
         } else if (nv.canhGioi >= 2 && !nv.thuongThe && !hoaTui().length && r.nam - sanHoa.nam >= 1 && Object.values(r.nodes).some((n) => n.encounter && laSkHoa(n.encounter))) them(99.67, 'Xem dị hỏa gần đây', 'thử trước từng cách lấy', timHoa);
         if (hoaTui().length && !nv.thuongThe && r.nam - namLuyenHoa >= 3 && anToan(r.viTri)) { const id = hoaLuyenDuoc(); if (id) them(99.66, 'Luyện hóa dị hỏa', ten(id) + ', thử trước thấy thắng', () => luyenHoa(id)); else namLuyenHoa = r.nam; }
       }
-      if (CFG.nuoiBanMenh && NV()?.refineNatalAct && nv.canhGioi >= 2 && !nv.thuongThe && anToan(r.viTri) && !(giuDanh && giuDanh === khoaMoc())) {
-        if (!nv.natal) { if (r.nam - menh.nam >= 10 && thoDu() >= 15) them(99.51, 'Luyện bản mệnh pháp bảo', 'tăng sức đánh lâu dài', lapMenh); }
+      if (menhMua) {
+        const co = (g.placeView()?.hoatDong || []).map((x) => x.id).find((x) => laTiem(x));
+        if (nv.natal || r.nam - menhMua.nam > 3) menhMua = null;
+        else if (menhMua.slot !== r.viTri) { if (diDuoc(menhMua.slot)) them(99.664, 'Đi mua pháp khí bản mệnh', ten(menhMua.id) + ' ở ' + tt.placeName(menhMua.slot), () => di(menhMua.slot, 'mua pháp khí luyện bản mệnh')); else menhMua = null; }
+        else if (co) them(99.665, 'Mua pháp khí bản mệnh', ten(menhMua.id), () => muaMenh(co));
+      }
+      if (CFG.nuoiBanMenh && !menhMua && NV()?.refineNatalAct && nv.canhGioi >= 2 && !nv.thuongThe && anToan(r.viTri) && !(giuDanh && giuDanh === khoaMoc())) {
+        if (!nv.natal) { if (r.nam - menh.nam >= 10 && thoDu() >= 15) them(menhGiu && nv.tuiDo[menhGiu] > 0 ? 99.6 : 99.51, 'Luyện bản mệnh pháp bảo', 'tăng sức đánh lâu dài', lapMenh); }
         else if (r.nam - menh.namNuoi >= 5) them(99.51, 'Nuôi bản mệnh pháp bảo', 'khắc văn, nâng phẩm', nuoiMenh);
       }
     }
