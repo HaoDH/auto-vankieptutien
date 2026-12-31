@@ -1519,6 +1519,8 @@
       const d = dotDich();
       if (!d) return;
       if (aiQuyet() && !CFG.tongMon.trim() && r.nam - (o.dotAI ?? -99) >= 5) them(96, 'Chọn đợt tuyển đồ', 'AI chọn tông còn kịp dự', chonDotAI);
+      // sắp mở: nút 'Ngồi đợi' của game đẩy thời gian tới ngày đại hội
+      if (r.viTri === d.slot && r.nam < d.tu && d.tu - r.nam <= 2 && nut('Ngồi đợi')) them(60, 'Ngồi đợi đại hội', d.ten + ' sắp mở', () => bam('Ngồi đợi'));
       if (r.viTri !== d.slot) {
         // đi sớm hơn một lần bế quan 5 năm để không lỡ
         if (r.nam >= d.tu - d.di - 5) them(98, 'Đi dự tuyển đồ ' + d.ten, 'đại hội năm ' + Math.floor(d.tu), () => di(d.slot, 'tuyển đồ'));
@@ -2189,7 +2191,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.12.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.12.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
