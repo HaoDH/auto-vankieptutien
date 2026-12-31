@@ -42,6 +42,11 @@ Con đang tùy thân: cân việc tấn giai, nâng huyết mạch (AI quyết n
 
 Người cài bản mới sẽ có sẵn mẫu học và các lựa chọn đã đóng gói, dùng được cả khi không có key AI. Phần đóng gói chỉ chứa con số và mã băm, không có key, mô tả nhân vật hay lời văn của game.
 
+## Phẩm đột phá
+- Chỉ xung kích khi đầy tu vi và đã phá bình cảnh (chưa tròn thì mất 30% tỉ lệ và tụt một bậc phẩm), trừ khi sắp hết thọ.
+- Phẩm phụ thuộc tháng xung kích: auto thử trước trên bản sao rồi đi một vòng cho tới tháng ra phẩm cao nhất.
+- Lộ trình tính theo linh căn: Thiên / Biến dị viên mãn là có cửa Hoàn Mỹ, các loại khác cần đan nâng phẩm.
+
 ## Sức đánh
 - Tự bật dùng đan và phù trong trận khó.
 - Từ Trúc Cơ: tự chọn, mua (hoặc đặt) một pháp khí làm bản mệnh, luyện rồi nuôi dần (khắc văn, nâng phẩm). Việc này đốt thọ, auto chỉ dùng phần thọ dư. Tắt bằng `nuoiBanMenh: false` trong CFG.
