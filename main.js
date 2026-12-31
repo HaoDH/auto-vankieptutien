@@ -3779,6 +3779,7 @@
             const p = F.fireRefinePrep(c, id, {});
             if (p.block || p.fit === 'clash' || p.backlash?.death > 0) return false;
             K().startEncounter(c, 'ev.di_hoa', s.viTri);
+            s.active.waiting = { kind: 'di_hoa', data: { tab: 'refine' } };
             K().resumeEncounter(c, { action: 'refine', id });
             const w = s.active?.waiting;
             if (w?.kind !== 'combat') return false;
