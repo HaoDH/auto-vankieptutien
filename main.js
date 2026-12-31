@@ -546,6 +546,12 @@
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
   window.__ttlKeHoach = {
+    // Đan tu luyện (tăng tốc bế quan) đáng mua: đúng cảnh giới, đủ tiền, túi chưa có viên nào; mạnh trước
+    danTuCanMua(items, nv) {
+      const hop = items.filter((x) => x.tu_luyen && (x.tu_luyen.canh_gioi ?? nv.canhGioi) === nv.canhGioi);
+      if (hop.some((x) => nv.tuiDo[x.id] > 0)) return [];
+      return hop.filter((x) => (x.gia || 0) <= nv.linhThach).sort((a, b) => b.tu_luyen.toc_do - a.tu_luyen.toc_do).map((x) => x.ten);
+    },
     // Chọn đợt tuyển đồ còn kịp. xep: tên tông theo thứ tự hợp nhất; daThi: slot -> năm đã dự
     chonDot(ds, nam, xep, daThi) {
       const toi = (d) => Math.max(d.tu, nam + d.di);
@@ -934,9 +940,22 @@
       }
       return ds;
     }
-    const canMua = () => [...(vungTho() === 'do' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 ? [] : conThieu())];
+    const canMua = () => [...window.__ttlKeHoach.danTuCanMua([...(g.env.content?.items?.values() || [])], run().nhanVat), ...(vungTho() === 'do' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 ? [] : conThieu())];
     const laTiem = (id) => /^ev\.(tiem_tap_hoa|phuong_thi)/.test(id);
     const tiemDaGhe = new Map(); // chỗ -> tên các món tiệm ở đó có bán
+
+    // tích đan tu luyện đang có vào ô bế quan
+    function tichDanTu() {
+      const nv = run().nhanVat;
+      const ten_ = Object.keys(nv.tuiDo || {}).filter((id) => nv.tuiDo[id] > 0).map((id) => g.env.content?.items?.get(id.split('~')[0]))
+        .filter((x) => x?.tu_luyen && (x.tu_luyen.canh_gioi ?? nv.canhGioi) === nv.canhGioi).map((x) => x.ten);
+      let co = false;
+      for (const i of document.querySelectorAll('input[type=checkbox]')) {
+        const chu = sach(i.closest('label')?.textContent);
+        if (!i.disabled && ten_.some((t) => chu.includes(t))) { if (!i.checked) { i.click(); ghi('Bế quan dùng ' + chu.slice(0, 40)); } co = true; }
+      }
+      return co;
+    }
 
     async function beQuan() {
       // đang ở sư môn thì ngồi trên linh mạch
@@ -954,7 +973,9 @@
       else {
         chonMuc('Tự chọn')?.click(); await ngu(150);
         const q = quyNam();
-        if (!(q !== null && q < 5 && bam('1 năm'))) bam('5 năm');
+        // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
+        const co = tichDanTu();
+        if (!(q !== null && q < 5 && bam('1 năm'))) { if (!(co && (q === null || q >= 10) && bam('10 năm'))) bam('5 năm'); }
       }
       await ngu(250);
       if (!bam('Nhập định')) return false;
@@ -2200,11 +2221,11 @@
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.13.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.14.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
