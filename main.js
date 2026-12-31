@@ -760,13 +760,21 @@
       }
       return { d: d - oan * 8, hai: oan || mat || thuong > 0 || tamMa > 0 || nghiep > 0 || tho < 0 ? 1 : 0 };
     }
+    // Trận trên bản sao: game dự báo được thắng thua trước khi đánh. Không dự báo được thì coi như chưa biết
+    function thuaChac(sao) {
+      try {
+        const o = loi('kernel/context').openCtx(g.env, structuredClone(sao), structuredClone(tt.state().meta));
+        try { return loi('index').quickBattle(o.ctx, o.ctx.run.tran.req).thang === false; } finally { o.close(); }
+      } catch (x) { return false; }
+    }
     // Thử một lựa chọn, đi tiếp tối đa thêm một màn. null = không đoán được (vào trận, game khác bản...)
     function moPhong(run0, i, sau = 0) {
       try {
         const b = thu(run0, i);
-        if (b.tran) return null;
+        if (b.tran) return thuaChac(b) ? { d: -50, hai: 1 } : null;
         const kq = doChenh(run0, b);
         const v = sau < 1 && !b.ketThuc && b.active && xem(b);
+        if (v && v.ketQua === 'Thất bại') kq.d -= 4;
         if (v && !v.done) {
           const tiep = (v.choices || []).filter((c) => c.available && !c.risk && !c.xacNhan)
             .map((c) => moPhong(b, c.index, sau + 1)).filter(Boolean).sort((p, q) => p.hai - q.hai || q.d - p.d)[0];
@@ -847,11 +855,21 @@
 
     // Trận khó thắng: bỏ chạy, chỉ ném nguyên liệu và linh dược; không bao giờ đốt thọ (huyết độn)
     async function boChay() {
-      if (!bam('Bỏ chạy')) return false;
-      await ngu(1000);
-      if (!run().tran) { ghi('Đã bỏ chạy'); return true; }
+      if (!nut('Ném đồ dụ địch')) { // bảng thoát có thể đang mở sẵn
+        if (!bam('Bỏ chạy')) return false;
+        await ngu(1000);
+        if (!run().tran) { ghi('Đã bỏ chạy'); return true; }
+      }
       if (!bam('Ném đồ dụ địch')) return false;
       await ngu(800);
+      // game tự chọn đủ giá (linh thạch trước)
+      if (bam('Ném vừa đủ')) {
+        await ngu(500);
+        if (/chắc chắn thoát/.test(document.body.innerText) && bam('Ném và bỏ chạy')) {
+          await ngu(1500);
+          if (!run().tran) { ghi('Trận chắc thua: ném đồ để thoát'); return true; }
+        }
+      }
       const gia = /Ném [\d.]+ \/ ([\d.]+)/.exec(document.body.innerText);
       const hang = [...document.querySelectorAll('button')].filter((b) => sach(b.textContent) === '+').map((nutCong) => {
         let e = nutCong;
@@ -880,12 +898,14 @@
       const e = g.encounterView();
       if (run().tran) {
         if (bam('Tiếp tục')) return;
-        if (nut('Giao chiến')) {
-          if (!CFG.danhTranKho && /khó thắng|không dò ra|tử địa/.test(document.body.innerText)) {
+        let thua = false;
+        try { thua = g.forecastCombat?.()?.thang === false; } catch (x) { /* không dự báo được */ }
+        if (nut('Giao chiến') || (thua && (nut('Bỏ chạy') || nut('Ném đồ dụ địch')))) {
+          if (!CFG.danhTranKho && (thua || /khó thắng|không dò ra|tử địa/.test(document.body.innerText))) {
             if (CFG.tuBoChay && (await boChay())) return;
             return dung('trận khó thắng, bạn tự quyết đánh hay chạy');
           }
-          ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return;
+          if (nut('Giao chiến')) { ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return; }
         }
         // Tăng tốc: tốc chiến nếu game cho phép, không thì tua nhanh rồi bật Auto
         if (!tranCham) {
@@ -1404,7 +1424,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.7', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.8', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
