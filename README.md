@@ -82,6 +82,7 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 - **Động phủ và linh điền (1.30):** tự thử khai phủ trên bản sao ở mọi nơi đã biết, chọn nơi ngồi nhanh nhất, mỗi cảnh giới tìm lại. Thu và gieo linh điền mỗi lần về ngồi.
 - **Bộ công pháp đột phá (1.30):** tính riêng bộ dồn tỉ lệ (game cho tối đa +20%), chỉ đổi sang ngay trước khi xung kích. Còn hụt thì để dành linh thạch mua thêm.
 - **Hóa Thần (1.30):** chờ Đại viên mãn, ngồi tới khi ngộ đạo rồi mới xung kích.
+- **Luyện đan kéo thọ (1.35):** thi lên bậc nghề đan khi đủ kinh nghiệm, đổi đan phương tăng thọ bằng cống hiến, mua nguyên liệu và mượn lò trong tông để luyện.
 - **Bảng thu nhỏ (1.34):** bấm dấu – để thu bảng thành icon tròn, kéo được tới chỗ khác; bấm icon để mở lại. Trên điện thoại mặc định là icon. Chấm xanh: đang chạy, xám: đang dừng.
 - **Cúng dần, thoát thân rẻ (1.33):** để dành linh dược cúng mỗi năm một kỳ đổi công pháp đột phá; gặp trận chắc thua thì ném linh dược trước, linh thạch sau.
 - **Lên Chân truyền (1.32):** ở lại tông trấn thủ, thỉnh giáo và trò chuyện với sư phụ tới khi đủ công tích và được tiến cử.
