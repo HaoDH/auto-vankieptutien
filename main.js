@@ -565,6 +565,13 @@
       if (vung !== 'do' || !kh) return kh;
       return { ...kh, tienThieu: 0, phien: null, thieu: kh.thieu.filter((x) => !x.dot_pha?.pham) };
     },
+    moTaKeHoach(keHoach, vung, monCan) {
+      if (vung === 'do') return 'Kế hoạch (vùng đỏ): bỏ qua đan nâng phẩm và đấu giá, ưu tiên kéo thọ và tu vi';
+      return 'Kế hoạch: cần ' + (keHoach.thieu.map((x) => x.ten).join(', ') || 'không thiếu đan') + '; thiếu ' + keHoach.tienThieu + ' lt'
+        + (keHoach.hut ? '; hụt ' + (keHoach.hut * 100).toFixed(1) + '% tỉ lệ (hộ pháp, tâm pháp, hoặc bạn quyết đốt thọ)' : '')
+        + (keHoach.phien ? '; đấu giá ' + keHoach.phien.noi + ' năm ' + keHoach.phien.nam : monCan ? '; chưa thấy nơi bán ' + monCan : '')
+        + (keHoach.duPham ? '' : '; không đủ loại đan để chắc Hoàn Mỹ');
+    },
     // Phàm nhân chưa có công pháp nào nối trong kinh mạch: linh khí khó (hoặc không) vào được cơ thể
     thieuCongPhap(nv, laCongPhap) {
       return nv.canhGioi === 0 && !(nv.kinhMach?.manh || []).some((m) => laCongPhap(m.item));
@@ -1915,7 +1922,7 @@
         diemPham: 1 + (d.gradeSources || []).reduce((t, x) => t + x.bac, 0),
       });
       Object.assign(keHoach, { bac: capHienTai(), namLap: run().nam, phien: null });
-      const mon = keHoach.thieu.find((x) => x.dot_pha.pham);
+      const mon = vungTho() !== 'do' && keHoach.thieu.find((x) => x.dot_pha.pham);
       if (mon) {
         const chu = await trongMod('atd', async (body, doc) => {
           const o = [...body.querySelectorAll('input')].find((i) => /Gõ tên/.test(i.placeholder));
@@ -1932,10 +1939,7 @@
           keHoach.tienThieu = Math.max(0, keHoach.tienThieu + p.gia - mon.gia);
         }
       }
-      ghi('Kế hoạch: cần ' + (keHoach.thieu.map((x) => x.ten).join(', ') || 'không thiếu đan') + '; thiếu ' + keHoach.tienThieu + ' lt'
-        + (keHoach.hut ? '; hụt ' + (keHoach.hut * 100).toFixed(1) + '% tỉ lệ (hộ pháp, tâm pháp, hoặc bạn quyết đốt thọ)' : '')
-        + (keHoach.phien ? '; đấu giá ' + keHoach.phien.noi + ' năm ' + keHoach.phien.nam : mon ? '; chưa thấy nơi bán ' + mon.ten : '')
-        + (keHoach.duPham ? '' : '; không đủ loại đan để chắc Hoàn Mỹ'));
+      ghi(window.__ttlKeHoach.moTaKeHoach(keHoach, vungTho(), mon?.ten));
     }
     // Chèn kế hoạch vào danh sách việc: hạn đấu giá, việc kiếm tiền, không ngồi phí thọ
     // Đấu giá: chỉ trả giá món trong kế hoạch, không quá giá trần đã dự trù; lô khác bỏ qua
@@ -2225,7 +2229,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.14.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.14.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
