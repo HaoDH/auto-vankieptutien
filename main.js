@@ -2128,8 +2128,11 @@
       // Sự kiện, hái thuốc (từ 45 điểm) đi trước; chỉ ưu tiên ngồi khi đã lâu chưa bế quan mà lịch luyện còn dồn
       const lauChuaNgoi = r.nam - lanBeQuan >= 15 && ll >= 2;
       const voDuyen = nv.linhCan?.pham === 'vo' && window.__ttlKeHoach.thieuCongPhap(nv, (id) => vatC(id).loai === 'cong_phap'); // ngồi cũng không đột phá được
+      // lịch luyện dồn nhiều (vùng đỏ: từ 5, thường: từ 15) thì ngồi trước, trò chuyện và sự kiện đợi được
+      const llDon = !chanBQ && !voDuyen && ll >= (vungTho() === 'do' ? 5 : 15) && hp >= CFG.khiHuyetToiThieu;
       if (anToan(r.viTri) && !chanBQ && !voDuyen) {
-        if (ll > 0.3) them(hp < CFG.khiHuyetToiThieu ? 80 : lauChuaNgoi ? 89 : ll >= 2 ? 44 : 30 + ll * 6, 'Bế quan', hp < CFG.khiHuyetToiThieu ? 'đang bị thương' : 'còn lịch luyện ' + ll.toFixed(1), beQuan);
+        if (llDon) them(95, 'Bế quan', 'lịch luyện dồn ' + ll.toFixed(1) + ', ngồi ngay cho khỏi phí thọ', beQuan);
+        else if (ll > 0.3) them(hp < CFG.khiHuyetToiThieu ? 80 : lauChuaNgoi ? 89 : ll >= 2 ? 44 : 30 + ll * 6, 'Bế quan', hp < CFG.khiHuyetToiThieu ? 'đang bị thương' : 'còn lịch luyện ' + ll.toFixed(1), beQuan);
         else them(hp < CFG.khiHuyetToiThieu ? 80 : 5, 'Bế quan', 'cạn lịch luyện nên tu vi không tăng', beQuan);
       }
       // Sắp đầy tu vi (ngồi một đợt là xong) hoặc đã lâu chưa ngồi: sự kiện đợi được, đi về nơi ngồi được trước
@@ -2152,6 +2155,12 @@
       if (ll > 0.3 && khoe && hp >= CFG.khiHuyetToiThieu) {
         const noi = noiBeQuanTot(r);
         if (noi) them((ll >= 2 ? 44 : 30 + ll * 6) + 2, 'Đi bế quan ở ' + tt.placeName(noi), 'linh khí tốt hơn hẳn chỗ này', () => di(noi, 'bế quan'));
+      }
+      // đang ở chỗ không ngồi được mà lịch luyện dồn nhiều: đi về chỗ ngồi
+      if (llDon && !anToan(r.viTri)) {
+        const k = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()].filter(Boolean)
+          .filter((x) => anToan(x) && diDuoc(x) && g.travelYears(x) <= 3).sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
+        if (k) them(95, 'Về ' + tt.placeName(k) + ' bế quan', 'lịch luyện dồn ' + ll.toFixed(1), () => di(k, 'bế quan'));
       }
       const nha = [...Object.values(r.nodes), { slot: r.xuatPhat }]
         .filter((n) => n.slot !== r.viTri && anToan(n.slot) && diDuoc(n.slot))
@@ -2229,7 +2238,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.14.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.14.2', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
