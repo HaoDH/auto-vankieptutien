@@ -61,6 +61,24 @@
       }
     };
 
+    async function troChuyen(ds) {
+      for (const p of ds) {
+        nho.lam['tro|' + (p.npcId || p.key)] = run().nam;
+        let tang = 0;
+        for (let i = 0; i < 5; i++) {
+          let kq;
+          try { kq = g.talkTo(p.locator); } catch (e) { break; }
+          if (tt.state().error) { g.clearError(); break; }
+          const len = (kq?.effects || []).filter((x) => x.type === 'affinity' && x.value > 0).length;
+          if (!len) break;
+          tang += len;
+          await ngu(150);
+        }
+        if (tang) ghi('Trò chuyện với ' + p.name + ': hảo cảm +' + tang);
+      }
+      luu();
+    }
+
     async function haiThuoc() {
       nho.lam['hai|' + run().viTri] = run().nam;
       g.chooseActivity('ev.hd_hai_thuoc_dai');
@@ -226,6 +244,11 @@
       const lau = (khoa, nam) => !(khoa in nho.lam) || r.nam - nho.lam[khoa] >= nam || r.nam < nho.lam[khoa];
       const khoe = !(nv.thuongThe > 0);
       if (window.__vkxMerged && Math.abs(r.nam - nho.quet) >= 4) them(88, 'Thăm dò ổ thuốc và sự kiện', 'cập nhật dữ liệu từ mod', doThamDo);
+      // Trò chuyện không tốn năm nào: ai chưa thù mà năm nay chưa hỏi thăm thì nói tới khi game báo đủ.
+      // Không tự tặng quà: game không cho biết tặng thì thu lại được gì.
+      const nguoi = g.placeView()?.people || {};
+      const chuaTro = [...(nguoi.rows || []), ...(nguoi.guests || [])].filter((p) => p.locator && !(p.affinity < 0) && lau('tro|' + (p.npcId || p.key), 1));
+      if (chuaTro.length) them(86, 'Trò chuyện', chuaTro.map((p) => p.name).slice(0, 3).join(', '), () => troChuyen(chuaTro));
       if (hd.includes('ev.hd_hai_thuoc_dai') && lau('hai|' + r.viTri, 1)) them(76, 'Hái thuốc', 'ổ thuốc ngay đây', haiThuoc);
       if (hd.includes('ev.san_yeu') && khoe && lau('san|' + r.viTri, 1)) them(41, 'Săn yêu', 'ngay đây', sanYeu);
       if (hd.includes('ev.dong_phu') && Math.abs(r.nam - nho.thamDP) >= 5) them(78, 'Chăm linh điền', 'thu hoạch, gieo lại', sonTrang);
@@ -1034,7 +1057,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.3', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.4', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
