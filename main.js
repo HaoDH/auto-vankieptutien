@@ -598,8 +598,8 @@
     function giaHieu(list, sau, def) {
       let d = 0;
       for (const e of list || []) {
-        const so = (v) => (typeof v === 'number' ? v : v && typeof v.so === 'number' ? v.so : 1);
-        if ('linh_thach' in e) d += Math.sign(so(e.linh_thach)) * Math.min(6, Math.log2(1 + Math.abs(so(e.linh_thach)) / 5));
+        const so = (v) => (typeof v === 'number' ? v : v && typeof v.so === 'number' ? v.so : v && typeof v.bac === 'number' ? v.bac : 1);
+        if ('linh_thach' in e) d += Math.sign(so(e.linh_thach)) * Math.min(6, Math.log2(1 + Math.abs(so(e.linh_thach)) * (e.linh_thach?.bac ? 120 : 1) / 5));
         if ('tu_vi' in e) d += so(e.tu_vi) * 8;
         if ('stage_cultivation' in e) d += so(e.stage_cultivation) * 30;
         if ('tu_luyen' in e) d += 2;
@@ -628,10 +628,22 @@
       }
       return d;
     }
+    const nhanh = (x) => (Array.isArray(x) ? x : x?.effects || []); // success/failure trong dữ liệu là mảng hiệu ứng
     function giaChon(c, sau, def) {
       let d = giaHieu(c.effects, sau, def);
-      if (c.check || c.success || c.failure) d += 0.6 * giaHieu(c.success && c.success.effects, sau, def) + 0.4 * giaHieu(c.failure && c.failure.effects, sau, def);
+      if (c.check || c.success || c.failure) d += 0.6 * giaHieu(nhanh(c.success), sau, def) + 0.4 * giaHieu(nhanh(c.failure), sau, def);
       return d;
+    }
+    // Hậu quả xấu kéo dài (thù oán, truy nã, nợ, phạm quy, nghiệp, tâm ma, mất thọ, mất của, mất thiện cảm): tránh hẳn nếu còn lối khác
+    const hieuXau = (e) => /oan|thu|han|truy_na|no_|noi_gian/.test(e.plant_seed?.loai || '') || e.nghiep > 0 || e.tam_ma > 0 || e.tho_nguyen < 0
+      || e.npc_relation?.gia_tri < 0 || ['tieng_ac', 'npc_giet', 'pham_quy', 'burn_lifespan', 'lose_stones', 'mat_kho', 'pha_linh_dien'].some((k) => k in e);
+    function xau(c, sau, def) {
+      const ds = [c.effects, c.success, c.failure].flatMap(nhanh);
+      return ds.some((e) => {
+        if (hieuXau(e)) return true;
+        const sc = e.goto_scene && sau < 1 && def.scenes?.[e.goto_scene];
+        return !!sc?.choices?.length && sc.choices.every((x) => xau(x, sau + 1, def));
+      });
     }
     const moiChon = (def) => [...(def.choices || []), ...Object.values(def.scenes || {}).flatMap((s) => s.choices || [])];
     const timChon = (def, text) => moiChon(def).find((c) => c.text && new RegExp('^' + sach(c.text).split(/\{[^}]*\}/).map((p) => p.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('.*')).test(sach(text)));
@@ -782,8 +794,10 @@
       // trận không chắc thắng (khó, tử địa, không dò ra, mang thương) thì không bao giờ chọn, dù phần thưởng cao
       const ds = (e.choices || []).filter((c) => c.available && !(c.risk && c.risk.level !== 'an_toan') && !c.xacNhan);
       if (!ds.length) { if (!bam('Tiếp tục')) dung('sự kiện không có lựa chọn: ' + e.ten); return; }
-      ds.sort((a, b) => diem(b) - diem(a));
-      if (diem(ds[0]) < -1) return dung('mọi lựa chọn đều nguy hiểm: ' + e.ten);
+      const def = CT().encounters.get(e.id);
+      const hai = (c) => { const dc = def && timChon(def, c.text); return dc && xau(dc, 0, def) ? 1 : 0; };
+      ds.sort((a, b) => hai(a) - hai(b) || diem(b) - diem(a));
+      if (diemCu(ds[0]) < -1) return dung('mọi lựa chọn đều nguy hiểm: ' + e.ten);
       ghi(e.ten + ' → ' + ds[0].text);
       g.choose(ds[0].index);
     }
@@ -1246,11 +1260,11 @@
       if (dangChay) hen = setTimeout(vong, CFG.nhip);
     }
 
-    window.__tuTuLuyen = { chay, dung, phanTich, cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { chay, dung, phanTich, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.3.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.3.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
