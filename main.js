@@ -264,7 +264,10 @@
     const laChoAn = (v) => v.cho_an?.exp > 0 && (v.gia || 0) / v.cho_an.exp <= 12;
     // Đồ dư = cái túi có mà không dùng vào việc gì: giữ 1 cây mỗi loại làm giống, đồ cho ngự linh ăn,
     // nguyên liệu của đan phương đã thuộc (đủ 3 mẻ) và món kế hoạch đang cần.
+    // Túi hết ô trống thì không nhận thêm được gì: bán cả cây giữ làm giống
+    const dayTui = () => { try { return !!h.tt.core?.['character/bag']?.bagSlots(run().nhanVat)?.every(Boolean); } catch (x) { return false; } };
     function doDu() {
+      const day = dayTui();
       const nv = run().nhanVat, can = new Set(h.giu?.() || []), ra = [];
       const nguyen = {};
       for (const p of phuongBiet()) for (const c of p.chu) nguyen[c.id] = Math.max(nguyen[c.id] || 0, c.so * 3);
@@ -272,7 +275,7 @@
         const v = vat(id);
         if (n < 1 || can.has(v.ten)) continue;
         let giu = nguyen[id] || 0;
-        if (v.loai === 'linh_duoc') giu = Math.max(giu, nv.petSlot && laChoAn(v) ? 4 : 1);
+        if (v.loai === 'linh_duoc') giu = Math.max(giu, nv.petSlot && laChoAn(v) ? 4 : day ? 0 : 1);
         else if (v.loai === 'yeu_tai') { if (v.luyen_hoa && v.luyen_hoa.canh_gioi >= nv.canhGioi) continue; }
         else if (v.loai === 'dan_duoc') { if (!v.tu_luyen || v.tu_luyen.canh_gioi >= nv.canhGioi) continue; }
         else if (id !== 'item.do_gia') continue;
@@ -331,6 +334,7 @@
       await ngu(900);
       if (tt.state().error) { g.clearError(); return; }
       banDoDu();
+      h.banTrangBi?.();
       muaDoCan();
       const ra = g.encounterView()?.choices.find((c) => /Dạo một vòng|^Rời|^Đi tiếp/.test(sach(c.text)));
       if (ra) g.choose(ra.index); else bam('Rời đi');
@@ -442,7 +446,21 @@
       if (le.length && lau('theo|' + le.map((f) => f.id).join(), 5)) them(88.5, 'Cho ngự linh đi theo', le.length + ' con đang cất', choTheo);
       if (nv.petSlot && lau('an', 3) && Object.entries(nv.tuiDo).some(([id, n]) => n > 0 && laChoAn(vat(id)))) them(64, 'Cho ngự linh ăn', 'lên cấp cho linh thú', choAn);
       const tiem = hd.find(laTiemDo), du = doDu().reduce((a, d) => a + d.gia, 0);
-      if (tiem && lau('tiem|' + r.viTri, 2)) them(du >= 300 ? 79 : 56, 'Ghé tiệm', du >= 300 ? 'bán đồ dư chừng ' + du : 'xem đan phương, đan lô, trứng', () => gheTiem(tiem));
+      if (dayTui() && lau('daytui', 1)) {
+        // tiệm ngay đây, không thì tới thành trấn gần nhất chưa biết là không có tiệm
+        const cho = tiem ? r.viTri : Object.values(r.nodes).map((n) => n.slot)
+          .filter((k) => k !== r.viTri && /noi\.(tran|thanh|kinh_do)/.test(h.tt.placeKind(k) || '') && lau('khongtiem|' + k, 50) && diDuoc(k))
+          .sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
+        if (cho) them(94, 'Đi bán bớt đồ', 'túi đầy, không nhặt thêm được', async () => {
+          if (run().viTri !== cho) { await di(cho, 'bán đồ'); await ngu(600); }
+          if (!run() || run().active || run().viTri !== cho) return;
+          if (!g.placeView()) { g.reopenPlace(); await ngu(400); }
+          const t = (g.placeView()?.hoatDong || []).find((x) => laTiemDo(x.id));
+          if (!t) { nho.lam['khongtiem|' + cho] = run().nam; luu(); return; }
+          nho.lam.daytui = run().nam;
+          await gheTiem(t.id);
+        });
+      } else if (tiem && lau('tiem|' + r.viTri, 2)) them(du >= 300 ? 79 : 56, 'Ghé tiệm', du >= 300 ? 'bán đồ dư chừng ' + du : 'xem đan phương, đan lô, trứng', () => gheTiem(tiem));
       const meLai = phuong().filter(coLai);
       if (meLai.length && lau('luyen', 2)) them(74, 'Luyện chế', meLai[0].ten, () => luyenChe(meLai));
       if (cfg.buonBan && window.__vkxMerged && khoe && nv.linhThach >= 600 && lau('buon', 6)) them(52, 'Đi buôn một chuyến', 'mod tìm hàng lãi', buonBan);
@@ -913,20 +931,22 @@
       if (run().active) g.closeTraining();
     }
 
+    async function banTrangBi() {
+      if (!CFG.banDoThua) return;
+      const nv = run().nhanVat;
+      const dangXep = new Set(nv.kinhMach.manh.map((m) => m.item));
+      for (const id of Object.keys(nv.tuiDo)) {
+        // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
+        if (dangXep.has(id) || !daThuXep.has(id)) continue;
+        if (!laTrangBi(id) || canKiem.includes(ten(id))) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
+        const gia = g.shopSellQuote(id, 1);
+        if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
+      }
+    }
     async function muaBan(e) {
       moRong?.banDoDu();
       moRong?.muaDoCan();
-      if (CFG.banDoThua) {
-        const nv = run().nhanVat;
-        const dangXep = new Set(nv.kinhMach.manh.map((m) => m.item));
-        for (const id of Object.keys(nv.tuiDo)) {
-          // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
-          if (dangXep.has(id) || !daThuXep.has(id)) continue;
-          if (!laTrangBi(id) || canKiem.includes(ten(id))) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
-          const gia = g.shopSellQuote(id, 1);
-          if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
-        }
-      }
+      await banTrangBi();
       const hang = (g.encounterView()?.choices || []).map((c) => ({ c, chu: sach(c.text) })).filter((x) => x.chu.startsWith('Mua '));
       tiemDaGhe.set(run().viTri, hang.map((x) => x.chu.slice(4).split(' (')[0]));
       for (const t of canMua()) {
@@ -1049,6 +1069,7 @@
 
     async function xepKinhMach() {
       namXep = run().nam;
+      ghi('Đang xếp kinh mạch, chờ khoảng 1 phút (mod chạy ngầm)…');
       Object.keys(run().nhanVat.tuiDo).forEach((id) => daThuXep.add(id));
       manh().forEach((m) => daThuXep.add(m.item));
       const xong = await trongMod('akm', async (body, chu) => {
@@ -1278,7 +1299,7 @@
       if (nha && !anToan(r.viTri)) them(ll >= 3 ? 40 + Math.min(ll, 5) * 6 - g.travelYears(nha.slot) * 10 : 30, 'Về ' + tt.placeName(nha.slot), 'rời nơi hoang dã', () => di(nha.slot));
       else if (nha) them(8, 'Sang ' + tt.placeName(nha.slot), 'tìm việc ở nơi khác', () => di(nha.slot));
 
-      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, giu: () => canMua() });
+      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, giu: () => canMua(), banTrangBi });
       moRong.ungVien(them);
 
       theoKeHoach(ds, them);
@@ -1290,6 +1311,7 @@
     async function buoc() {
       const r = run();
       if (!r || r.ketThuc) return dung('kiếp này đã hết');
+      if (tt.state().error === 'Túi đầy') g.clearError();
       if (r.thongBao) return g.closeNotice();
       if (r.thongBaoDai) return g.closeLongNotice();
       if (nut('Gửi báo lỗi')) return dung('game báo lỗi');
@@ -1323,7 +1345,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.2', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
