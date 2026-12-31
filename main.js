@@ -295,7 +295,21 @@
     function banDoDu() {
       for (const d of doDu()) {
         const gia = g.shopSellQuote(d.id, d.so);
-        if (gia > 0) { g.shopSell(d.id, d.so); if (tt.state().error) g.clearError(); else ghi('Bán ' + d.so + ' ' + d.ten + ' được ' + gia); }
+        if (!(gia > 0)) continue;
+        g.shopSell(d.id, d.so);
+        const loi = tt.state().error;
+        if (!loi) { ghi('Bán ' + d.so + ' ' + d.ten + ' được ' + gia); continue; }
+        g.clearError();
+        // bán cả chồng không được (vd. tiệm không đủ tiền): bán lẻ từng món
+        let so = 0, thu = 0;
+        while (so < d.so) {
+          const g1 = g.shopSellQuote(d.id, 1);
+          if (!(g1 > 0)) break;
+          g.shopSell(d.id, 1);
+          if (tt.state().error) { g.clearError(); break; }
+          so++; thu += g1;
+        }
+        ghi(so ? 'Bán ' + so + ' ' + d.ten + ' được ' + thu : 'Không bán được ' + d.ten + ': ' + loi);
       }
     }
     // Món trong tiệm đáng mua: đan phương có lãi, đan lô, nguyên liệu cho đan phương đã thuộc, trứng / đồ phổ ngự linh
@@ -494,6 +508,11 @@
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
   window.__ttlKeHoach = {
+    // Đã tới nơi đấu giá mà đại hội chưa mở: trả về chỗ phải ở lại chờ (vẫn làm việc tại chỗ)
+    choCho(p, r, daCo, lt = r?.lt) {
+      if (!p?.slot || daCo || r.viTri !== p.slot || lt < p.khoi) return null;
+      return r.nam >= p.nam - p.duong - 1 && r.nam < p.nam + 0.5 ? p.slot : null;
+    },
     // điểm phẩm 3 = Hoàn Mỹ; một đan nâng phẩm còn giữ không cho tụt bậc nên 4 điểm mới chắc nếu không dùng đan
     tinh({ dich, diemPham, tiLeGoc, canTren, dan, co, tien }) {
       const soPham = diemPham >= 4 ? 0 : Math.max(1, 3 - diemPham);
@@ -1120,7 +1139,8 @@
     // Chỉ đi và bế quan ở thôn, trấn, thành: nơi hoang dã có thể là tử địa
     const anToan = (k) => /noi\.(thon|tran|thanh|kinh_do)/.test(tt.placeKind(k) || '');
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
-    const diDuoc = (k) => !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm;
+    const dangCho = () => { const p = keHoach?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach); };
+    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; return !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
 
     async function di(k, ten) {
       ghi('Đi tới ' + tt.placeName(k) + (ten ? ' (' + ten + ')' : ''));
@@ -1219,7 +1239,10 @@
       if (p?.slot && !daCo && r.nhanVat.linhThach >= p.khoi && r.nam >= p.nam - p.duong - 1) {
         const mo = (g.placeView()?.hoatDong || []).some((x) => x.id === 'ev.dau_gia_hoi');
         if (r.viTri === p.slot && mo) them(99, 'Vào đấu giá ' + p.mon, 'đại hội đang mở', () => g.chooseActivity('ev.dau_gia_hoi'));
-        else if (r.viTri === p.slot) them(99, 'Chờ đấu giá ' + p.mon, 'chưa mở', () => dung('Đã tới ' + p.noi + ', đại hội chưa mở: chờ tới năm ' + p.nam + ' rồi bấm Bắt đầu'));
+        else if (r.viTri === p.slot) {
+          // bế quan 5 năm sẽ lỡ phiên: chỉ ngồi khi bị thương hoặc hết việc
+          if (dangCho() && p.nam - r.nam < 5 && khiHuyet() >= CFG.khiHuyetToiThieu) for (const o of ds) if (o.ten === 'Bế quan') o.diem = Math.min(o.diem, 4);
+        }
         else if (diDuoc(p.slot)) them(99, 'Đi đấu giá ' + p.mon, p.noi + ', năm ' + p.nam, () => di(p.slot, 'đấu giá'));
       }
       if (thieuTien()) for (const o of ds) {
@@ -1359,7 +1382,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.5', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.6', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
