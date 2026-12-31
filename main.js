@@ -953,8 +953,8 @@
       if (pha) pha.click();
       else {
         chonMuc('Tự chọn')?.click(); await ngu(150);
-        const cho = dangChoTuyen();
-        if (!(cho && cho.tu - run().nam < 5 && bam('1 năm'))) bam('5 năm');
+        const q = quyNam();
+        if (!(q !== null && q < 5 && bam('1 năm'))) bam('5 năm');
       }
       await ngu(250);
       if (!bam('Nhập định')) return false;
@@ -1489,7 +1489,13 @@
         .map((d) => ({ ...d, di: d.slot === r.viTri ? 0 : g.travelYears(d.slot) }));
     }
     const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
+    let nhoDot = null;
     function dotDich() {
+      const k = run().nam + '|' + run().viTri + '|' + JSON.stringify(nhoTong()) + CFG.tongMon + conVaoTong();
+      if (nhoDot?.k !== k) nhoDot = { k, d: tinhDot() };
+      return nhoDot.d;
+    }
+    function tinhDot() {
       if (!conVaoTong()) return null;
       const o = nhoTong(), r = run(), ds = dsDot(), daThi = r.sectAdmissionAttempts || {};
       // đợt AI đã chọn còn kịp thì giữ
@@ -1503,6 +1509,10 @@
     };
     // đã tới nơi, đợi đại hội mở
     const dangChoTuyen = () => { const d = dotDich(); return d && run().viTri === d.slot && run().nam < d.tu && d.tu - run().nam <= 6 ? d : null; };
+    // số năm còn dư trước khi phải lên đường; null: không có đại hội nào sắp tới
+    const quyNam = () => { const d = dotDich(); return d && run().nam < d.tu && d.tu - run().nam - d.di < 6 ? d.tu - run().nam - d.di : null; };
+    // đi nơi k rồi vẫn về kịp: tính đi và quay lại chỗ cũ, chừa nửa năm
+    const duDi = (k) => { const q = quyNam(); return q === null || k === dotDich().slot || 2 * g.travelYears(k) + 0.5 <= q; };
     async function chonDotAI() {
       const r = run(), o = nhoTong(), daThi = r.sectAdmissionAttempts || {};
       const ds = dsDot().filter((d) => window.__ttlKeHoach.chonDot([d], r.nam, [], daThi) && d.tu <= r.nam + 8)
@@ -1520,10 +1530,10 @@
       if (!d) return;
       if (aiQuyet() && !CFG.tongMon.trim() && r.nam - (o.dotAI ?? -99) >= 5) them(96, 'Chọn đợt tuyển đồ', 'AI chọn tông còn kịp dự', chonDotAI);
       // sắp mở: nút 'Ngồi đợi' của game đẩy thời gian tới ngày đại hội
-      if (r.viTri === d.slot && r.nam < d.tu && d.tu - r.nam <= 2 && nut('Ngồi đợi')) them(60, 'Ngồi đợi đại hội', d.ten + ' sắp mở', () => bam('Ngồi đợi'));
+      if (r.viTri === d.slot && r.nam < d.tu && d.tu - r.nam <= 2 && nut('Ngồi đợi')) them(35, 'Ngồi đợi đại hội', d.ten + ' sắp mở', () => bam('Ngồi đợi'));
       if (r.viTri !== d.slot) {
-        // đi sớm hơn một lần bế quan 5 năm để không lỡ
-        if (r.nam >= d.tu - d.di - 5) them(98, 'Đi dự tuyển đồ ' + d.ten, 'đại hội năm ' + Math.floor(d.tu), () => di(d.slot, 'tuyển đồ'));
+        // còn dư thời gian thì làm việc khác; sát hạn mới đi
+        if (r.nam >= d.tu - d.di - 1.5) them(98, 'Đi dự tuyển đồ ' + d.ten, 'đại hội năm ' + Math.floor(d.tu), () => di(d.slot, 'tuyển đồ'));
         return;
       }
       const cong = congTong();
@@ -1829,7 +1839,7 @@
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
     const dangCho = () => { const p = kh()?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
-    const diDuoc = (k) => { const cho = dangCho() || dangChoTuyen()?.slot; if (cho && k !== cho) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
+    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; if (!duDi(k)) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
     // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
     const chanDi = new Map();
     const conMu = (k) => run().nam < (chanDi.get(run().seed + '|' + run().kiep + '|' + k) ?? -99);
@@ -2128,6 +2138,9 @@
       moRong.ungVien(them);
 
       theoKeHoach(ds, them);
+      // sát ngày đại hội: không bế quan lố
+      const q = quyNam();
+      if (q !== null && q < 1) for (const o of ds) if (o.ten === 'Bế quan') o.diem = Math.min(o.diem, 4);
       // thọ gấp: bỏ việc đi xa tốn năm mà không thêm tu vi
       if (vung === 'do') for (let i = ds.length - 1; i >= 0; i--) if (/^Đi (bán đồ quý|buôn)/.test(ds[i].ten)) ds.splice(i, 1);
       ds.sort((a, b) => b.diem - a.diem);
@@ -2187,11 +2200,11 @@
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.12.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.13.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });

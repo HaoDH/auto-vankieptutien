@@ -16,7 +16,7 @@ Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh buil
 Bật "Hỏi AI khi khó" rồi "AI quyết mọi lựa chọn" (bật sẵn): AI chọn phương án trong sự kiện, chọn tông môn (hoặc khuyên chưa vào), và chọn việc làm tiếp theo. AI chỉ được chọn trong các phương án an toàn; việc gấp (đột phá, chữa thương), đánh trận và đốt thọ vẫn theo luật của auto.
 
 ## Vào tông môn theo lịch tuyển đồ
-Vào được từ Phàm Nhân đến Kết Đan. Auto đọc lịch đại hội của từng tông, chọn đợt còn kịp đường (tông hợp nhất, hoặc để AI chọn), xuất phát sớm hơn một lần bế quan, ngồi từng năm khi đang đợi và chạy thử để chọn cửa thi. Bảng hiện dòng nhắc "Tuyển đồ: ...".
+Vào được từ Phàm Nhân đến Kết Đan. Auto đọc lịch đại hội của từng tông, chọn đợt còn kịp đường (tông hợp nhất, hoặc để AI chọn), trong lúc đợi vẫn đi làm sự kiện nếu đi và về kịp, sát ngày thì bế quan từng năm hoặc ngồi đợi và chạy thử để chọn cửa thi. Bảng hiện dòng nhắc "Tuyển đồ: ...".
 
 ## Vùng ưu tiên theo thọ
 Bảng hiện đang ở vùng nào. Tỉ số = số năm thọ còn lại / số năm cần để đầy tu vi (tính theo nhịp tu thật từ lúc vào cảnh giới, không chậm hơn ngồi chay).
