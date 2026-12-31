@@ -82,6 +82,7 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 - **Động phủ và linh điền (1.30):** tự thử khai phủ trên bản sao ở mọi nơi đã biết, chọn nơi ngồi nhanh nhất, mỗi cảnh giới tìm lại. Thu và gieo linh điền mỗi lần về ngồi.
 - **Bộ công pháp đột phá (1.30):** tính riêng bộ dồn tỉ lệ (game cho tối đa +20%), chỉ đổi sang ngay trước khi xung kích. Còn hụt thì để dành linh thạch mua thêm.
 - **Hóa Thần (1.30):** chờ Đại viên mãn, ngồi tới khi ngộ đạo rồi mới xung kích.
+- **Lên Chân truyền (1.32):** ở lại tông trấn thủ, thỉnh giáo và trò chuyện với sư phụ tới khi đủ công tích và được tiến cử.
 - **Tông môn (1.31):** chuộc tội trước khi bị xét án, tự khai khi bị xét, làm nhiệm vụ tông giao trong sơn môn.
 - **Sư phụ, cống hiến, ngự linh (1.31):** bái thầy cho tỉ lệ đột phá cao nhất (thầy là hộ pháp), cúng linh dược dư vào Bảo khố lấy cống hiến đổi công pháp, chăm linh thú, kiếm thêm trứng khi tâm pháp cho phép.
 - **Ngự linh (1.30):** gom nguyên liệu và tấn giai con đang theo khi có từ 2.500 linh thạch. Trận tâm ma game không cho ngự linh vào.
