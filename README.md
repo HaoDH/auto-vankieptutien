@@ -62,4 +62,4 @@ Từ Luyện Khí trở lên, mỗi lần lên tầng auto so số năm thọ c�
 Đồ kéo thọ và nguyên liệu luyện ra chúng không bị bán như đồ dư.
 
 ## Không dừng giữa chừng
-Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện chỉ còn lựa chọn liều, auto để AI chọn (cần bật "AI quyết mọi lựa chọn"), không bao giờ đốt thọ hay tự rời tông. Đấu giá quá giá trần thì bỏ lô. Auto chỉ dừng khi kiếp kết thúc, game báo lỗi, hoặc không còn cách nào đi tiếp.
+Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện chỉ còn lựa chọn liều, auto để AI chọn (cần bật "AI quyết mọi lựa chọn"), không tự rời tông. Chỉ đốt thọ (huyết độn) khi dự báo đánh là chết và không còn lối thoát nào khác. Lựa chọn từng dẫn vào trận thua được nhớ lại để né. Đấu giá quá giá trần thì bỏ lô. Auto chỉ dừng khi kiếp kết thúc, game báo lỗi, hoặc không còn cách nào đi tiếp.

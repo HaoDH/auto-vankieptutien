@@ -1091,10 +1091,34 @@
 
     // Trận dự báo khó thắng mà không thoát được theo cách thường: AI chọn, không bao giờ đốt thọ
     const daThuThoat = new Set(); // trận đã thử thoát: không chọn lại, kẻo quay vòng
+    const duBaoChet = () => { try { const d = g.forecastCombat?.(); return d?.thang === false && d.khiHuyetThapNhat <= 0; } catch (x) { return false; } };
+    // Đánh là chết và không còn lối thoát nào khác: đốt thọ để sống (chủ đã cho phép đúng trường hợp này)
+    async function huyetDon() {
+      if (!duBaoChet()) return false;
+      // bảng thoát không có huyết độn thì chỉ mở một lần, kẻo quay vòng
+      const tran = [run().seed, run().kiep, run().active?.id, Math.floor(run().nam)].join('|');
+      if (!nut('Huyết độn')) {
+        if (daThuThoat.has('huyet|' + tran) || !bam('Bỏ chạy')) return false;
+        daThuThoat.add('huyet|' + tran);
+      }
+      await ngu(600);
+      if (!bam('Huyết độn')) return false;
+      await ngu(600);
+      bam('Đốt thọ nguyên');
+      ghi('Đánh là chết, không còn lối khác: huyết độn (đốt thọ) để thoát');
+      return true;
+    }
+    // lựa chọn từng dẫn vào trận thua: nhớ lại để lần sau né
+    let vuaChon = null;
+    const docNe = () => { try { return JSON.parse(localStorage.getItem('ttl_ne') || '[]'); } catch (x) { return []; } };
+    const nhoNe = () => {
+      if (!vuaChon || vuaChon.id !== run().active?.id) return;
+      try { localStorage.setItem('ttl_ne', JSON.stringify([...docNe().filter((x) => x !== vuaChon.khoa), vuaChon.khoa].slice(-100))); } catch (x) { /* bỏ qua */ }
+      vuaChon = null;
+    };
     async function aiTran(e) {
       const tran = [run().seed, run().kiep, run().active?.id, Math.floor(run().nam)].join('|');
-      let chet = false;
-      try { const d = g.forecastCombat?.(); chet = d?.thang === false && d.khiHuyetThapNhat <= 0; } catch (x) { /* không dự báo được */ }
+      const chet = duBaoChet();
       // đã thử thoát thì chỉ còn đánh; dự báo đánh là chết thì không tự đánh, để người chơi quyết
       const ds = ['Giao chiến', 'Bỏ chạy', 'Ném đồ dụ địch'].filter((t) => nut(t) && (t === 'Giao chiến' ? !chet : !daThuThoat.has(tran)));
       if (!ds.length || !aiQuyet()) return false;
@@ -1127,6 +1151,7 @@
         let thang;
         try { thang = g.forecastCombat?.()?.thang; } catch (x) { /* không dự báo được */ }
         const thua = thang === false;
+        if (thua) nhoNe();
         // bảng thoát đang mở mà trận thắng được: đóng lại để đánh
         if (thang === true && !nut('Giao chiến') && nut('Ném đồ dụ địch') && bam('Thôi')) return;
         if (nut('Giao chiến') || (thua && (nut('Bỏ chạy') || nut('Ném đồ dụ địch')))) {
@@ -1135,6 +1160,7 @@
           if (!CFG.danhTranKho && (thua || (thang === undefined && /khó thắng|không dò ra|tử địa/.test(chuTrang())))) {
             if (CFG.tuBoChay && (await boChay())) return;
             if (await aiTran(e)) return;
+            if (await huyetDon()) return;
             return dung('trận khó thắng và không thoát được, bạn tự quyết: đánh hoặc huyết độn (đốt thọ)');
           }
           if (nut('Giao chiến')) { ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return; }
@@ -1179,7 +1205,11 @@
       const r = run(), thuDuoc = chayThuDuoc();
       const cham = new Map(ds.map((c) => {
         const dc = def && timChon(def, c.text), mp = thuDuoc ? moPhong(r, c.index) : null;
-        if (!mp) return [c, { hai: dc && xau(dc, 0, def) ? 1 : 0, d: diem(c) }];
+        if (!mp) {
+          // chạy thử ra trận đấu: nếu do thử thách thất bại (địch chiếm ưu thế) hoặc từng thua vì chọn thế này thì né
+          const phucKich = thuDuoc && dc?.check && (dc.failure || []).some((x) => 'combat' in x);
+          return [c, { hai: phucKich || docNe().includes(e.id + '|' + c.text) || (dc && xau(dc, 0, def)) ? 1 : 0, d: diem(c) }];
+        }
         // Biết trước kết quả thì không cần đoán theo tỉ lệ; lựa chọn liều, gây nghiệp, gia nhập vẫn giữ điểm phạt
         const chacHai = dc && (dc.effects || []).some(hieuXau) ? 1 : 0;
         return [c, { hai: mp.hai || chacHai, d: (diemCu(c) < -1 ? diemCu(c) : 1) + Math.max(-20, Math.min(12, mp.d)), mp: true }];
@@ -1216,6 +1246,7 @@
       }
       ghi(e.ten + ' → ' + chon.text + nguon);
       if (hoc && ung.includes(chon)) cho = { van: run().seed + '|' + run().kiep, ev: e.id, truoc: structuredClone(run()), x: hoc, chon: ung.indexOf(chon), ai: hoiDuoc ? 1 : 0 };
+      vuaChon = { id: e.id, khoa: e.id + '|' + chon.text };
       g.choose(chon.index);
     }
 
@@ -2475,7 +2506,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.5', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.20.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
