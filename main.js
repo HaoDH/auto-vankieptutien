@@ -1584,10 +1584,11 @@
       return [tl, gia];
     }
     function tiLeTaiMoc(tieu, dan, bo, thue) {
-      const sao = structuredClone(run()), nv = sao.nhanVat;
+      const sao = structuredClone(run()), nv = sao.nhanVat, tuVi0 = nv.tieuCanhGioi === tieu ? nv.tuVi : -1;
       sao.viTri = choDP() || sao.viTri; delete sao.active;
       if (bo) { nv.kinhMach.manh = bo.map((m) => ({ ...m })); for (const m of bo) nv.tuiDo[m.item] = Math.max(1, nv.tuiDo[m.item] || 0); }
       nv.tieuCanhGioi = tieu; nv.tuVi = K().cultivationNeeded(nv.canhGioi, tieu);
+      if (tuVi0 !== nv.tuVi) nv.thuongThe = 0; // còn phải ngồi lâu mới tới mốc: lúc đó vết thương đã lành
       nv.binhCanh = tieu === 3 ? K().bottleneckThreshold(nv) || 0 : 0;
       for (const d of dan) nv.tuiDo[d.id] = 1;
       if (thue) nv.linhThach = 1e7;
