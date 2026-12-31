@@ -660,7 +660,7 @@
     let dangChay = false, hen = 0, boQuaNode = new Set(), namBoDotPha = -99;
     let dauVet = '', lap = 0, tranCham = false;
     let daLam = new Map(), viecNhan = [], daThuXep = new Set(), namXemBang = -99;
-    let lanBeQuan = -1, daUong = '', namXep = -99, canKiem = [], bacLoTrinh = -1, namDungDan = -99, daGo = new Set(), namAnThan = -99, namXepPham = -99, hoanTu = null;
+    let lanBeQuan = -1, daUong = '', namXep = -99, canKiem = [], khoaLT = '', namDungDan = -99, daGo = new Set(), namAnThan = -99, namXepPham = -99, hoanTu = null;
     const daTimCP = new Map();
     const vatC = (id) => g.env.content.items.get(String(id).split('~')[0]) || {};
     const K = () => tt.core.index;
@@ -699,7 +699,7 @@
       console.info('[TTL]', d.textContent);
     };
     const dung = (lyDo) => { dangChay = false; clearTimeout(hen); nutChay.textContent = 'Bắt đầu'; ghi('Dừng: ' + lyDo); };
-    const chay = () => { dangChay = true; lap = 0; dauVet = ''; boQuaNode = new Set(); daLam = new Map(); daGo = new Set(); bacLoTrinh = -1; lanBeQuan = run()?.nam ?? -1; nutChay.textContent = 'Dừng'; ghi('Bắt đầu'); vong(); };
+    const chay = () => { dangChay = true; lap = 0; dauVet = ''; boQuaNode = new Set(); daLam = new Map(); daGo = new Set(); lanBeQuan = run()?.nam ?? -1; nutChay.textContent = 'Dừng'; ghi('Bắt đầu'); vong(); };
     nutChay.onclick = () => (dangChay ? dung('bạn bấm dừng') : chay());
 
     // ---------- Chấm giá trị sự kiện từ dữ liệu game (hậu quả từng lựa chọn) ----------
@@ -1138,8 +1138,8 @@
     const capHienTai = () => run().nhanVat.canhGioi * 10 + (run().nhanVat.tieuCanhGioi || 0);
     async function lapLoTrinh() {
       // lên cấp (kể cả tiểu cảnh giới) thì phân tích lại: lộ trình, kinh mạch, dữ liệu thăm dò
-      if (bacLoTrinh !== -1) ghi('Lên cấp: phân tích lại lộ trình');
-      bacLoTrinh = capHienTai();
+      if (khoaLT) ghi('Lên cấp: phân tích lại lộ trình');
+      const khoa = (khoaLT = khoaHienTai());
       keHoach = null;
       daThuXep = new Set(); namXep = -99; canKiem = [];
       if (moRong) moRong.nho.quet = -99;
@@ -1153,10 +1153,27 @@
         }
         nutTrong(body, 'Lập Lộ Trình')?.click();
         for (let i = 0; i < 40; i++) { await ngu(1500); if (!nutTrong(body, 'Dừng') && /cần kiếm/.test(chu())) break; }
+        if (!/cần kiếm/.test(chu())) return null; // mod chưa trả lời: lần sau hỏi lại
         return [...chu().matchAll(/⭐\s*([^\n]+?)\s*\n?\s*Bỏ mới/g)].map((m) => m[1].trim());
       });
       canKiem = [...new Set(ds || [])];
+      if (ds) ghiLT(khoa, canKiem);
       if (canKiem.length) ghi('Lộ trình của mod cần: ' + canKiem.join(', '));
+    }
+    // Lộ trình đã lấy được lưu theo nhân vật + cảnh giới: Start lại hay tải lại trang không hỏi mod nữa
+    const khoaHienTai = () => [run().seed, run().kiep, capHienTai()].join('|');
+    const docKhoLT = () => { try { return JSON.parse(localStorage.getItem('ttl_lt') || '{}'); } catch (e) { return {}; } };
+    const ghiLT = (khoa, mon) => {
+      const kho = Object.entries(docKhoLT()).filter(([k]) => k !== khoa).slice(-19);
+      try { localStorage.setItem('ttl_lt', JSON.stringify(Object.fromEntries([...kho, [khoa, mon]]))); } catch (e) { /* bỏ qua */ }
+    };
+    function nhoLoTrinh() {
+      const khoa = khoaHienTai();
+      if (khoaLT === khoa) return true;
+      const mon = docKhoLT()[khoa];
+      if (!mon) { canKiem = []; return false; }
+      khoaLT = khoa; canKiem = mon;
+      return true;
     }
     const daCo = (t) => Object.keys(run().nhanVat.tuiDo).concat(run().nhanVat.kinhMach.manh.map((m) => m.item)).some((id) => ten(id) === t);
     const conThieu = () => (CFG.muaTheoLoTrinh ? canKiem.filter((t) => !daCo(t)) : []);
@@ -1398,7 +1415,7 @@
       if (nv.tieuCanhGioi !== 3 && r.nam - namXep >= 3 && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
         them(95, 'Xếp kinh mạch', 'có đồ mới chưa dùng, tăng sức đánh', xepKinhMach);
 
-      if (troLy() && bacLoTrinh !== capHienTai()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
+      if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), gap = !!lt && lt.du < 15;
       // Đan chữa thương: chỉ thử mỗi năm một lần, game từ chối thì bỏ qua
       const thuoc = Object.keys(nv.tuiDo).find((id) => nv.tuiDo[id] > 0 && (/kim_sang|hoi_xuan|tri_thuong/.test(id) || laThuoc(vatC(id), 'heal', nv)));
@@ -1551,11 +1568,11 @@
       if (dangChay) hen = setTimeout(vong, CFG.nhip);
     }
 
-    window.__tuTuLuyen = { chay, dung, phanTich, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.4', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.5', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
