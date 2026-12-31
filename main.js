@@ -947,10 +947,15 @@
       const e = g.encounterView();
       if (run().tran) {
         if (bam('Tiếp tục')) return;
-        let thua = false;
-        try { thua = g.forecastCombat?.()?.thang === false; } catch (x) { /* không dự báo được */ }
+        let thang;
+        try { thang = g.forecastCombat?.()?.thang; } catch (x) { /* không dự báo được */ }
+        const thua = thang === false;
+        // bảng thoát đang mở mà trận thắng được: đóng lại để đánh
+        if (thang === true && !nut('Giao chiến') && nut('Ném đồ dụ địch') && bam('Thôi')) return;
         if (nut('Giao chiến') || (thua && (nut('Bỏ chạy') || nut('Ném đồ dụ địch')))) {
-          if (!CFG.danhTranKho && (thua || /khó thắng|không dò ra|tử địa/.test(document.body.innerText))) {
+          // có dự báo thì tin dự báo; chữ trên trang chỉ dùng khi không dự báo được (bỏ phần nhật ký của auto)
+          const chuTrang = () => document.body.innerText.replace(document.querySelector('#ttl-panel')?.innerText || '\u0000', '');
+          if (!CFG.danhTranKho && (thua || (thang === undefined && /khó thắng|không dò ra|tử địa/.test(chuTrang())))) {
             if (CFG.tuBoChay && (await boChay())) return;
             return dung('trận khó thắng, bạn tự quyết đánh hay chạy');
           }
@@ -1543,7 +1548,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.3', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
