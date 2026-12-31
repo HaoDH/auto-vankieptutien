@@ -72,4 +72,7 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 - **Giám sát:** 10 năm tiến dưới 60% mức ngồi chay thì ghi lý do và chuyển sang chỉ tu 10 năm.
 - **Sổ bài học:** giữ 12 bài gần nhất, gửi 5 bài cuối cho AI mỗi lần hỏi.
 
-Các phép tính trên tự viết, gọi thẳng lõi game. Mod Trợ Lý (Minhndt3, Shgphuoc) chỉ còn dùng làm dự phòng và cho lộ trình kinh mạch, gợi ý sự kiện, xếp hạng tông.
+- **Công pháp (1.26):** tự quét tiệm và Tàng Kinh Các, xếp thử từng món trên bản sao, mua món tăng tốc độ tu nhiều nhất rồi tự xếp kinh mạch.
+- **Sự kiện, ổ thuốc (1.26):** chạy thử sự kiện trong tầm trên bản sao, chỉ đi khi có lời và an toàn.
+
+Các phép tính trên tự viết, gọi thẳng lõi game. Mod Trợ Lý (Minhndt3, Shgphuoc) là nguồn tham khảo ý tưởng; auto chỉ còn hỏi nó khi xếp hạng tông và tìm phiên đấu giá.
