@@ -67,7 +67,7 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 ## Tránh lặp sai lầm (từ 1.25)
 
 - **Mốc đột phá:** số cần vượt của mỗi ải gieo sẵn từ đầu kiếp. Auto đọc số đó từ lõi game, tính tỉ lệ gom được (không đốt thọ) rồi chọn Hậu kỳ hay Đại viên mãn.
-- **Nhịp tu:** ngồi 5 năm ở động phủ, làm việc khác tối đa 1 năm. Cạn lịch luyện vẫn được nửa tốc độ.
+- **Nhịp tu:** tu luyện là chính. Ngồi 5 năm ở động phủ; việc ngoài thường 1 năm, hái thuốc kiếm tiền mua đan tối đa 2,5 năm (`viecNgoai`). Cạn lịch luyện vẫn được nửa tốc độ.
 - **Tra tiệm:** quét hàng, giá, lệ phí của mọi tiệm trong tầm ngay trong auto.
 - **Giám sát:** 10 năm tiến dưới 60% mức ngồi chay thì ghi lý do và chuyển sang chỉ tu 10 năm.
 - **Sổ bài học:** giữ 12 bài gần nhất, gửi 5 bài cuối cho AI mỗi lần hỏi.

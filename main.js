@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.29.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.29.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -798,6 +798,7 @@
     xuTri: 'tha',             // 'tha' | 'ket_lieu' | 'phe'
     danhTranKho: false,       // true: trận "khó thắng" vẫn đánh
     tuBoChay: true,           // trận khó thắng thì ném nguyên liệu, linh dược để chạy; false: dừng cho bạn quyết
+    viecNgoai: 2.5,           // từ Luyện Khí: làm việc ngoài tối đa chừng này năm rồi phải về ngồi 5 năm
     nhip: 150,                // mili giây giữa hai thao tác
     banDoThua: true,          // bán món không xếp được vào kinh mạch khi ở tiệm tạp hóa
     sanYeu: false,            // săn yêu khi không dò được độ mạnh (rủi ro)
@@ -3057,12 +3058,14 @@
       }
       // Nhịp chính từ Luyện Khí: ngồi 5 năm ở chỗ tốt nhất, làm việc khác tối đa 1 năm, rồi ngồi tiếp
       if (nv.canhGioi >= 1 && !(ketBinhCanh() && !ngoiPhaAi()) && !voDuyen && r.nam - xongNgoi >= 1) {
+        // tu luyện là chính: việc ngoài (kể cả hái thuốc kiếm tiền) quá hạn thì phải về ngồi, đứng trên mọi việc kiếm tiền
+        const phaiNgoi = r.nam - xongNgoi >= CFG.viecNgoai ? 98.2 : 97;
         let day = 0, nha_ = 0;
         const sm = slotSuMon();
         try { day = anToan(r.viTri) && !chanBQ ? thuNgoi(r, r.viTri).tv || 0 : 0; } catch (x) { /* không thử được */ }
         try { nha_ = sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3 ? thuNgoi(r, sm).tv || 0 : 0; } catch (x) { /* không thử được */ }
-        if (nha_ > day * 1.2) them(97, 'Về ' + tt.placeName(sm) + ' bế quan', 'động phủ ' + nha_.toFixed(1) + ' tu vi / năm', () => di(sm, 'bế quan'));
-        else if (day > 0) them(97, 'Bế quan', day.toFixed(1) + ' tu vi / năm', beQuan);
+        if (nha_ > day * 1.2) them(phaiNgoi, 'Về ' + tt.placeName(sm) + ' bế quan', 'động phủ ' + nha_.toFixed(1) + ' tu vi / năm', () => di(sm, 'bế quan'));
+        else if (day > 0) them(phaiNgoi, 'Bế quan', day.toFixed(1) + ' tu vi / năm', beQuan);
       }
       ungVienDan(them);
       // chỗ khác tu nhanh hơn hẳn thì sang đó ngồi
