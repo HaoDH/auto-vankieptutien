@@ -660,6 +660,11 @@
       const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
       try { loi('index').choose(o.ctx, i); o.finish(); return sao; } finally { o.close(); }
     }
+    // viewEncounter cần ngữ cảnh mở trên chính bản sao
+    function xem(run0) {
+      const o = loi('kernel/context').openCtx(g.env, structuredClone(run0), structuredClone(tt.state().meta));
+      try { return structuredClone(loi('index').viewEncounter(o.ctx, o.ctx.run)); } finally { o.close(); }
+    }
     // Chênh lệch trước/sau: { d: điểm, hai: có hậu quả xấu }
     function doChenh(a, b) {
       const x = a.nhanVat, y = b.nhanVat;
@@ -690,7 +695,7 @@
         const b = thu(run0, i);
         if (b.tran) return null;
         const kq = doChenh(run0, b);
-        const v = sau < 1 && !b.ketThuc && loi('index').viewEncounter(g.env.content, b);
+        const v = sau < 1 && !b.ketThuc && b.active && xem(b);
         if (v && !v.done) {
           const tiep = (v.choices || []).filter((c) => c.available && !c.risk && !c.xacNhan)
             .map((c) => moPhong(b, c.index, sau + 1)).filter(Boolean).sort((p, q) => p.hai - q.hai || q.d - p.d)[0];
@@ -1318,7 +1323,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
