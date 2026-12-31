@@ -565,8 +565,9 @@
       return ds.filter((x) => /noi\.(thanh|kinh_do)/.test(x.loai) && x.nam <= 5).sort((a, b) => bac(a) - bac(b) || a.nam - b.nam)[0]?.k || null;
     },
     // Đã tới nơi đấu giá mà đại hội chưa mở: trả về chỗ phải ở lại chờ (vẫn làm việc tại chỗ)
-    choCho(p, r, daCo, lt = r?.lt) {
-      if (!p?.slot || daCo || r.viTri !== p.slot || lt < p.khoi) return null;
+    // biChan: chỗ này đang cấm bế quan, đứng chờ thì thời gian không trôi, phải cho đi nơi khác
+    choCho(p, r, daCo, lt = r?.lt, biChan = false) {
+      if (!p?.slot || daCo || biChan || r.viTri !== p.slot || lt < p.khoi) return null;
       return r.nam >= p.nam - p.duong - 1 && r.nam < p.nam + 0.5 ? p.slot : null;
     },
     // điểm phẩm 3 = Hoàn Mỹ; một đan nâng phẩm còn giữ không cho tụt bậc nên 4 điểm mới chắc nếu không dùng đan
@@ -1229,7 +1230,8 @@
     // Chỉ đi và bế quan ở thôn, trấn, thành: nơi hoang dã có thể là tử địa
     const anToan = (k) => /noi\.(thon|tran|thanh|kinh_do)/.test(tt.placeKind(k) || '');
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
-    const dangCho = () => { const p = keHoach?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach); };
+    const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
+    const dangCho = () => { const p = keHoach?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
     const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; return !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
 
     async function di(k, ten) {
@@ -1457,8 +1459,7 @@
         them(70 - g.travelYears(k) * 10, 'Đi mua ' + t, tt.placeName(k), () => { daLam.clear(); return di(k, 'mua đan'); });
       }
 
-      let chanBQ = null;
-      try { g.read((c) => { chanBQ = K().chuanBiBeQuan(c)?.chan || null; }); } catch (x) { /* không đọc được thì cứ thử */ }
+      const chanBQ = chanBeQuan();
       // Sự kiện, hái thuốc (từ 45 điểm) đi trước; chỉ ưu tiên ngồi khi đã lâu chưa bế quan mà lịch luyện còn dồn
       const lauChuaNgoi = r.nam - lanBeQuan >= 15 && ll >= 2;
       const voDuyen = nv.linhCan?.pham === 'vo' && window.__ttlKeHoach.thieuCongPhap(nv, (id) => vatC(id).loai === 'cong_phap'); // ngồi cũng không đột phá được
@@ -1523,7 +1524,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
