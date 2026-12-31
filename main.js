@@ -270,6 +270,22 @@
         tienThieu: Math.max(0, thieu.reduce((t, x) => t + x.gia, 0) - tien),
       };
     },
+    // chọn đồ ném để thoát thân: đủ giá mà phí ít nhất; không đủ thì null
+    chonDoNem(ds, can) {
+      let tot = new Map([[0, {}]]);
+      let ra = null;
+      for (const m of ds) {
+        if (!(m.gia > 0)) continue;
+        for (const [tong, chon] of [...tot]) {
+          for (let n = 1; n <= m.so; n++) {
+            const moi = tong + n * m.gia, c = { ...chon, [m.ten]: n };
+            if (moi >= can) { if (!ra || moi < ra.tong) ra = { tong: moi, c }; break; }
+            if (!tot.has(moi)) tot.set(moi, c);
+          }
+        }
+      }
+      return ra && ra.c;
+    },
     // tên lô đang đấu: dòng ngay trước dòng "Đang đấu"
     loDangDau(chu) {
       const d = String(chu).split('\n').map((x) => x.trim()).filter(Boolean);
@@ -302,6 +318,7 @@
     lichLuyenToiThieu: 1,     // lịch luyện dưới mức này thì đi tìm sự kiện
     xuTri: 'tha',             // 'tha' | 'ket_lieu' | 'phe'
     danhTranKho: false,       // true: trận "khó thắng" vẫn đánh
+    tuBoChay: true,           // trận khó thắng thì ném nguyên liệu, linh dược để chạy; false: dừng cho bạn quyết
     nhip: 150,                // mili giây giữa hai thao tác
     banDoThua: true,          // bán món không xếp được vào kinh mạch khi ở tiệm tạp hóa
     sanYeu: false,            // săn yêu khi không dò được độ mạnh (rủi ro)
@@ -478,12 +495,46 @@
       return true;
     }
 
+    // Trận khó thắng: bỏ chạy, chỉ ném nguyên liệu và linh dược; không bao giờ đốt thọ (huyết độn)
+    async function boChay() {
+      if (!bam('Bỏ chạy')) return false;
+      await ngu(1000);
+      if (!run().tran) { ghi('Đã bỏ chạy'); return true; }
+      if (!bam('Ném đồ dụ địch')) return false;
+      await ngu(800);
+      const gia = /Ném [\d.]+ \/ ([\d.]+)/.exec(document.body.innerText);
+      const hang = [...document.querySelectorAll('button')].filter((b) => sach(b.textContent) === '+').map((nutCong) => {
+        let e = nutCong;
+        for (let i = 0; i < 4 && e.parentElement; i++) {
+          e = e.parentElement;
+          const m = /^(.+?) ?([\d.]+) · ×(\d+)/.exec(sach(e.innerText));
+          if (m) return { ten: m[1].trim(), gia: Number(m[2].replace(/\./g, '')), so: Number(m[3]), nutCong };
+        }
+        return null;
+      }).filter(Boolean);
+      const boDuoc = new Set(Object.keys(run().nhanVat.tuiDo)
+        .filter((id) => ['nguyen_lieu', 'linh_duoc'].includes(CT().items.get(id)?.loai)).map(ten));
+      const chon = gia && window.__ttlKeHoach.chonDoNem(hang.filter((h) => boDuoc.has(h.ten)), Number(gia[1].replace(/\./g, '')));
+      if (!chon) { bam('Thôi'); return false; }
+      for (const [t, n] of Object.entries(chon)) {
+        for (let i = 0; i < n; i++) { hang.find((h) => h.ten === t).nutCong.click(); await ngu(150); }
+      }
+      await ngu(300);
+      if (!/chắc chắn thoát/.test(document.body.innerText) || !bam('Ném và bỏ chạy')) { bam('Thôi'); return false; }
+      ghi('Trận khó thắng: ném ' + Object.entries(chon).map(([t, n]) => t + ' ×' + n).join(', ') + ' để thoát');
+      await ngu(1500);
+      return true;
+    }
+
     async function xuLySuKien() {
       const e = g.encounterView();
       if (run().tran) {
         if (bam('Tiếp tục')) return;
         if (nut('Giao chiến')) {
-          if (!CFG.danhTranKho && /khó thắng|không dò ra|tử địa/.test(document.body.innerText)) return dung('trận khó thắng, bạn tự quyết đánh hay chạy');
+          if (!CFG.danhTranKho && /khó thắng|không dò ra|tử địa/.test(document.body.innerText)) {
+            if (CFG.tuBoChay && (await boChay())) return;
+            return dung('trận khó thắng, bạn tự quyết đánh hay chạy');
+          }
           ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return;
         }
         // Tăng tốc: tốc chiến nếu game cho phép, không thì tua nhanh rồi bật Auto
@@ -983,7 +1034,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.2', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
