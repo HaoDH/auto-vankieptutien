@@ -79,4 +79,9 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 
 - **Tự học (1.28):** học từ đáp án thật (chạy thử từng lựa chọn trên bản sao, đo kết quả từng loại việc), không chép theo AI nữa. Lựa chọn rõ ràng hơn hẳn và loại việc đã đo đủ 5 lần thì tự quyết, chỉ hỏi AI khi còn phân vân.
 
+- **Động phủ và linh điền (1.30):** tự thử khai phủ trên bản sao ở mọi nơi đã biết, chọn nơi ngồi nhanh nhất, mỗi cảnh giới tìm lại. Thu và gieo linh điền mỗi lần về ngồi.
+- **Bộ công pháp đột phá (1.30):** tính riêng bộ dồn tỉ lệ (game cho tối đa +20%), chỉ đổi sang ngay trước khi xung kích. Còn hụt thì để dành linh thạch mua thêm.
+- **Hóa Thần (1.30):** chờ Đại viên mãn, ngồi tới khi ngộ đạo rồi mới xung kích.
+- **Ngự linh (1.30):** gom nguyên liệu và tấn giai con đang theo khi có từ 2.500 linh thạch. Trận tâm ma game không cho ngự linh vào.
+
 Các phép tính trên tự viết, gọi thẳng lõi game. Mod Trợ Lý (Minhndt3, Shgphuoc) là nguồn tham khảo ý tưởng; auto chỉ còn hỏi nó khi xếp hạng tông và tìm phiên đấu giá.
