@@ -1064,7 +1064,7 @@
               K().startEncounter(c, a.id, n.slot);
               for (const o of loi('encounter/shop/index').viewShop(c)?.offers || []) {
                 const t = ten(o.itemId);
-                if (ten_.includes(t) && !/~low$/.test(o.itemId) && o.currency === 'linh_thach' && !o.fake && o.maxQty > 0) ra.push({ ten: t, slot: n.slot, di: n.di, phi, gia: o.unitPrice, con: o.maxQty });
+                if (ten_.includes(t) && !/~low$/.test(o.itemId) && o.currency === 'linh_thach' && !o.fake && (o.stock ?? o.maxQty) > 0) ra.push({ ten: t, slot: n.slot, di: n.di, phi, gia: o.unitPrice, con: o.stock ?? o.maxQty });
               }
             }
           });
@@ -2783,7 +2783,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.25.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.25.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
