@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.29.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.29.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -296,6 +296,8 @@
       for (const [id, n] of Object.entries(nv.tuiDo)) {
         const v = vat(id);
         if (n < 1 || can.has(v.ten) || tho.has(id.split('~')[0])) continue;
+        // món phá ải và món đột phá còn dùng được thì không bao giờ bán
+        if ((v.dot_pha && (v.canh_gioi ?? 0) >= nv.canhGioi - 1) || (Array.isArray(v.dung) && v.dung.some((e) => e?.pha_binh_canh?.canh_gioi >= nv.canhGioi))) continue;
         let giu = nguyen[id] || 0;
         if (v.loai === 'linh_duoc') giu = Math.max(giu, nv.petSlot && laChoAn(v) ? 4 : day ? 0 : 1);
         else if (v.loai === 'yeu_tai') { if (v.luyen_hoa && v.luyen_hoa.canh_gioi >= nv.canhGioi) continue; }
@@ -1461,7 +1463,7 @@
     }
     function nguongHai() {
       const nv = run().nhanVat;
-      if (nv.canhGioi < 1 || nv.linhThach >= 1500 * nv.canhGioi) return null; // đủ vốn cho ải này và ải sau
+      if (nv.canhGioi < 1 || vonCo() >= 1500 * nv.canhGioi) return null; // đủ vốn cho ải này và ải sau
       const d = danBinhCanh().filter((x) => x.gia > 0).sort((a, b) => a.gia / a.phan - b.gia / b.phan)[0];
       if (!d) return null;
       let tv = 0;
@@ -1469,11 +1471,13 @@
       const tier = Math.min(nv.tieuCanhGioi, 3), ng = K().bottleneckThreshold({ ...nv, tieuCanhGioi: tier }) || 0;
       return ng > 0 ? tv * d.gia / (d.phan * ng / (loi('balance/cultivation')?.BOTTLENECK_GAIN ?? 0.1)) : null;
     }
+    // linh thạch trong tay cộng đồ dư sắp bán (tiệm trả chừng 35–40% giá gốc)
+    const vonCo = () => run().nhanVat.linhThach + (moRong?.giaDu?.() || 0) * 0.35;
     const dangMuaO = () => conMua().some((x) => x.slot === run().viTri);
     async function timNoiBanDan() {
       const r = run(), nv = r.nhanVat, can = danCanMua(), ds = [];
       const doCho = timDan.ds.filter((x) => x.do);
-      timDan = { nam: r.nam, lt: nv.linhThach, ds };
+      timDan = { nam: r.nam, lt: vonCo(), ds };
       const viec = danBinhCanh().filter((d) => can.includes(d.ten) && d.gia > 0 && soDanPha(d) > soCo(d.ten)).sort((a, b) => a.gia / a.phan - b.gia / b.phan)
         .map((d) => ({ ten: d.ten, so: soDanPha(d) - soCo(d.ten), gia: d.gia, phan: d.phan }));
       if (canTiLe()) for (const it of danTiLe()) if (!soCo(it.ten)) viec.push({ ten: it.ten, so: 1, gia: it.gia || 0 });
@@ -1498,7 +1502,7 @@
       const r = run(), nv = r.nhanVat;
       if (nv.canhGioi < 1) return;
       const can = canDanDP() ? danCanMua() : nv.linhThach >= 200 ? danTu() : [];
-      if (can.length && nv.linhThach >= 90 && (r.nam - timDan.nam >= (canDanDP() ? 3 : 10) || nv.linhThach >= timDan.lt * 1.2 + 100)) them(99.5, 'Tìm chỗ bán đan', 'quét tiệm trong tầm', timNoiBanDan);
+      if (can.length && vonCo() >= 90 && (r.nam - timDan.nam >= (canDanDP() ? 3 : 10) || vonCo() >= timDan.lt * 1.2 + 100)) them(99.5, 'Tìm chỗ bán đan', 'quét tiệm trong tầm', timNoiBanDan);
       const ds = conMua();
       for (const x of ds) if (x.slot === r.viTri && x.vao !== undefined && !run().active) { x.bo = true; if (x.do) timTB.khoa = ''; }
       timDan.ds = timDan.ds.filter((x) => !x.bo);
