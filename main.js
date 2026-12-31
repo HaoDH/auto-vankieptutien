@@ -633,7 +633,7 @@
     },
     // Vùng đỏ: chỉ giữ việc tăng tu vi, thọ, tỉ lệ đột phá; bế quan đứng trên việc vặt
     locVungDo(ds, moiNgoi) {
-      const giu = /^(Bế quan|Chuẩn bị|Đi khai|Khai động phủ|Tìm nơi khai|Chăm linh điền|Tìm công pháp|Tấn giai|Uống|Dùng|Xếp|Đột phá|Tính mốc|Tìm chỗ bán|Vào tiệm|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp|Làm nhiệm vụ tông|Lĩnh bổng lộc|Tìm công pháp|Xem Tàng Kinh Các|Xem Bảo khố|Quyên linh thạch|Thỉnh giáo|Chuộc tội|Bái sư|Trò chuyện với sư phụ|Cúng nạp|Tìm trứng ngự linh|Tìm đồ tăng thọ|Bán đồ trả tiền|Đi bán đồ trả tiền|Tìm chỗ đặt hàng|Tìm quỷ thị|Đi quỷ thị|Đổi hàng quỷ thị|Đi đặt hàng|Đặt hàng|Đi lấy hàng đặt|Lấy hàng đặt|Luyện đan bán|Đi bán đan|Vào tiệm bán đan|Khảo hạch đan đạo|Luyện đan kéo thọ|Mua nguyên liệu kéo thọ|Xem Đan phòng|Ấp \/ luyện|Cho ngự linh đi theo|Thăm dò|Xem sự kiện|Đi hái thuốc|Hái thuốc|Đi bán bớt đồ)/;
+      const giu = /^(Bế quan|Chuẩn bị|Đi khai|Khai động phủ|Tìm nơi khai|Chăm linh điền|Tìm công pháp|Tấn giai|Uống|Dùng|Xếp|Đột phá|Tính mốc|Tìm chỗ bán|Vào tiệm|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp|Làm nhiệm vụ tông|Lĩnh bổng lộc|Tìm công pháp|Xem Tàng Kinh Các|Xem Bảo khố|Quyên linh thạch|Thỉnh giáo|Chuộc tội|Bái sư|Trò chuyện với sư phụ|Cúng nạp|Tìm trứng ngự linh|Tìm đồ tăng thọ|Trấn thủ|Bán đồ trả tiền|Đi bán đồ trả tiền|Tìm chỗ đặt hàng|Tìm quỷ thị|Đi quỷ thị|Đổi hàng quỷ thị|Đi đặt hàng|Đặt hàng|Đi lấy hàng đặt|Lấy hàng đặt|Luyện đan bán|Đi bán đan|Vào tiệm bán đan|Khảo hạch đan đạo|Luyện đan kéo thọ|Mua nguyên liệu kéo thọ|Xem Đan phòng|Ấp \/ luyện|Cho ngự linh đi theo|Thăm dò|Xem sự kiện|Đi hái thuốc|Hái thuốc|Đi bán bớt đồ)/;
       const ra = ds.filter((o) => giu.test(o.ten) || (/sự kiện/i.test(o.ten) && /tu vi|lịch luyện|thọ|đột phá|đan|quả|linh thạch|quyết|công|kinh/i.test(o.lyDo)));
       for (const o of ra) if (o.ten === 'Bế quan') o.diem = moiNgoi ? 50 : Math.max(o.diem, 95);
       return ra;
@@ -1954,7 +1954,7 @@
         const han = hanVe();
         if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
         // hàng đặt quá hạn 10 năm không lấy là mất cọc: chỉ ngồi mốc nào xong vẫn còn kịp đi lấy
-        const hanDon = Math.min(Infinity, ...(run().orders || []).filter((d) => d.found !== false && d.deposit + d.rest >= 1000).map((d) => d.readyYear + 9 - run().nam));
+        const hanDon = Math.min(Infinity, ...(run().orders || []).filter((d) => d.found !== false && d.deposit + d.rest >= 1000).map((d) => d.readyYear + 6.5 - run().nam)); // chừa 3,5 năm phòng bị truy sát, chặn đường
         if (hanDon < Infinity) q = q === null ? hanDon : Math.min(q, hanDon);
         if (hanDon < 10 && !nut('5 năm') && !nut('1 năm')) { xongNgoi = run().nam; bam('Thôi'); ghi('Chưa bế quan dài: chờ lấy hàng đặt kẻo quá hạn'); return false; }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
@@ -3508,7 +3508,7 @@
     function muonDat() {
       const nv = run().nhanVat, ra = new Map(), co = (id) => (nv.tuiDo[id] || 0) > 0 || daDat(id);
       const con = quyThoi(), canNam = con?.toiThieu || 0;
-      if (thoCon() - canNam * 1.3 - 60 < 60) for (const v of monTho()) if (!co(v.id)) { const t = thoThem(v.id); if (t >= 15) ra.set(v.id, t); }
+      if (thoCon() - canNam * 1.3 - (run().flags?.ngo_dao ? 20 : 60) < 60) for (const v of monTho()) if (!co(v.id)) { const t = thoThem(v.id); if (t >= 15) ra.set(v.id, t); }
       for (const v of CT().items.values()) if (v.tu_luyen?.nam >= 50 && v.tu_luyen.canh_gioi === nv.canhGioi && !co(v.id) && canNam >= 50) ra.set(v.id, Math.min(v.tu_luyen.nam, canNam) * 0.2);
       const thieu = new Set(lieuNL().filter((t) => !daCo(t)));
       for (const v of thieu.size ? CT().items.values() : []) if (thieu.has(v.ten) && (v.gia || 0) <= 400 && !co(v.id)) ra.set(v.id, 6);
@@ -3648,6 +3648,12 @@
         const tiem = (g.placeView()?.hoatDong || []).map((a) => a.id).find((id) => /^ev\.(tiem_tap_hoa|phuong_thi)/.test(id));
         if (tiem && !(r.nam - (banGan.get(r.viTri) ?? -99) < 2)) them(99.672, 'Bán đồ trả tiền đặt hàng', 'còn thiếu ' + Math.ceil(thieu.rest - nv.linhThach), async () => { banGan.set(run().viTri, run().nam); g.chooseActivity(tiem); await ngu(900); if (tt.state().error) { g.clearError(); return; } moRong.banDoDu(); await ngu(300); await roiTiem(); });
         else if (cho) them(99.671, 'Đi bán đồ trả tiền đặt hàng', tt.placeName(cho), () => di(cho, 'bán đồ trả tiền đặt hàng'));
+      }
+      // chờ hàng về thì trấn thủ sơn môn: vẫn tăng tu vi, mỗi lượt chỉ vài năm nên không lỡ hạn lấy
+      const doi = (r.orders || []).find((d) => d.found !== false && d.deposit + d.rest >= 1000 && d.readyYear > r.nam && d.readyYear + 6.5 - r.nam < 10), sm = slotSuMon();
+      if (doi && sm && run().tongMon && !run().tongMon.trial && r.nam - xongNgoi < 40) {
+        if (r.viTri === sm && co('ev.tran_thu') && r.nam - (nhoTong().gac ?? -99) >= 0.5) them(99.6, 'Trấn thủ sơn môn chờ hàng đặt', ten(doi.itemId), tranThu);
+        else if (r.viTri !== sm && doi.readyYear - r.nam > 1 && diDuoc(sm) && g.travelYears(sm) <= 0.6) them(99.6, 'Về tông chờ hàng đặt', ten(doi.itemId), () => di(sm, 'trấn thủ chờ hàng'));
       }
       // tiệm đổi mối hàng theo từng năm: tới nơi mà đã sang năm khác thì bỏ, tìm lại
       const hop = datHang.ds.filter((y) => Math.floor(r.nam + (y.slot === r.viTri ? 0 : g.travelYears(y.slot))) === y.nam);
