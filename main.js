@@ -1025,19 +1025,27 @@
     }
 
     const thoCon = () => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi; } catch (x) { return 99; } };
+    let nghiLinhMach = -99;
     async function beQuan() {
       // đang ở sư môn thì ngồi trên linh mạch
-      if (!nut('Nhập định') && !run().active && g.tongMonView?.() && hoatDongCo('ev.linh_mach_tong_mon')) {
+      if (!nut('Nhập định') && !run().active && !(run().nam < nghiLinhMach) && g.tongMonView?.() && hoatDongCo('ev.linh_mach_tong_mon')) {
         g.chooseActivity('ev.linh_mach_tong_mon');
         await ngu(900);
         if (!(await chonChu(/Bế quan trên linh mạch/)) && run().active) await roiManTong();
       }
-      if (!nut('Nhập định')) { if (!bam('Bế quan')) return false; await ngu(200); }
+      // hộp đang mở kể cả khi nút bị khoá
+      const hopMo = [...document.querySelectorAll('button')].some((x) => sach(x.textContent) === 'Nhập định' && x.getClientRects().length);
+      if (!hopMo && !nut('Vẫn nhập định')) { if (!bam('Bế quan')) return false; await ngu(200); }
       const chonMuc = (chu) => [...document.querySelectorAll('input[type=radio]')].find(
         (i) => !i.disabled && sach(i.closest('label')?.textContent).includes(chu));
-      // Không chọn mốc "tới tiểu cảnh giới / cạn lịch luyện": có lần ngồi 70 năm. Mỗi lần 5 năm rồi phân tích lại.
+      // Lịch luyện cạn sớm thì chỉ ngồi tới lúc cạn (ngồi thêm là phí thọ, ở linh mạch còn tốn cống hiến).
+      // Mốc đó dài thì không chọn (có lần ngồi 70 năm): mỗi lần 5 năm rồi phân tích lại.
+      const soNam = (i) => { const m = /ước tính ([\d.,]+) ?(tháng|năm)/.exec(sach(i?.closest('label')?.textContent)); return m ? Number(m[1].replace(',', '.')) / (m[2] === 'tháng' ? 12 : 1) : null; };
+      let bao = ' 5 năm';
       const pha = ketBinhCanh() && chonMuc('phá bình cảnh');
-      if (pha) pha.click();
+      const can = !pha && chonMuc('cạn lịch luyện'), namCan = can ? soNam(can) : null;
+      if (pha) { pha.click(); bao = ' phá bình cảnh'; }
+      else if (namCan !== null && namCan < 5) { can.click(); bao = ' tới khi cạn lịch luyện'; }
       else {
         chonMuc('Tự chọn')?.click(); await ngu(150);
         let q = quyNam();
@@ -1045,14 +1053,22 @@
         if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = tichDanTu();
-        if (!(((q !== null && q < 5) || thoCon() < 6) && bam('1 năm'))) { if (!(co && (q === null || q >= 10) && bam('10 năm'))) bam('5 năm'); }
+        if (((q !== null && q < 5) || thoCon() < 6) && bam('1 năm')) bao = ' 1 năm';
+        else if (co && (q === null || q >= 10) && bam('10 năm')) bao = ' 10 năm';
+        else bam('5 năm');
       }
       await ngu(250);
-      if (!bam('Nhập định') && !bam('Vẫn nhập định')) return false;
+      const vao = () => bam('Nhập định') || bam('Vẫn nhập định');
+      if (!vao()) {
+        // nút khoá (thiếu cống hiến, linh thạch): thử 1 năm, vẫn khoá thì đóng và thôi dùng linh mạch ít lâu
+        chonMuc('Tự chọn')?.click(); await ngu(150);
+        if (bam('1 năm')) { bao = ' 1 năm'; await ngu(250); }
+        if (!vao()) { nghiLinhMach = run().nam + 3; bam('Thôi'); ghi('Chưa nhập định được ở chỗ này'); return false; }
+      }
       // ngồi tốn phần lớn thọ còn lại thì game hỏi lại
       await ngu(400); bam('Vẫn nhập định');
       lanBeQuan = run().nam;
-      ghi('Bế quan' + (pha ? ' phá bình cảnh' : ' 5 năm'));
+      ghi('Bế quan' + bao);
       return true;
     }
 
@@ -2541,7 +2557,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.22.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.23.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
