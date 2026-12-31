@@ -653,6 +653,53 @@
       return ds.length ? Math.max(...ds) : 0;
     }
 
+    // ---------- Chạy thử lựa chọn trên bản sao ván chơi (game dùng số ngẫu nhiên đã gieo nên kết quả khớp) ----------
+    const loi = (ten) => tt.core?.[ten];
+    function thu(run0, i) {
+      const sao = structuredClone(run0);
+      const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
+      try { loi('index').choose(o.ctx, i); o.finish(); return sao; } finally { o.close(); }
+    }
+    // Chênh lệch trước/sau: { d: điểm, hai: có hậu quả xấu }
+    function doChenh(a, b) {
+      const x = a.nhanVat, y = b.nhanVat;
+      if (!y || b.ketThuc) return { d: -1000, hai: 1 };
+      const hieu = (f) => (f(y) || 0) - (f(x) || 0);
+      const lt = hieu((n) => n.linhThach), thuong = hieu((n) => n.thuongThe), tamMa = hieu((n) => n.chiSo?.tam_ma), nghiep = hieu((n) => n.nghiep);
+      const tho = hieu((n) => n.thoNguyenThem) - hieu((n) => n.lifespanLost);
+      let d = Math.sign(lt) * Math.min(8, Math.log2(1 + Math.abs(lt) / 5)) + Math.max(-8, Math.min(8, hieu((n) => n.tuVi) * 0.2))
+        + hieu((n) => n.binhCanh) * 0.1 + hieu((n) => n.familiars?.length) * 4 - thuong * 3 - tamMa * 2 - nghiep * 0.5 + tho * 0.5
+        + hieu((n) => n.chiSo?.dao_tam) * 1.5 - ((b.nam || 0) - (a.nam || 0));
+      for (const k of ['than_thuc', 'ngo_tinh', 'khi_van', 'than_phap', 'can_cot']) d += hieu((n) => n.chiSo?.[k]) * 2;
+      for (const id of new Set([...Object.keys(x.tuiDo || {}), ...Object.keys(y.tuiDo || {})])) {
+        const n = hieu((v) => v.tuiDo?.[id]);
+        if (n) d += n > 0 ? 2.5 : -2;
+      }
+      const oan = (b.seeds || []).slice((a.seeds || []).length).filter((s) => /oan|thu|han|truy_na|no_|noi_gian/.test(s.loai || '')).length;
+      let mat = 0;
+      for (const [id, n] of Object.entries(b.npc || {})) {
+        const c = (n.haoCam || 0) - (a.npc?.[id]?.haoCam || 0);
+        d += c * 0.1;
+        if (c < 0) mat++;
+      }
+      return { d: d - oan * 8, hai: oan || mat || thuong > 0 || tamMa > 0 || nghiep > 0 || tho < 0 ? 1 : 0 };
+    }
+    // Thử một lựa chọn, đi tiếp tối đa thêm một màn. null = không đoán được (vào trận, game khác bản...)
+    function moPhong(run0, i, sau = 0) {
+      try {
+        const b = thu(run0, i);
+        if (b.tran) return null;
+        const kq = doChenh(run0, b);
+        const v = sau < 1 && !b.ketThuc && loi('index').viewEncounter(g.env.content, b);
+        if (v && !v.done) {
+          const tiep = (v.choices || []).filter((c) => c.available && !c.risk && !c.xacNhan)
+            .map((c) => moPhong(b, c.index, sau + 1)).filter(Boolean).sort((p, q) => p.hai - q.hai || q.d - p.d)[0];
+          if (tiep) return { d: kq.d + tiep.d, hai: kq.hai || tiep.hai };
+        }
+        return kq;
+      } catch (x) { return null; }
+    }
+
     // ---------- Quyết định ----------
     function diem(c) {
       const e = g.encounterView();
@@ -795,10 +842,17 @@
       const ds = (e.choices || []).filter((c) => c.available && !(c.risk && c.risk.level !== 'an_toan') && !c.xacNhan);
       if (!ds.length) { if (!bam('Tiếp tục')) dung('sự kiện không có lựa chọn: ' + e.ten); return; }
       const def = CT().encounters.get(e.id);
-      const hai = (c) => { const dc = def && timChon(def, c.text); return dc && xau(dc, 0, def) ? 1 : 0; };
-      ds.sort((a, b) => hai(a) - hai(b) || diem(b) - diem(a));
+      const r = run(), thuDuoc = r && !r.trueRandom && loi('index')?.choose && loi('kernel/context');
+      const cham = new Map(ds.map((c) => {
+        const dc = def && timChon(def, c.text), mp = thuDuoc ? moPhong(r, c.index) : null;
+        if (!mp) return [c, { hai: dc && xau(dc, 0, def) ? 1 : 0, d: diem(c) }];
+        // Biết trước kết quả thì không cần đoán theo tỉ lệ; lựa chọn liều, gây nghiệp, gia nhập vẫn giữ điểm phạt
+        const chacHai = dc && (dc.effects || []).some(hieuXau) ? 1 : 0;
+        return [c, { hai: mp.hai || chacHai, d: (diemCu(c) < -1 ? diemCu(c) : 1) + Math.max(-20, Math.min(12, mp.d)), mp: true }];
+      }));
+      ds.sort((a, b) => cham.get(a).hai - cham.get(b).hai || cham.get(b).d - cham.get(a).d);
       if (diemCu(ds[0]) < -1) return dung('mọi lựa chọn đều nguy hiểm: ' + e.ten);
-      ghi(e.ten + ' → ' + ds[0].text);
+      ghi(e.ten + ' → ' + ds[0].text + (cham.get(ds[0]).mp ? ' (đã chạy thử)' : ''));
       g.choose(ds[0].index);
     }
 
@@ -1264,7 +1318,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.3.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
