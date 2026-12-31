@@ -1215,9 +1215,10 @@
       o.ten = chon; ghiTong(o);
       ghi('Chọn tông môn (mod xếp đầu): ' + chon);
     }
+    const congTong = () => g.gateView?.() || null; // đang đứng ngoài cổng (thành, tông môn)
     async function xinNhapTong(ma) {
       const o = nhoTong();
-      g.chooseActivity(ma);
+      if (congTong()) g.chooseGateActivity(ma); else g.chooseActivity(ma);
       await ngu(900);
       const mo = (g.encounterView()?.choices || []).filter((c) => c.available && CACH_NHAP.some((m) => m.test(c.text)));
       const chuaThu = mo.filter((c) => !(o.da || []).includes(c.text))
@@ -1226,8 +1227,7 @@
       if (c) { ghi('Xin nhập tông: ' + sach(c.text)); g.choose(c.index); await ngu(900); }
       if (g.tongMonView()) return ghi('Đã gia nhập tông môn');
       o.da = [...(o.da || []), ...(c ? [c.text] : [])];
-      // hết cách để thử: chờ kỳ sau
-      if (chuaThu.length < 2) { o.cho = run().nam + 5; o.da = []; ghi('Chưa được nhận, vài năm nữa thử lại'); }
+      if (chuaThu.length < 2) o.het = [...(o.het || []), ma]; // cửa này hết cách, thử cửa kia
       ghiTong(o);
     }
     function ungVienTong(them) {
@@ -1241,13 +1241,19 @@
       if (r.nam < (o.cho ?? -99)) return;
       const slot = slotTong(dich);
       if (!slot) return;
+      const cong = congTong();
       if (r.viTri !== slot) {
         if (!g.travelBlockReason(slot)) them(89, 'Đi bái nhập ' + dich, 'vào tông để có công pháp và chỗ tu', () => di(slot));
         return;
       }
-      const hd = (g.placeView()?.hoatDong || []).map((x) => x.id);
-      const ma = CUA_TONG.find((x) => hd.includes(x));
+      const hd = (cong ? cong.activities || [] : g.placeView()?.hoatDong || []).map((x) => x.id);
+      const co = CUA_TONG.filter((x) => hd.includes(x));
+      const ma = co.find((x) => !(o.het || []).includes(x));
       if (ma) them(97, 'Xin nhập tông', dich, () => xinNhapTong(ma));
+      else if (co.length) { // mọi cửa đều đã thử: chờ kỳ sau
+        ghiTong({ ...o, cho: r.nam + 5, het: [], da: [] });
+        ghi('Chưa được nhận vào ' + dich + ', vài năm nữa thử lại');
+      }
     }
     const daCo = (t) => Object.keys(run().nhanVat.tuiDo).concat(run().nhanVat.kinhMach.manh.map((m) => m.item)).some((id) => ten(id) === t);
     const conThieu = () => (CFG.muaTheoLoTrinh ? canKiem.filter((t) => !daCo(t)) : []);
@@ -1337,7 +1343,10 @@
 
     async function di(k, ten) {
       ghi('Đi tới ' + tt.placeName(k) + (ten ? ' (' + ten + ')' : ''));
-      if (run().viTri !== k) { g.travelTo(k); await ngu(250); }
+      if (run().viTri !== k) {
+        if (g.gateView?.()) g.dismissGate(); // rời bảng cổng rồi mới đi
+        g.travelTo(k); await ngu(250);
+      }
       if (run() && !run().active && run().viTri === k) g.enterNode(k);
     }
 
@@ -1526,7 +1535,10 @@
           if (tt.state().error) g.clearError(); else ghi('Uống ' + danUong.ten);
         });
       const muon = canMua();
-      if (!g.placeView()) them(92, 'Mở bảng nơi này', 'xem có việc gì', () => g.reopenPlace());
+      const cong = g.gateView?.();
+      // đang ở cổng thì đừng mở lại mãi (bot đứng kẹt); được vào tự do thì bước qua
+      if (!g.placeView() && !cong) them(92, 'Mở bảng nơi này', 'xem có việc gì', () => g.reopenPlace());
+      if (cong && !cong.banned && (!cong.fee || nv.canhGioi >= cong.freeRealm)) them(60, 'Qua cổng ' + cong.ten, 'vào tự do', () => g.passGate());
       const banDuoc = Object.keys(nv.tuiDo).some((id) => daThuXep.has(id) && laTrangBi(id) && !canKiem.includes(ten(id)) && !nv.kinhMach.manh.some((m) => m.item === id));
       for (const h of g.placeView()?.hoatDong || []) {
         if (!moi(h.id)) continue;
@@ -1647,7 +1659,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.7', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.8', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
