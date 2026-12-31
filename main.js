@@ -5,7 +5,7 @@
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
   window.__ttlMoRong = function (h) {
-    const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null } = h;
+    const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [] } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
     const nut = () => [...document.querySelectorAll('button')].filter((b) => !b.closest('#ttl-panel') && b.getClientRects().length && !b.disabled);
     const vat = (id) => g.env.content.items.get(id) || {};
@@ -535,7 +535,7 @@
         const con = window.__ttlKeHoach.chonSan((g.huntTargets() || []).map((t) => ({
           id: t.id, ten: t.ten, muc: g.huntRisk(t.id)?.level,
           // đang kẹt ải thì con rơi được món phá ải đáng săn trước
-          gia: (t.drops || []).reduce((a, d) => a + giaTen(d.ten || d) + (ketBinhCanh() && danBinhCanh().some((x) => x.ten === (d.ten || d)) ? 1000 : 0), 0),
+          gia: (t.drops || []).reduce((a, d) => a + giaTen(d.ten || d) + (phaAi().includes(d.ten || d) ? 1000 : 0), 0),
         })));
         if (con) them(46, 'Săn ' + con.ten, 'đánh chắc thắng, rơi đồ chừng ' + con.gia, async () => {
           nho.lam['sanmt|' + run().viTri] = run().nam;
@@ -2295,7 +2295,7 @@
       if (nha && !anToan(r.viTri)) them(ll >= 3 ? 40 + Math.min(ll, 5) * 6 - g.travelYears(nha.slot) * 10 : 30, 'Về ' + tt.placeName(nha.slot), 'rời nơi hoang dã', () => di(nha.slot));
       else if (nha) them(8, 'Sang ' + tt.placeName(nha.slot), 'tìm việc ở nơi khác', () => di(nha.slot));
 
-      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, giu: () => canMua(), banTrangBi, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
+      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, phaAi: () => (ketBinhCanh() ? danBinhCanh().map((x) => x.ten) : []), giu: () => canMua(), banTrangBi, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
       moRong.ungVien(them);
       ungVienHoPhap(them);
 
@@ -2374,7 +2374,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.17.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.17.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
