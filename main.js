@@ -9,7 +9,7 @@
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
     const nut = () => [...document.querySelectorAll('button')].filter((b) => !b.closest('#ttl-panel') && b.getClientRects().length && !b.disabled);
     const vat = (id) => g.env.content.items.get(id) || {};
-    const nho = { quet: -99, hai: [], suKien: [], daDi: {}, dongPhu: null, thamDP: -99, lam: {} };
+    const nho = { quet: -99, hai: [], dang: [], daDi: {}, dongPhu: null, thamDP: -99, lam: {} };
     try { Object.assign(nho, JSON.parse(localStorage.getItem('ttl_nho') || '{}'), { quet: -99 }); } catch (e) { /* không lưu được thì thôi */ }
     const luu = () => { try { localStorage.setItem('ttl_nho', JSON.stringify(nho)); } catch (e) { /* bỏ qua */ } };
 
@@ -45,11 +45,39 @@
         k: b.dataset.s, t: dong(b),
         gt: Number((b.closest('tr')?.querySelector('td:last-child b')?.textContent || '0').replace(/\D/g, '')),
       }))).filter((x) => x.k && !/Nguy hiểm/.test(x.t) && (!/canh /.test(x.t) || /thắng ~100%/.test(x.t)));
-      nho.suKien = (await docMod('tce', null, '[data-diden]', (b) => ({ k: b.dataset.diden, t: dong(b) })))
-        .map((x) => ({ ...x, pt: Number((/thử vận (\d+)%/.exec(x.t) || [0, 100])[1]) }))
-        .filter((x) => x.pt >= 60);
-      ghi('Thăm dò: ' + nho.hai.length + ' ổ thuốc an toàn, ' + nho.suKien.length + ' sự kiện có lợi');
+      ghi('Thăm dò: ' + nho.hai.length + ' ổ thuốc an toàn');
       luu();
+    }
+
+    // Khung "Sự Kiện Đáng Làm Quanh Đây" của mod: chỉ lấy các dòng chắc lợi (dòng có nút "Đi đến")
+    async function docSuKien() {
+      nho.quetSK = run().nam;
+      const dong = await docMod('tce', null, '[data-diden]', (b) => {
+        if (sach(b.textContent) !== 'Đi đến') return null;
+        let e = b;
+        while (e.parentElement && e.parentElement.querySelectorAll('[data-diden]').length === 1) e = e.parentElement;
+        const d = String(e.innerText || e.textContent).split('\n').map(sach).filter(Boolean);
+        return { k: b.dataset.diden, ten: d[0], duoc: (/được (.+)$/.exec(d[1] || '') || [])[1] || '' };
+      });
+      nho.dang = dong.filter((x) => x && x.k && x.ten);
+      ghi('Sự kiện đáng làm: ' + (nho.dang.map((x) => x.ten).join(', ') || 'chưa có'));
+      luu();
+    }
+    const viecTaiCho = (x) => {
+      const ma = run().nodes?.[x.k]?.encounter;
+      return (g.placeView()?.hoatDong || []).find((h) => h.id === ma || h.ten === x.ten);
+    };
+    async function lamSuKien(x) {
+      nho.lam['sk|' + x.k + '|' + x.ten] = run().nam;
+      luu();
+      if (run().viTri !== x.k) { await di(x.k, x.ten); await ngu(600); }
+      if (!run() || run().active || run().viTri !== x.k) return;
+      if (!g.placeView()) { g.reopenPlace(); await ngu(400); }
+      const h = viecTaiCho(x);
+      if (!h) return;
+      ghi('Làm sự kiện: ' + x.ten);
+      g.chooseActivity(h.id);
+      if (tt.state().error) g.clearError();
     }
 
     // ---------- Hành động ----------
@@ -419,7 +447,16 @@
       if (meLai.length && lau('luyen', 2)) them(74, 'Luyện chế', meLai[0].ten, () => luyenChe(meLai));
       if (cfg.buonBan && window.__vkxMerged && khoe && nv.linhThach >= 600 && lau('buon', 6)) them(52, 'Đi buôn một chuyến', 'mod tìm hàng lãi', buonBan);
       for (const x of nho.hai) di1(x, 40 + Math.min(32, x.gt / 18), 'Đi hái thuốc', 'đáng ' + x.gt + ' linh thạch');
-      for (const x of nho.suKien) di1(x, x.pt === 100 ? 62 : 44 + (x.pt - 60) / 4, 'Đi sự kiện có lợi', x.t.slice(0, 50));
+      // Sự kiện đáng làm đổi theo năm và theo chỗ đứng: đọc lại mỗi năm
+      if (window.__vkxMerged && Math.abs(r.nam - (nho.quetSK ?? -99)) >= 1) them(90.5, 'Xem sự kiện đáng làm', 'hỏi mod', docSuKien);
+      for (const x of nho.dang || []) {
+        if (!lau('sk|' + x.k + '|' + x.ten, 5)) continue;
+        if (!khoe && /mất /.test(x.duoc)) continue;
+        const tai = x.k === r.viTri;
+        if (tai ? !viecTaiCho(x) : !diDuoc(x.k)) continue;
+        const nam = tai ? 0 : g.travelYears(x.k);
+        if (nam <= 3) them(86 - nam * 4, 'Sự kiện đáng làm: ' + x.ten, x.duoc, () => lamSuKien(x));
+      }
     }
 
     return { ungVien, banDoDu, muaDoCan, doThamDo, sonTrang, haiThuoc, nho };
@@ -1213,7 +1250,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.2.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.3.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
