@@ -1947,6 +1947,8 @@
         let q = quyNam();
         const han = hanVe();
         if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
+        // có đơn đặt hàng thì ngồi vừa tới lúc hàng về, quá hạn là mất cọc
+        for (const d of run().orders || []) if (d.found !== false && d.deposit + d.rest >= 1000) { const c = Math.max(1, d.readyYear - run().nam); q = q === null ? c : Math.min(q, c); }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = await tichDanTu();
         // đan Nguyên Anh kéo cả trăm năm trong một lần ngồi: chọn mốc dài nhất còn trong hạn đan, hạn vắng tông và nửa số thọ còn lại
