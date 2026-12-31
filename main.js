@@ -1345,17 +1345,20 @@
 
     // Thử "ngồi" ở từng nơi đã biết trên bản sao, không đụng ván thật
     let nhoBQ = null;
+    const noiChan = new Map(); // nơi vừa gặp cảnh không cho bế quan
+    // ngồi thử ở một nơi trên bản sao ván
+    function thuNgoi(r, slot) {
+      const sao = structuredClone(r);
+      sao.viTri = slot; delete sao.active;
+      const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
+      try { const c = loi('index').prepareSeclusion(o.ctx, {}); return { k: slot, tv: c.tuViNam, quay: c.quay }; } finally { o.close(); }
+    }
     function noiBeQuanTot(r) {
       const khoa = [Math.floor(r.nam / 5), r.nhanVat.canhGioi, r.viTri].join('|');
       if (nhoBQ?.khoa === khoa) return nhoBQ.k && diDuoc(nhoBQ.k) ? nhoBQ.k : null;
       let k = null;
       try {
-        const thu = (slot) => {
-          const sao = structuredClone(r);
-          sao.viTri = slot; delete sao.active;
-          const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
-          try { const c = loi('index').prepareSeclusion(o.ctx, {}); return { k: slot, tv: c.tuViNam, quay: c.quay }; } finally { o.close(); }
-        };
+        const thu = (slot) => thuNgoi(r, slot);
         const day = thu(r.viTri);
         const ds = Object.values(r.nodes).map((n) => n.slot).filter((x) => x !== r.viTri && anToan(x) && diDuoc(x) && g.travelYears(x) <= 1.5)
           .map((x) => ({ ...thu(x), di: g.travelYears(x) }));
@@ -1467,6 +1470,22 @@
         if (ll > 0.3) them(hp < CFG.khiHuyetToiThieu ? 80 : lauChuaNgoi ? 89 : ll >= 2 ? 44 : 30 + ll * 6, 'Bế quan', hp < CFG.khiHuyetToiThieu ? 'đang bị thương' : 'còn lịch luyện ' + ll.toFixed(1), beQuan);
         else them(hp < CFG.khiHuyetToiThieu ? 80 : 5, 'Bế quan', 'cạn lịch luyện nên tu vi không tăng', beQuan);
       }
+      // Sắp đầy tu vi (ngồi một đợt là xong) hoặc đã lâu chưa ngồi: sự kiện đợi được, đi về nơi ngồi được trước
+      let thieuTV = 0;
+      try { thieuTV = K().cultivationNeeded(nv.canhGioi, nv.tieuCanhGioi) - nv.tuVi || 0; } catch (x) { /* bản game khác */ }
+      if (chanBQ) noiChan.set(r.viTri, r.nam);
+      if (thieuTV > 0 && ll > 0.3 && !voDuyen) {
+        const noiNgoi = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat]
+          .filter((k) => k !== r.viTri && anToan(k) && diDuoc(k) && r.nam - (noiChan.get(k) ?? -99) > 1)
+          .sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
+        let moiNam = 0;
+        try { moiNam = thuNgoi(r, anToan(r.viTri) && !chanBQ ? r.viTri : noiNgoi).tv || 0; } catch (x) { /* không thử được */ }
+        const sapDu = thieuTV <= moiNam * 5, lauQua = r.nam - lanBeQuan >= 15 && ll >= 2;
+        if (sapDu || lauQua) {
+          if (anToan(r.viTri) && !chanBQ) them(sapDu ? 96 : 89, 'Bế quan', 'còn thiếu ' + thieuTV.toFixed(1) + ' tu vi', beQuan);
+          else if (noiNgoi && g.travelYears(noiNgoi) <= 3) them(sapDu ? 94 : 86, 'Về ' + tt.placeName(noiNgoi) + ' bế quan', 'còn thiếu ' + thieuTV.toFixed(1) + ' tu vi', () => di(noiNgoi, 'bế quan'));
+        }
+      }
       // chỗ khác tu nhanh hơn hẳn thì sang đó ngồi
       if (ll > 0.3 && khoe && hp >= CFG.khiHuyetToiThieu) {
         const noi = noiBeQuanTot(r);
@@ -1524,7 +1543,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.2', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
