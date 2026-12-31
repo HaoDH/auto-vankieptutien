@@ -554,7 +554,7 @@
       if (cfg.buonBan && window.__vkxMerged && khoe && nv.linhThach >= 600 && lau('buon', 6)) them(52, 'Đi buôn một chuyến', 'mod tìm hàng lãi', buonBan);
       for (const x of nho.hai) di1(x, 40 + Math.min(32, x.gt / 18), 'Đi hái thuốc', 'đáng ' + x.gt + ' linh thạch');
       // Sự kiện đáng làm đổi theo năm và theo chỗ đứng: đọc lại mỗi năm
-      if ((quetSuKien || window.__vkxMerged) && Math.abs(r.nam - (nho.quetSK ?? -99)) >= 1) them(90.5, 'Xem sự kiện đáng làm', 'chạy thử các sự kiện trong tầm', docSuKien);
+      if ((quetSuKien || window.__vkxMerged) && Math.abs(r.nam - (nho.quetSK ?? -99)) >= (quetSuKien ? 3 : 1)) them(90.5, 'Xem sự kiện đáng làm', 'chạy thử các sự kiện trong tầm', docSuKien);
       for (const x of nho.dang || []) {
         if (!lau('sk|' + x.k + '|' + x.ten, 5)) continue;
         if (!khoe && /mất /.test(x.duoc)) continue;
@@ -1358,10 +1358,11 @@
       const can = canDanDP() ? danCanMua() : nv.linhThach >= 200 ? danTu() : [];
       if (can.length && nv.linhThach >= 90 && (r.nam - timDan.nam >= (canDanDP() ? 3 : 10) || nv.linhThach >= timDan.lt * 1.5 + 100)) them(99.5, 'Tìm chỗ bán đan', 'quét tiệm trong tầm', timNoiBanDan);
       const ds = conMua();
-      for (const x of ds) if (x.slot === r.viTri && (tiemDaGhe.get(x.slot) && r.nam - (x.vao ?? r.nam) > 0.01)) x.bo = true;
+      for (const x of ds) if (x.slot === r.viTri && x.vao !== undefined && !run().active) { x.bo = true; if (x.do) timTB.khoa = ''; }
       timDan.ds = timDan.ds.filter((x) => !x.bo);
       const day = ds.filter((x) => !x.bo && x.slot === r.viTri);
       const tiem = day.length && (g.placeView()?.hoatDong || []).find((h) => laTiem(h.id) && /phuong_thi/.test(h.id));
+      if (day.length && g.placeView() && !tiem) { for (const x of day) { x.bo = true; if (x.do) timTB.khoa = ''; } }
       if (tiem && !(day[0].lan >= 3)) return them(99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
       const xa = ds.filter((x) => !x.bo && x.slot !== r.viTri && diDuoc(x.slot)).sort((a, b) => g.travelYears(a.slot) - g.travelYears(b.slot))[0];
       if (xa) them(99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
@@ -1491,6 +1492,7 @@
       if (!bam('Huyết độn')) return false;
       await ngu(600);
       bam('Đốt thọ nguyên');
+      for (let i = 0; i < 12 && run()?.tran && !nut('Tiếp tục'); i++) await ngu(500);
       ghi('Đánh là chết, không còn lối khác: huyết độn (đốt thọ) để thoát');
       return true;
     }
@@ -1547,6 +1549,8 @@
             if (CFG.tuBoChay && (await boChay())) return;
             if (await aiTran(e)) return;
             if (await huyetDon()) return;
+            await ngu(2000); // màn kết quả có thể hiện chậm
+            if (bam('Tiếp tục') || !run()?.tran) return;
             return dung('trận khó thắng và không thoát được, bạn tự quyết: đánh hoặc huyết độn (đốt thọ)');
           }
           if (nut('Giao chiến')) { ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return; }
@@ -2395,7 +2399,7 @@
       if (hoatDongCo('ev.chap_su_duong') && r.nam - (o.luong ?? -99) >= 1) them(91, 'Lĩnh bổng lộc tông môn', 'kèm xin thăng bậc nếu đủ', chapSu);
       const mon = conThieuTong();
       if (mon.length && hoatDongCo('ev.tang_kinh_cac') && (o.chXem !== nv.congHien || o.canXem !== mon.join('|')))
-        them(90, 'Xem Tàng Kinh Các', 'đổi công pháp lộ trình cần', doiCongPhap);
+        them(monDoi && !daCo(monDoi) ? 98.5 : 90, 'Xem Tàng Kinh Các', 'đổi công pháp lộ trình cần', doiCongPhap);
       if (!coThay() && typeof g.masterProfile === 'function' && hoatDongCo('ev.bai_su') && r.nam - (o.su ?? -99) >= 2) them(75, 'Bái sư trong tông', 'thầy dạy công pháp và chỉ điểm', baiSu);
       if (khoe && hoatDongCo('ev.dai_bi') && r.nam - (o.bi ?? -99) >= 5) them(62, 'Dự đại bỉ tông môn', 'đánh khi chắc thắng, không thì đứng xem', daiBi);
       for (const [id, noi, khoa] of [['ev.bao_kho', 'Bảo khố', 'kho'], ['ev.dan_phong', 'Đan phòng', 'dan']]) {
@@ -2538,7 +2542,8 @@
     const conSong = (k) => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi - g.travelYears(k) >= 1; } catch (x) { return true; } };
     // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
     const chanDi = new Map();
-    const conMu = (k) => run().nam < (chanDi.get(run().seed + '|' + run().kiep + '|' + k) ?? -99);
+    const mayPhu = (k) => { try { let m = false; g.read((c) => { m = K().slotDaMo?.(c, k) === false; }); return m; } catch (x) { return false; } };
+    const conMu = (k) => mayPhu(k) || run().nam < (chanDi.get(run().seed + '|' + run().kiep + '|' + k) ?? -99);
 
     async function di(k, ten) {
       ghi('Đi tới ' + tt.placeName(k) + (ten ? ' (' + ten + ')' : ''));
@@ -2740,7 +2745,7 @@
         else them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
       }
       if ((nv.tieuCanhGioi !== 3 || coLoi()) && (r.nam - namXep >= 3 || coLoi()) && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
-        them(95, 'Xếp kinh mạch', 'có đồ mới chưa dùng, tăng sức đánh', xepKinhMach);
+        them(coLoi() ? 99.7 : 95, 'Xếp kinh mạch', 'có đồ mới chưa dùng', xepKinhMach);
 
       ungVienTong(them);
       ungVienSuMon(them);
