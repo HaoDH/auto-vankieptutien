@@ -649,6 +649,8 @@
     nhip: 150,                // mili giây giữa hai thao tác
     banDoThua: true,          // bán món không xếp được vào kinh mạch khi ở tiệm tạp hóa
     sanYeu: false,            // săn yêu khi không dò được độ mạnh (rủi ro)
+    tuVaoTong: true,          // tự chọn tông môn và xin nhập khi còn Phàm Nhân, Luyện Khí
+    tongMon: '',              // tên tông muốn vào; để trống thì lấy tông mod Trợ Lý xếp đầu (trong 8 năm đường)
     dungTroLy: true,          // dùng mod Trợ Lý (nếu đã cài): Auto Kinh Mạch, kết luận đột phá, lộ trình
     moKhu: true,              // mở ủ chế khi có 450 lt, chuồng 575, ao 575 và có cá giống
     buonBan: false,           // đi buôn đường dài bằng mod (chưa thử kỹ)
@@ -688,12 +690,17 @@
     const panel = document.createElement('div');
     panel.id = 'ttl-panel';
     panel.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:99999;width:230px;background:#f3ead8;border:1px solid #7a1f1f;border-radius:6px;padding:8px;font:12px/1.4 serif;color:#2b2b2b';
-    panel.innerHTML = '<b>Tự Tu Luyện</b> <button type="button" style="float:right">Bắt đầu</button><div style="margin-top:6px;max-height:90px;overflow:auto"></div><div class="ttl-pt" style="margin-top:6px;border-top:1px solid #7a1f1f;max-height:110px;overflow:auto;white-space:pre-line"></div><label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-buon"> Đi buôn đường dài</label>';
+    panel.innerHTML = '<b>Tự Tu Luyện</b> <button type="button" style="float:right">Bắt đầu</button><div style="margin-top:6px;max-height:90px;overflow:auto"></div><div class="ttl-pt" style="margin-top:6px;border-top:1px solid #7a1f1f;max-height:110px;overflow:auto;white-space:pre-line"></div><label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-buon"> Đi buôn đường dài</label><label style="display:block"><input type="checkbox" class="ttl-tong"> Tự vào tông môn</label><input type="text" class="ttl-tten" placeholder="Tên tông (trống: mod chọn)" style="width:100%;box-sizing:border-box">';
     document.body.appendChild(panel);
     const nutChay = panel.querySelector('button');
     let moRong = null;
     const oBuon = panel.querySelector('.ttl-buon');
     if (oBuon) oBuon.onchange = () => { CFG.buonBan = oBuon.checked; };
+    try { const o = JSON.parse(localStorage.getItem('ttl_tong_cfg') || '{}'); if ('bat' in o) CFG.tuVaoTong = o.bat; if (o.ten) CFG.tongMon = o.ten; } catch (e) { /* mặc định */ }
+    const oTong = panel.querySelector('.ttl-tong'), oTen = panel.querySelector('.ttl-tten');
+    const luuTong = () => { CFG.tuVaoTong = oTong.checked; CFG.tongMon = oTen.value; try { localStorage.setItem('ttl_tong_cfg', JSON.stringify({ bat: oTong.checked, ten: oTen.value })); } catch (e) { /* bỏ qua */ } };
+    if (oTong && oTen) { oTen.onkeydown = (e) => e.stopPropagation(); // gõ tên không kích phím tắt của game
+      oTong.checked = CFG.tuVaoTong; oTen.value = CFG.tongMon; oTong.onchange = oTen.onchange = luuTong; }
     const nhatKy = panel.querySelector('div');
     const phanTichEl = panel.querySelector('.ttl-pt');
     const ghi = (s) => {
@@ -1184,6 +1191,64 @@
       khoaLT = khoa; canKiem = mon;
       return true;
     }
+    // ---------- Tông môn: chọn theo mod, đi tới, xin nhập ----------
+    const CUA_TONG = ['ev.tuyen_do_dai_hoi', 'ev.son_mon_dong_kin']; // game chỉ nhận đệ tử qua hai việc này
+    const CACH_NHAP = [/làm Trưởng lão/, /thư mời|thiếp tiến cử/, /miễn thi/, /trắc linh thạch/, /vấn tâm lộ/, /kiểm tra linh căn/, /tạp dịch \(50 /];
+    const khoaTong = () => [run().seed, run().kiep].join('|');
+    const nhoTong = () => { try { const o = JSON.parse(localStorage.getItem('ttl_tong') || '{}'); return o.khoa === khoaTong() ? o : { khoa: khoaTong() }; } catch (e) { return { khoa: khoaTong() }; } };
+    const ghiTong = (o) => { try { localStorage.setItem('ttl_tong', JSON.stringify(o)); } catch (e) { /* bỏ qua */ } };
+    const slotTen = new Map();
+    const slotTong = (t) => { if (!slotTen.has(t)) slotTen.set(t, timCho(t)); return slotTen.get(t); };
+    async function chonTong() {
+      const o = nhoTong();
+      o.hoi = run().nam; ghiTong(o);
+      const chon = await trongMod('tkc', async (body, chu) => {
+        const sel = body.querySelector('select');
+        const muc = sel && [...sel.options].find((x) => /8 Năm/.test(x.text));
+        if (muc) { sel.value = muc.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        nutTrong(body, 'Dò các tông')?.click();
+        for (let i = 0; i < 30 && !/Điểm xếp hạng/.test(chu()); i++) await ngu(1500);
+        if (!/Điểm xếp hạng/.test(chu())) return null;
+        return /(?:^|\n)\s*1\. ([^\n]+)/.exec(chu())?.[1].split(' · ')[0].trim() || null;
+      });
+      if (!chon) return ghi('Chưa đọc được bảng tông môn của mod, năm sau hỏi lại');
+      o.ten = chon; ghiTong(o);
+      ghi('Chọn tông môn (mod xếp đầu): ' + chon);
+    }
+    async function xinNhapTong(ma) {
+      const o = nhoTong();
+      g.chooseActivity(ma);
+      await ngu(900);
+      const mo = (g.encounterView()?.choices || []).filter((c) => c.available && CACH_NHAP.some((m) => m.test(c.text)));
+      const chuaThu = mo.filter((c) => !(o.da || []).includes(c.text))
+        .sort((p, q) => CACH_NHAP.findIndex((m) => m.test(p.text)) - CACH_NHAP.findIndex((m) => m.test(q.text)));
+      const c = chuaThu[0];
+      if (c) { ghi('Xin nhập tông: ' + sach(c.text)); g.choose(c.index); await ngu(900); }
+      if (g.tongMonView()) return ghi('Đã gia nhập tông môn');
+      o.da = [...(o.da || []), ...(c ? [c.text] : [])];
+      // hết cách để thử: chờ kỳ sau
+      if (chuaThu.length < 2) { o.cho = run().nam + 5; o.da = []; ghi('Chưa được nhận, vài năm nữa thử lại'); }
+      ghiTong(o);
+    }
+    function ungVienTong(them) {
+      const r = run(), nv = r.nhanVat;
+      if (!CFG.tuVaoTong || nv.canhGioi > 1 || typeof g.tongMonView !== 'function' || g.tongMonView()) return;
+      const o = nhoTong(), dich = CFG.tongMon.trim() || o.ten;
+      if (!dich) {
+        if (troLy() && r.nam - (o.hoi ?? -99) >= 1) them(92, 'Chọn tông môn', 'hỏi mod tông nào hợp nhất', chonTong);
+        return;
+      }
+      if (r.nam < (o.cho ?? -99)) return;
+      const slot = slotTong(dich);
+      if (!slot) return;
+      if (r.viTri !== slot) {
+        if (!g.travelBlockReason(slot)) them(89, 'Đi bái nhập ' + dich, 'vào tông để có công pháp và chỗ tu', () => di(slot));
+        return;
+      }
+      const hd = (g.placeView()?.hoatDong || []).map((x) => x.id);
+      const ma = CUA_TONG.find((x) => hd.includes(x));
+      if (ma) them(97, 'Xin nhập tông', dich, () => xinNhapTong(ma));
+    }
     const daCo = (t) => Object.keys(run().nhanVat.tuiDo).concat(run().nhanVat.kinhMach.manh.map((m) => m.item)).some((id) => ten(id) === t);
     const conThieu = () => (CFG.muaTheoLoTrinh ? canKiem.filter((t) => !daCo(t)) : []);
 
@@ -1424,6 +1489,7 @@
       if (nv.tieuCanhGioi !== 3 && r.nam - namXep >= 3 && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
         them(95, 'Xếp kinh mạch', 'có đồ mới chưa dùng, tăng sức đánh', xepKinhMach);
 
+      ungVienTong(them);
       if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), gap = !!lt && lt.du < 15;
       // Đan chữa thương: chỉ thử mỗi năm một lần, game từ chối thì bỏ qua
@@ -1581,7 +1647,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.6', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.7', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });

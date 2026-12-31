@@ -15,4 +15,5 @@ Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh buil
 ## Lưu ý
 - Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.
 - Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.
+- Tự vào tông môn (bật sẵn, tắt được trên bảng): khi còn Phàm Nhân hoặc Luyện Khí, lấy tông mod Trợ Lý xếp đầu trong 8 năm đường, hoặc tông bạn ghi tên. Chưa tự làm việc tông sau khi vào.
 - Nên sao lưu save trước khi để mod tự chạy.
