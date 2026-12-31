@@ -1581,8 +1581,11 @@
       ghi('Chọn tông môn' + (aiQuyet() ? ' (AI)' : ' (mod xếp đầu)') + ': ' + tong);
     }
     const congTong = () => g.gateView?.() || null; // đang đứng ngoài cổng (thành, tông môn)
-    async function xinNhapTong(ma) {
+    // một đại hội = một nơi mở trong một năm: cách đã thử ở đại hội khác không tính
+    const khoaDot = (d) => d.slot + '|' + Math.floor(d.tu);
+    async function xinNhapTong(ma, dot) {
       const o = nhoTong();
+      if (dot && o.khoaThi !== khoaDot(dot)) Object.assign(o, { khoaThi: khoaDot(dot), da: [], het: [] });
       if (congTong()) g.chooseGateActivity(ma); else g.chooseActivity(ma);
       await ngu(900);
       const mo = (g.encounterView()?.choices || []).filter((c) => c.available && CACH_NHAP.some((m) => m.test(c.text)));
@@ -1598,7 +1601,10 @@
       if (c) { ghi('Xin nhập tông: ' + sach(c.text)); g.choose(c.index); await ngu(900); }
       if (g.tongMonView()) return ghi('Đã gia nhập tông môn');
       o.da = [...(o.da || []), ...(c ? [c.text] : [])];
-      if (chuaThu.length < 2) o.het = [...(o.het || []), ma]; // cửa này hết cách, thử cửa kia
+      if (chuaThu.length < 2) {
+        o.het = [...new Set([...(o.het || []), ma])]; // cửa này hết cách, thử cửa kia
+        if (dot) o.bo = [...(o.bo || []).filter((x) => x !== khoaDot(dot)), khoaDot(dot)].slice(-10); // hết cách ở đại hội này: thôi quay lại
+      }
       ghiTong(o);
     }
     // Lịch tuyển đồ game đã gieo sẵn: đợt đang mở (dangDien) và đợt sắp mở (lich)
@@ -1608,7 +1614,7 @@
         ...Object.entries(w.lich || {}).filter(([k]) => k.startsWith(ma + '@')).map(([k, tu]) => ({ slot: k.split('@')[1], tu, den: tu + 0.6 }))];
       const o = nhoTong(), chi = CFG.tongMon.trim();
       return tho.map((d) => ({ ...d, ten: tt.placeName(d.slot) }))
-        .filter((d) => (!chi || d.ten === chi) && !(o.mu || []).includes(d.ten) && !conMu(d.slot) && !g.travelBlockReason(d.slot))
+        .filter((d) => (!chi || d.ten === chi) && !(o.mu || []).includes(d.ten) && !(o.bo || []).includes(khoaDot(d)) && !conMu(d.slot) && !g.travelBlockReason(d.slot))
         .map((d) => ({ ...d, di: d.slot === r.viTri ? 0 : g.travelYears(d.slot) }));
     }
     const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
@@ -1750,7 +1756,7 @@
       }
       const cong = congTong();
       const hd = (cong ? cong.activities || [] : g.placeView()?.hoatDong || []).map((x) => x.id);
-      if (hd.includes('ev.tuyen_do_dai_hoi')) them(99, 'Xin nhập tông', d.ten + ' đang tuyển', () => xinNhapTong('ev.tuyen_do_dai_hoi'));
+      if (hd.includes('ev.tuyen_do_dai_hoi')) them(99, 'Xin nhập tông', d.ten + ' đang tuyển', () => xinNhapTong('ev.tuyen_do_dai_hoi', d));
     }
 
     function ungVienTong(them) {
@@ -2463,7 +2469,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.3', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.4', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
