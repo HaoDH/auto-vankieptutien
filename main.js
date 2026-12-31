@@ -1605,7 +1605,7 @@
     function dsDot() {
       const r = run(), w = r.theGioi || {}, ma = 'world.tong_mon_tuyen_do';
       const tho = [...(w.dangDien || []).filter((x) => x.id === ma).map((x) => ({ slot: x.slot, tu: x.tuNam, den: x.denNam })),
-        ...Object.entries(w.lich || {}).filter(([k]) => k.startsWith(ma + '@')).map(([k, tu]) => ({ slot: k.split('@')[1], tu, den: tu + 0.5 }))];
+        ...Object.entries(w.lich || {}).filter(([k]) => k.startsWith(ma + '@')).map(([k, tu]) => ({ slot: k.split('@')[1], tu, den: tu + 0.6 }))];
       const o = nhoTong(), chi = CFG.tongMon.trim();
       return tho.map((d) => ({ ...d, ten: tt.placeName(d.slot) }))
         .filter((d) => (!chi || d.ten === chi) && !(o.mu || []).includes(d.ten) && !conMu(d.slot) && !g.travelBlockReason(d.slot))
@@ -1696,7 +1696,7 @@
       if (duPhong >= 4 || run()?.active || run()?.tran) return false;
       const ds = [], d = dotDich();
       // đang đợi đại hội: được đi một vòng nếu về tới trước khi đại hội đóng
-      const diVong = (k) => !!d && run().viTri === d.slot && !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm && run().nam + 2 * g.travelYears(k) >= d.tu && run().nam + 2 * g.travelYears(k) <= d.den - 0.05;
+      const diVong = (k) => !!d && run().viTri === d.slot && !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm && run().nam + 2 * g.travelYears(k) >= d.tu && run().nam + 2 * g.travelYears(k) <= d.den - 0.02;
       if (nut('Ngồi đợi')) ds.push({ ten: 'Ngồi đợi', lam: () => bam('Ngồi đợi') });
       if (nut('Bế quan') && !chanBeQuan()) ds.push({ ten: 'Bế quan', lam: () => bam('Bế quan') });
       Object.values(run().nodes || {}).map((n) => n.slot).filter((k) => k !== run().viTri && ((anToan(k) && diDuoc(k)) || diVong(k)))
@@ -2463,7 +2463,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.3', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
