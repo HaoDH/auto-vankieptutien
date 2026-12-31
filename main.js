@@ -195,10 +195,12 @@
       const tui = run().nhanVat.tuiDo;
       if (!biet().has(p.id)) return false;
       if (!p.chu.every((c) => (tui[c.id] || 0) >= c.so) || (p.linh_thach || 0) > run().nhanVat.linhThach) return false;
-      // Duyên Thọ Đan thêm thọ nên luôn đáng làm; món khác phải bán được hơn tiền vốn
-      const von = p.chu.reduce((a, c) => a + (vat(c.id).gia || 0) * c.so, p.linh_thach || 0);
-      return p.ra === 'item.duyen_tho_dan' || (vat(p.ra).gia || 0) * 1.4 > von * 1.5;
+      return dangLam(p);
     };
+    // Luyện hay bán nguyên liệu: tiệm mua theo cùng tỉ lệ giá gốc nên so thẳng giá gốc, đan tính xác suất hỏng.
+    // Duyên Thọ Đan thêm thọ nên luôn đáng làm.
+    const vonMe = (p) => p.chu.reduce((a, c) => a + (vat(c.id).gia || 0) * c.so, p.linh_thach || 0);
+    const dangLam = (p, hong = 0.25) => p.ra === 'item.duyen_tho_dan' || (vat(p.ra).gia || 0) * (1 - hong) > vonMe(p);
     async function luyenChe(ds) {
       nho.lam.luyen = run().nam;
       for (const p of ds.slice(0, 3)) {
@@ -208,7 +210,7 @@
         const me = Math.min(5, ...p.chu.map((c) => Math.floor((run().nhanVat.tuiDo[c.id] || 0) / c.so)));
         const lo = { dp: p.id, phu: [], hoa: p.hoa || 'on', soMe: Math.max(1, me) };
         const xem = g.prepareCraft(lo);
-        if (xem && !xem.chan) { g.lightFurnace(lo); ghi('Luyện: ' + p.ten.replace(/ (phương|đồ phổ)$/, '')); await ngu(900); }
+        if (xem && !xem.chan && dangLam(p, Number(xem.fail) || 0.25)) { g.lightFurnace(lo); ghi('Luyện: ' + p.ten.replace(/ (phương|đồ phổ)$/, '')); await ngu(900); }
         if (tt.state().error) g.clearError();
         if (run().active) g.lightFurnace(null);
         await ngu(500);
@@ -270,7 +272,7 @@
       const day = dayTui();
       const nv = run().nhanVat, can = new Set(h.giu?.() || []), ra = [];
       const nguyen = {};
-      for (const p of phuongBiet()) for (const c of p.chu) nguyen[c.id] = Math.max(nguyen[c.id] || 0, c.so * 3);
+      for (const p of phuongBiet().filter((x) => dangLam(x))) for (const c of p.chu) nguyen[c.id] = Math.max(nguyen[c.id] || 0, c.so * 3);
       for (const [id, n] of Object.entries(nv.tuiDo)) {
         const v = vat(id);
         if (n < 1 || can.has(v.ten)) continue;
@@ -297,9 +299,12 @@
       const soTui = nv.tuiDo[v.id] || 0;
       if (v.loai === 'don_phuong') {
         const p = phuong().find((x) => x.id === v.day);
-        if (!p || p.nghe !== 'luyen_dan' || biet().has(p.id) || soTui || gia > lt / 20) return null;
-        const von = p.chu.reduce((a, c) => a + (vat(c.id).gia || 0) * c.so, p.linh_thach || 0);
-        return (vat(p.ra).gia || 0) * 1.4 >= von * 3 ? v : null;
+        if (!p || p.nghe !== 'luyen_dan' || biet().has(p.id) || soTui) return null;
+        const von = vonMe(p), giaRa = vat(p.ra).gia || 0;
+        // rẻ và lãi đậm thì học luôn; đắt hơn thì chỉ mua khi nguyên liệu đang có đủ thu lại vốn
+        if (gia <= lt / 20 && giaRa * 1.4 >= von * 3) return v;
+        const soMe = Math.min(5, ...p.chu.map((c) => Math.floor((nv.tuiDo[c.id] || 0) / c.so)));
+        return gia <= lt / 3 && soMe * (giaRa * 0.75 - von) >= gia * 1.5 ? v : null;
       }
       if (v.loai === 'dung_cu' && /đan lô$/.test(v.ten)) {
         const coLo = Object.keys(nv.tuiDo).some((id) => nv.tuiDo[id] > 0 && /đan lô$/.test(vat(id).ten || ''));
@@ -462,7 +467,7 @@
         });
       } else if (tiem && lau('tiem|' + r.viTri, 2)) them(du >= 300 ? 79 : 56, 'Ghé tiệm', du >= 300 ? 'bán đồ dư chừng ' + du : 'xem đan phương, đan lô, trứng', () => gheTiem(tiem));
       const meLai = phuong().filter(coLai);
-      if (meLai.length && lau('luyen', 2)) them(74, 'Luyện chế', meLai[0].ten, () => luyenChe(meLai));
+      if (meLai.length && lau('luyen', 2)) them(dayTui() ? 95 : 74, 'Luyện chế', meLai[0].ten, () => luyenChe(meLai));
       if (cfg.buonBan && window.__vkxMerged && khoe && nv.linhThach >= 600 && lau('buon', 6)) them(52, 'Đi buôn một chuyến', 'mod tìm hàng lãi', buonBan);
       for (const x of nho.hai) di1(x, 40 + Math.min(32, x.gt / 18), 'Đi hái thuốc', 'đáng ' + x.gt + ' linh thạch');
       // Sự kiện đáng làm đổi theo năm và theo chỗ đứng: đọc lại mỗi năm
@@ -1345,7 +1350,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.3', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
