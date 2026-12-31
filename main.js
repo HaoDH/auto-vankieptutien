@@ -3532,7 +3532,7 @@
         } catch (x) { /* tiệm lạ: bỏ qua */ }
       }
       const con = 3 - (run().orders || []).length;
-      let von = Math.min(vonCo() * 0.9, (run().nhanVat.linhThach - conNo()) * 1.25); // giá lúc tới nơi có thể nhích lên
+      let von = Math.min(vonCo() * 0.9, (run().nhanVat.linhThach - conNo()) * 0.95); // giá lúc tới nơi có thể nhích lên
       for (const x of cho.filter((y) => y.loi > 0 && y.gia / y.loi <= 170 && y.cho + 5 < thoCon()).sort((a, b) => b.lon - a.lon || a.gia / a.loi - b.gia / b.loi)) {
         // món lặt vặt chỉ đặt kèm ở tiệm đã ghé vì món lớn, hoặc ngay sát bên
         if (!x.lon && x.di > 0.15 && !datHang.ds.some((y) => y.slot === x.slot)) continue;
