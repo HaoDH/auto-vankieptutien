@@ -1832,15 +1832,21 @@
     const danTu = () => { const ds = window.__ttlKeHoach.danTuCanMua([...CT().items.values()], run().nhanVat); return [...CT().items.values()].filter((x) => ds.includes(x.ten)).sort((a, b) => ds.indexOf(a.ten) - ds.indexOf(b.ten)); };
     const conMua = () => timDan.ds.filter((x) => (canDanDP() && danCanMua().includes(x.ten)) || (canTiLe() && danTiLe().some((d) => d.ten === x.ten) && !soCo(x.ten)) || danTu().some((d) => d.ten === x.ten) || (x.do && conThieuDo(x)));
     // kẹt ải mà không có đan nào đang chờ mua: ngồi vẫn thấm 1/10, hơn đi lang thang. Bỏ qua nếu ngồi hết nửa thọ còn lại vẫn chưa vỡ
+    // số năm ngồi ở chỗ tốt nhất để vỡ ải đang kẹt
+    function namPhaAi() {
+      try {
+        const r = run(), nv = r.nhanVat, tv = thuNgoi(r, choNgoi() || r.viTri).tv || 0;
+        return tv > 0 ? (K().bottleneckThreshold(nv) - (nv.binhCanh || 0)) / (loi('balance/cultivation')?.BOTTLENECK_GAIN ?? 0.1) / tv : Infinity;
+      } catch (x) { return Infinity; }
+    }
+    // quỹ thọ sắp không đủ ngồi phá ải rồi xung kích: bỏ hết việc khác, ngồi ngay
+    const ngoiGap = () => { if (!coLoi() || run().nhanVat.canhGioi < 1 || !ketBinhCanh()) return false; const n = namPhaAi(); return n < thoCon() - 2 && thoCon() < n * 2.5 + 10; };
     function ngoiPhaAi() {
+      if (ngoiGap()) return true;
       const pha = danBinhCanh().map((d) => d.ten);
       if (conMua().some((x) => pha.includes(x.ten))) return false;
       if (run().nhanVat.tieuCanhGioi < 3) return true;
-      try {
-        const r = run(), nv = r.nhanVat, tv = thuNgoi(r, choNgoi() || r.viTri).tv || 0;
-        const thieu = (K().bottleneckThreshold(nv) - (nv.binhCanh || 0)) / (loi('balance/cultivation')?.BOTTLENECK_GAIN ?? 0.1);
-        return tv > 0 && thieu / (tv * 0.5) < thoCon() / 2;
-      } catch (x) { return false; }
+      return namPhaAi() < thoCon() * 0.6;
     }
     // quỹ cần có: thường đủ đan cho ải này và ải sau; lên Hóa Thần còn hụt tỉ lệ thì để dành mua công pháp Nguyên Anh
     const quyCan = () => { const nv = run().nhanVat; return conNo() + Math.max(1500 * nv.canhGioi, keMoc?.thue ? keMoc.thue + 1500 : 0, nv.canhGioi === 4 && keMoc?.thieu > 0 ? 25000 : 0); };
@@ -4370,6 +4376,11 @@
           if (anToan(r.viTri) && !chanBQ) them(sapDu ? 96 : 89, 'Bế quan', 'còn thiếu ' + thieuTV.toFixed(1) + ' tu vi', beQuan);
           else if (noiNgoi && g.travelYears(noiNgoi) <= 3) them(sapDu ? 94 : 86, 'Về ' + tt.placeName(noiNgoi) + ' bế quan', 'còn thiếu ' + thieuTV.toFixed(1) + ' tu vi', () => di(noiNgoi, 'bế quan'));
         }
+      }
+      if (ngoiGap() && !voDuyen) {
+        const sm = choNgoi();
+        if (sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3) them(101, 'Về ' + tt.placeName(sm) + ' bế quan', 'phải phá ải ngay kẻo hết thọ', () => di(sm, 'phá bình cảnh'));
+        else if (anToan(r.viTri) && !chanBQ) them(101, 'Bế quan', 'phá ải ngay kẻo hết thọ', beQuan);
       }
       // Nhịp chính từ Luyện Khí: ngồi 5 năm ở chỗ tốt nhất, làm việc khác tối đa 1 năm, rồi ngồi tiếp
       if (nv.canhGioi >= 1 && !(ketBinhCanh() && !ngoiPhaAi()) && !voDuyen && r.nam - xongNgoi >= 1) {
