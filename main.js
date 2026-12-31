@@ -2068,7 +2068,7 @@
       ghi('Đánh là chết, không còn lối khác: huyết độn (đốt thọ) để thoát');
       return true;
     }
-    let tranAuto = '';
+    let tranAuto = '', menhGiu = ''; // menhGiu: pháp khí mua về để luyện bản mệnh, đừng bán
     // lựa chọn từng dẫn vào trận thua: nhớ lại để lần sau né
     let vuaChon = null;
     const docNe = () => { try { return JSON.parse(localStorage.getItem('ttl_ne') || '[]'); } catch (x) { return []; } };
@@ -2532,7 +2532,7 @@
       const dangXep = new Set(nv.kinhMach.manh.map((m) => m.item));
       for (const id of Object.keys(nv.tuiDo)) {
         // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
-        if (dangXep.has(id) || !daThuXep.has(id) || nv.natal?.item === id) continue;
+        if (dangXep.has(id) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
         if (!laTrangBi(id) || dangGom(id) || canKiem.includes(ten(id)) || (nv.canhGioi >= 1 && (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id) >= 0.02)) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
         const gia = g.shopSellQuote(id, 1);
         if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
@@ -3804,7 +3804,7 @@
     // thọ dư sau khi trừ phần còn phải tu (hệ số 1,3) và 60 năm phòng thân
     const thoDu = () => thoCon() - (quyThoi()?.toiThieu ?? thoCon()) * 1.3 - 60;
     const VAN_UU = ['van.liet', 'van.phagiap', 'van.lienhoan', 'van.hut_huyet', 'van.ho_the', 'van.luyen_cot', 'van.kim_chung', 'van.tu_linh'];
-    let menh = { nam: -99, namNuoi: -99, nuot: -99 };
+    let menh = { nam: -99, namNuoi: -99 };
     // sức đánh thử với địch cùng cảnh giới và hơn một bậc: phần máu gây được cộng trận thắng
     let bia = { khoa: '', ds: [] };
     function dichThu() {
@@ -3824,9 +3824,11 @@
       menh.nam = run().nam;
       const N = NT(), nv = run().nhanVat;
       const hop = (v) => v.loai === 'phap_khi' && v.chieu?.dang === 'cong' && !laTa(v.id) && !N.natalItemError(v) && (v.canh_gioi || 0) <= nv.canhGioi;
-      const tui = Object.keys(nv.tuiDo).filter((id) => nv.tuiDo[id] > 0 && hop(vatC(id))).map((id) => ({ id, gia: 0 }));
-      manh().forEach((m) => { if (hop(vatC(m.item)) && !tui.some((x) => x.id === m.item)) tui.push({ id: m.item, gia: 0 }); });
-      const mua = (await quetTiem((id, gia) => hop(vatC(id)) && gia <= vonCo() * 0.2, 2)).sort((a, b) => (vatC(b.id).chieu.uy || 0) - (vatC(a.id).chieu.uy || 0)).slice(0, 8);
+      // món đã chọn và mua về rồi thì luyện luôn, khỏi so lại
+      const san = menhGiu && nv.tuiDo[menhGiu] > 0 ? menhGiu : '';
+      const tui = Object.keys(nv.tuiDo).filter((id) => nv.tuiDo[id] > 0 && hop(vatC(id)) && (!san || id === san)).map((id) => ({ id, gia: 0 }));
+      manh().forEach((m) => { if (!san && hop(vatC(m.item)) && !tui.some((x) => x.id === m.item)) tui.push({ id: m.item, gia: 0 }); });
+      const mua = san ? [] : (await quetTiem((id, gia) => hop(vatC(id)) && gia <= vonCo() * 0.2, 2)).sort((a, b) => (vatC(b.id).chieu.uy || 0) - (vatC(a.id).chieu.uy || 0)).slice(0, 8);
       let tot = null; const nen = sucDanh();
       for (const x of [...tui, ...mua]) {
         await ngu(0);
@@ -3839,20 +3841,20 @@
             n.natal = { item: x.id, base: v.pham_cap, grade: v.pham_cap, exp: 90, innate: { id: 'van.han', level: 0, points: 0 }, runes: [] };
             if (!n.kinhMach.manh.some((m) => m.item === x.id)) { const p = choTot(n, x.id); if (p) n.kinhMach.manh.push(p.p); }
           }) - (x.slot && x.slot !== run().viTri ? 0.5 : 0);
-          if (d > nen + 0.3 && (!tot || d > tot.d)) tot = { d, x, q };
+          if ((san || d > nen + 0.3) && (!tot || d > tot.d)) tot = { d, x, q };
         } catch (e) { /* món lạ */ }
       }
       if (!tot) return ghi('Bản mệnh: chưa có pháp khí nào đáng luyện');
       if (tot.x.slot && !daCo(ten(tot.x.id))) {
         timDan.ds.push({ ten: ten(tot.x.id), so: 1, slot: tot.x.slot, do: true });
-        menh.nam = run().nam - 8;
+        menh.nam = run().nam - 9.5; menhGiu = tot.x.id;
         return ghi('Bản mệnh: đi mua ' + ten(tot.x.id) + ' (' + tot.x.gia + ') để luyện');
       }
       const i = manh().findIndex((m) => m.item === tot.x.id);
       if (i >= 0) { g.removePiece(i); await ngu(100); if (tt.state().error) g.clearError(); }
       const loiL = g.familiarAct((c) => NV().refineNatalAct(c, tot.x.id)); await ngu(400);
       if (tt.state().error) g.clearError();
-      if (run().nhanVat.natal) { ghi('Luyện ' + ten(tot.x.id) + ' thành bản mệnh pháp bảo (đốt ' + tot.q.essence + ' năm thọ)'); daThuXep.delete(tot.x.id); namXep = -99; } else { menh.nam = run().nam - 7; ghi('Luyện bản mệnh ' + ten(tot.x.id) + ': ' + (loiL || 'không thành, thử lại sau')); }
+      if (run().nhanVat.natal) { menhGiu = ''; ghi('Luyện ' + ten(tot.x.id) + ' thành bản mệnh pháp bảo (đốt ' + tot.q.essence + ' năm thọ)'); daThuXep.delete(tot.x.id); namXep = -99; } else { menh.nam = run().nam - 7; ghi('Luyện bản mệnh ' + ten(tot.x.id) + ': ' + (loiL || 'không thành, thử lại sau')); }
     }
     async function nuoiMenh() {
       menh.namNuoi = run().nam;
