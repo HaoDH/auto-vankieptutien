@@ -310,6 +310,8 @@
           so++; thu += g1;
         }
         ghi(so ? 'Bán ' + so + ' ' + d.ten + ' được ' + thu : 'Không bán được ' + d.ten + ': ' + loi);
+        // tiệm này hết vốn: nhớ để mang phần còn lại tới nơi lớn hơn
+        if (so < d.so && /nơi lớn hơn/.test(loi)) { nho.lon = 1; nho.lam['ngheo|' + run().viTri] = run().nam; }
       }
     }
     // Món trong tiệm đáng mua: đan phương có lãi, đan lô, nguyên liệu cho đan phương đã thuộc, trứng / đồ phổ ngự linh
@@ -487,6 +489,21 @@
           await gheTiem(t.id);
         });
       } else if (tiem && lau('tiem|' + r.viTri, 2)) them(du >= 300 ? 79 : 56, 'Ghé tiệm', du >= 300 ? 'bán đồ dư chừng ' + du : 'xem đan phương, đan lô, trứng', () => gheTiem(tiem));
+      // còn đồ quý chưa bán vì tiệm nhỏ hết vốn: mang tới thành lớn
+      if (nho.lon && du >= 1000 && !dayTui() && lau('banlon', 3)) {
+        const cho = window.__ttlKeHoach.choBanLon(Object.values(r.nodes).map((n) => n.slot)
+          .filter((k) => lau('ngheo|' + k, 20) && lau('khongtiem|' + k, 50) && diDuoc(k))
+          .map((k) => ({ k, loai: h.tt.placeKind(k) || '', nam: g.travelYears(k) })));
+        if (cho) them(78, 'Đi bán đồ quý', 'đồ dư chừng ' + du + ', tiệm nhỏ không đủ linh thạch', async () => {
+          nho.lam.banlon = run().nam; nho.lon = 0;
+          if (run().viTri !== cho) { await di(cho, 'bán đồ quý'); await ngu(600); }
+          if (!run() || run().active || run().viTri !== cho) return;
+          if (!g.placeView()) { g.reopenPlace(); await ngu(400); }
+          const t = (g.placeView()?.hoatDong || []).find((x) => laTiemDo(x.id));
+          if (!t) { nho.lam['khongtiem|' + cho] = run().nam; luu(); return; }
+          await gheTiem(t.id);
+        });
+      }
       const meLai = phuong().filter(coLai);
       if (meLai.length && lau('luyen', 2)) them(dayTui() ? 95 : 74, 'Luyện chế', meLai[0].ten, () => luyenChe(meLai));
       if (cfg.buonBan && window.__vkxMerged && khoe && nv.linhThach >= 600 && lau('buon', 6)) them(52, 'Đi buôn một chuyến', 'mod tìm hàng lãi', buonBan);
@@ -508,6 +525,11 @@
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
   window.__ttlKeHoach = {
+    // Chỗ bán đồ quý khi tiệm nhỏ hết linh thạch: kinh đô trước, rồi thành; bỏ chỗ quá xa
+    choBanLon(ds) {
+      const bac = (x) => (/kinh_do/.test(x.loai) ? 0 : 1);
+      return ds.filter((x) => /noi\.(thanh|kinh_do)/.test(x.loai) && x.nam <= 5).sort((a, b) => bac(a) - bac(b) || a.nam - b.nam)[0]?.k || null;
+    },
     // Đã tới nơi đấu giá mà đại hội chưa mở: trả về chỗ phải ở lại chờ (vẫn làm việc tại chỗ)
     choCho(p, r, daCo, lt = r?.lt) {
       if (!p?.slot || daCo || r.viTri !== p.slot || lt < p.khoi) return null;
@@ -1382,7 +1404,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.6', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.7', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
