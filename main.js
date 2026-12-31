@@ -1090,12 +1090,18 @@
     }
 
     // Trận dự báo khó thắng mà không thoát được theo cách thường: AI chọn, không bao giờ đốt thọ
+    const daThuThoat = new Set(); // trận đã thử thoát: không chọn lại, kẻo quay vòng
     async function aiTran(e) {
-      const ds = ['Giao chiến', 'Bỏ chạy', 'Ném đồ dụ địch'].filter((t) => nut(t));
+      const tran = [run().seed, run().kiep, run().active?.id, Math.floor(run().nam)].join('|');
+      let chet = false;
+      try { const d = g.forecastCombat?.(); chet = d?.thang === false && d.khiHuyetThapNhat <= 0; } catch (x) { /* không dự báo được */ }
+      // đã thử thoát thì chỉ còn đánh; dự báo đánh là chết thì không tự đánh, để người chơi quyết
+      const ds = ['Giao chiến', 'Bỏ chạy', 'Ném đồ dụ địch'].filter((t) => nut(t) && (t === 'Giao chiến' ? !chet : !daThuThoat.has(tran)));
       if (!ds.length || !aiQuyet()) return false;
       const n = await hoiSo(['tran', e?.id, run().nhanVat.canhGioi, ...ds].join('|'), 'Trận "' + (e?.ten || '') + '" game dự báo khó thắng, thua có thể chết. Chọn cách có khả năng sống cao nhất.', ds);
       const t = n !== null ? ds[n] : ds.find((x) => x !== 'Giao chiến');
       if (!t || !run()?.tran || !bam(t)) return false;
+      if (t !== 'Giao chiến') daThuThoat.add(tran);
       ghi('Trận khó, ' + (n !== null ? 'AI chọn: ' : 'thử: ') + t);
       return true;
     }
@@ -1129,7 +1135,7 @@
           if (!CFG.danhTranKho && (thua || (thang === undefined && /khó thắng|không dò ra|tử địa/.test(chuTrang())))) {
             if (CFG.tuBoChay && (await boChay())) return;
             if (await aiTran(e)) return;
-            return dung('trận khó thắng, bạn tự quyết đánh hay chạy');
+            return dung('trận khó thắng và không thoát được, bạn tự quyết: đánh hoặc huyết độn (đốt thọ)');
           }
           if (nut('Giao chiến')) { ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return; }
         }
@@ -2469,7 +2475,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.4', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.5', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
