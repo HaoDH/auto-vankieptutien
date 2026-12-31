@@ -5,7 +5,7 @@
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
   window.__ttlMoRong = function (h) {
-    const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {} } = h;
+    const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
     const nut = () => [...document.querySelectorAll('button')].filter((b) => !b.closest('#ttl-panel') && b.getClientRects().length && !b.disabled);
     const vat = (id) => g.env.content.items.get(id) || {};
@@ -432,6 +432,23 @@
       await dongNgu();
       luu();
     }
+    async function chamNgu() {
+      nho.lam.nl = run().nam; luu();
+      await moNgu(/^Tùy thân/);
+      nut().find((x) => (x.getAttribute('aria-label') || '').startsWith('Linh thú'))?.click();
+      await ngu(600);
+      nutChu(/^Tấn giai$/)?.click();
+      await ngu(500);
+      const nv = run().nhanVat, v = vung();
+      const ds = window.__ttlKeHoach.locNguLinh(nut().map((b) => sach(b.textContent)), v, nv.linhThach);
+      if (ds.length) {
+        const n = await hoiNL(ds, v, nv.linhThach);
+        const b = n !== null && ds[n] && nut().find((x) => sach(x.textContent) === ds[n]);
+        if (b) { ghi('Ngự linh: ' + ds[n]); b.click(); await ngu(600); }
+      }
+      await dongNgu();
+    }
+
     async function choAn() {
       nho.lam.an = run().nam;
       await moNgu(/^Tùy thân/);
@@ -480,6 +497,7 @@
       if (coTrung() && lau('ap', 2)) them(87, 'Ấp / luyện ngự linh', 'trong túi có trứng hoặc đồ phổ', apLuyen);
       const le = chuaTheo();
       if (le.length && lau('theo|' + le.map((f) => f.id).join(), 5)) them(88.5, 'Cho ngự linh đi theo', le.length + ' con đang cất', choTheo);
+      if (nv.petSlot && lau('nl', 3)) them(89.5, 'Chăm ngự linh', 'tấn giai, nâng huyết mạch', chamNgu);
       if (nv.petSlot && lau('an', 3) && Object.entries(nv.tuiDo).some(([id, n]) => n > 0 && laChoAn(vat(id)))) them(64, 'Cho ngự linh ăn', 'lên cấp cho linh thú', choAn);
       const tiem = hd.find(laTiemDo), du = doDu().reduce((a, d) => a + d.gia, 0);
       if (dayTui() && lau('daytui', 1)) {
@@ -569,6 +587,22 @@
     locNutLa(ds) {
       const cam = /thiêu|huyết độn|rời tông|rời khỏi|phản|xóa|xoá|kiếp mới|quay lại bản|đầu hàng|đánh|giết|tấn công|đột phá|xung kích|tự sát|vứt|bán|hủy|huỷ|đoạn tuyệt|từ bỏ|tặng|hiến|mua|trả giá|nộp|cấu hình|^mod|lưu|nạp|xuất|nhập|báo lỗi|^bắt đầu|^dừng|nhân vật|ngự linh|nhật ký|thế cục|nhân mạch|bản đồ|tỉ thí|chú giải|ghi chú|cảnh trí|danh sách/i;
       return [...new Set(ds.filter((t) => t.length > 1 && t.length < 90 && !cam.test(t)))].slice(0, 8);
+    },
+    // mã băm để chia sẻ lựa chọn: bỏ phần riêng của từng ván (năm, hạt giống) và phần chú thích sau nhãn
+    maChung(khoa, nhan) {
+      const h = (t) => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return (x >>> 0).toString(36); };
+      const p = String(khoa).split('|');
+      if (p[0] === 'viec') p.splice(4, 1);
+      if (p[0] === 'hophap') p.length = 1;
+      return [h(p.join('|')), h(String(nhan).replace(/\s*(\[| — ).*$/s, ''))];
+    },
+    // ngự linh: chỉ tấn giai và nuôi huyết mạch; không bao giờ thả, nuốt, đổi. Vùng đỏ để dành linh thạch
+    locNguLinh(ds, vung, linhThach) {
+      return ds.filter((t) => {
+        if (!/^(Tấn giai · \d|Nạp \d)/.test(t)) return false;
+        const gia = Number(/(\d+)(?:\s*linh thạch)?\s*$/.exec(t)?.[1] || 0);
+        return gia <= linhThach && (vung !== 'do' || gia < 100);
+      });
     },
     moTaKeHoach(keHoach, vung, monCan) {
       if (vung === 'do') return 'Kế hoạch (vùng đỏ): bỏ qua đan nâng phẩm và đấu giá, ưu tiên kéo thọ và tu vi';
@@ -1112,7 +1146,7 @@
       // khó: hai phương án đầu sát điểm, hoặc có phương án không chạy thử được
       const tot = cham.get(ds[0]).hai;
       const ung = ds.filter((c) => cham.get(c).hai === tot && diemCu(c) >= -1);
-      const kho = ung.length > 1 && (aiQuyet() || cham.get(ds[0]).d - cham.get(ung[1]).d < 1 || (thuDuoc && ung.some((c) => !cham.get(c).mp)));
+      const kho = ung.length > 1 && (aiQuyet() || coChung() || cham.get(ds[0]).d - cham.get(ung[1]).d < 1 || (thuDuoc && ung.some((c) => !cham.get(c).mp)));
       const duDoan = (x) => (cham.get(x).mp ? Math.round(cham.get(x).d) : null);
       // mạng tự học: nhìn mọi phương án an toàn ngang nhau
       chotHoc(true);
@@ -1142,6 +1176,9 @@
     // ---------- Tự học: mạng neural nhỏ chấm từng phương án ----------
     // Học từ kết quả thật sau mỗi lựa chọn, cộng thêm ý của AI. Chỉ được tự quyết khi đủ mẫu
     // và đoán trùng AI phần lớn những lần gần đây; còn lại chỉ quan sát
+    // kinh nghiệm đóng gói sẵn từ người chơi khác (gop.js ghi vào đây): chỉ có con số và mã băm
+    const CHUNG = window.__ttlChung || /*CHUNG*/{"mau":[],"so":[],"kn":{}}/*HET*/;
+    const coChung = () => Object.keys(CHUNG.kn).length > 0;
     const SO_BAM = 256, SO_VAO = SO_BAM + 9, SO_AN = 16, TOI_DA_MAU = 1500;
     CFG.hoc = { bat: true, toiThieu: 300, thamDo: 0.1, trung: 0.7, cachBiet: 0.1 };
     try { const b = localStorage.getItem('ttl_hoc_bat'); if (b !== null) CFG.hoc.bat = b === '1'; } catch (e) { /* mặc định */ }
@@ -1158,6 +1195,12 @@
       mau = doc_('ttl_hoc', []); const n = doc_('ttl_net', null);
       net = n && n.w?.[0]?.length === SO_VAO ? n : mangMoi();
       so = { trung: [], tuQuyet: 0, ...doc_('ttl_hoc_so', {}) };
+      // máy mới: học luôn từ mẫu chung
+      if (!mau.length && CHUNG.mau.length) {
+        mau = CHUNG.mau.slice();
+        for (let v = 0; v < 8; v++) for (const m of mau) hocMot(m);
+        so.trung = CHUNG.so.slice(-50);
+      }
     };
     const luuHoc = () => {
       const tron = (x) => Math.round(x * 1e4) / 1e4;
@@ -1249,8 +1292,10 @@
     }
     // Hỏi AI chọn một trong các phương án; trả số thứ tự từ 0, hoặc null nếu không hỏi được
     async function hoiSo(khoa, cau, ds) {
-      if (!CFG.ai.bat || !CFG.ai.key || Date.now() < aiNghi) return null;
       if (aiNho.has(khoa)) return aiNho.get(khoa);
+      const cu = CHUNG.kn[window.__ttlKeHoach.maChung(khoa, '')[0]];
+      if (cu !== undefined) { const i = ds.findIndex((t) => window.__ttlKeHoach.maChung('', t)[1] === cu); if (i >= 0) return i; }
+      if (!CFG.ai.bat || !CFG.ai.key || Date.now() < aiNghi) return null;
       const hoi = [moTaNV(), cau, 'Phương án:', ...ds.map((t, i) => (i + 1) + '. ' + t)].join('\n');
       const dung_ = new AbortController(), hen = setTimeout(() => dung_.abort(), 20000);
       try {
@@ -1266,7 +1311,7 @@
         aiLoi = 0;
         if (!ds[n]) return null;
         aiNho.set(khoa, n);
-        luuQuyet({ nam: Math.floor(run().nam), cau, ds, chon: n, nv: moTaNV() });
+        { const [kh, ch] = window.__ttlKeHoach.maChung(khoa, ds[n]); luuQuyet({ nam: Math.floor(run().nam), cau, ds, chon: n, nv: moTaNV(), kh, ch }); }
         return n;
       } catch (x) {
         ghi('Hỏi AI lỗi (' + x.message + '), auto tự quyết');
@@ -1286,7 +1331,7 @@
     // Chọn việc: chỉ hỏi khi không có việc gấp, giữa các việc điểm gần nhau
     async function quyetViec(ds) {
       const dau = ds[0];
-      if (!aiQuyet() || !dau || dau.diem >= 95) return dau;
+      if ((!aiQuyet() && !coChung()) || !dau || dau.diem >= 95) return dau;
       const ung = ds.filter((o) => o.diem >= Math.max(40, dau.diem - 30)).slice(0, 5);
       if (ung.length < 2) return dau;
       const r = run(), nv = r.nhanVat;
@@ -1591,6 +1636,16 @@
         });
       }
       them(97.5, 'Về hộ pháp ' + v.name, v.travelYears.toFixed(1) + ' năm, còn ' + v.yearsLeft.toFixed(1), () => di(v.slot, 'hộ pháp'));
+    }
+
+    // Ngự linh: AI chọn tấn giai hay nuôi; không có AI thì tỉ lệ từ 60% mới tấn giai, nuôi khi rẻ
+    async function hoiNL(ds, vung, lt) {
+      const n = await hoiSo('ngulinh|' + vung + '|' + ds.join('|'), 'Chăm ngự linh (tấn giai thất bại mất nguyên liệu và 30% tu vi của con, không mất con). Đang có ' + lt
+        + ' linh thạch, còn phải để dành cho đan kéo thọ và đột phá của chủ.', [...ds, 'Để sau']);
+      if (n !== null) return n < ds.length ? n : null;
+      if (aiQuyet()) return null;
+      const i = ds.findIndex((t) => (/^Tấn giai · (\d+)%/.exec(t)?.[1] || 0) >= 60 || (/^Nạp/.test(t) && Number(/(\d+) linh thạch/.exec(t)?.[1]) * 10 <= lt));
+      return i < 0 ? null : i;
     }
 
     // ---------- Màn chưa biết: AI chọn trong các nút an toàn ----------
@@ -2238,7 +2293,7 @@
       if (nha && !anToan(r.viTri)) them(ll >= 3 ? 40 + Math.min(ll, 5) * 6 - g.travelYears(nha.slot) * 10 : 30, 'Về ' + tt.placeName(nha.slot), 'rời nơi hoang dã', () => di(nha.slot));
       else if (nha) them(8, 'Sang ' + tt.placeName(nha.slot), 'tìm việc ở nơi khác', () => di(nha.slot));
 
-      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, giu: () => canMua(), banTrangBi, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
+      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, giu: () => canMua(), banTrangBi, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
       moRong.ungVien(them);
       ungVienHoPhap(them);
 
@@ -2309,7 +2364,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.15.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.16.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });

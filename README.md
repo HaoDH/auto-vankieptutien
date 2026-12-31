@@ -33,6 +33,15 @@ Bảng hiện đang ở vùng nào. Tỉ số = số năm thọ còn lại / s�
 - Gặp màn auto chưa biết: AI chọn trong các nút an toàn (không đột phá, đánh, bán, mua, rời tông...), tối đa 5 lần mỗi lượt mở.
 - Quyết định của AI được lưu (300 cái gần nhất) và xuất cùng dữ liệu học.
 
+## Ngự linh
+Con đang tùy thân: cân việc tấn giai, nâng huyết mạch (AI quyết nếu bật). Không bao giờ tự thả, nuốt hay đổi con. Phần này chưa thử trọn vẹn trong game.
+
+## Góp kinh nghiệm cho người khác
+1. Bấm "Xuất dữ liệu học" trong khung auto.
+2. Gửi file cho chủ repo, hoặc tự chạy `node gop.js file.json` rồi tăng version và `sh build.sh`.
+
+Người cài bản mới sẽ có sẵn mẫu học và các lựa chọn đã đóng gói, dùng được cả khi không có key AI. Phần đóng gói chỉ chứa con số và mã băm, không có key, mô tả nhân vật hay lời văn của game.
+
 ## Lưu ý
 - Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.
 - Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.
