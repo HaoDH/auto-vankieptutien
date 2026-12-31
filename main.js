@@ -1220,7 +1220,8 @@
         nutTrong(body, 'Dò các tông')?.click();
         for (let i = 0; i < 30 && !/Điểm xếp hạng/.test(chu()); i++) await ngu(1500);
         if (!/Điểm xếp hạng/.test(chu())) return null;
-        return /(?:^|\n)\s*1\. ([^\n]+)/.exec(chu())?.[1].split(' · ')[0].trim() || null;
+        const ds = [...chu().matchAll(/(?:^|\n)\s*\d+\. ([^\n]+)/g)].map((m) => m[1].split(' · ')[0].trim());
+        return ds.find((t) => !(o.mu || []).includes(t)) || null;
       });
       if (!chon) return ghi('Chưa đọc được bảng tông môn của mod, năm sau hỏi lại');
       o.ten = chon; ghiTong(o);
@@ -1253,6 +1254,11 @@
       const slot = slotTong(dich);
       if (!slot) return;
       const cong = congTong();
+      if (r.viTri !== slot && conMu(slot)) {
+        // tông mod chọn còn bị mây phủ: bỏ qua, hỏi tông xếp kế tiếp
+        if (!CFG.tongMon.trim()) ghiTong({ khoa: o.khoa, mu: [...(o.mu || []), dich] });
+        return;
+      }
       if (r.viTri !== slot) {
         if (!g.travelBlockReason(slot)) them(89, 'Đi bái nhập ' + dich, 'vào tông để có công pháp và chỗ tu', () => di(slot));
         return;
@@ -1401,7 +1407,7 @@
       if (!slot) return;
       const o = nhoTong(), khoe = !nv.thuongThe;
       if (r.viTri !== slot) {
-        if (khoe && r.nam - (o.ve ?? -99) >= 8 && !g.travelBlockReason(slot) && g.travelYears(slot) <= 3)
+        if (khoe && r.nam - (o.ve ?? -99) >= 8 && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) <= 3)
           them(86, 'Về tông ' + tt.placeName(slot), 'bổng lộc, nhiệm vụ, đổi công pháp', () => { ghiTong({ ...nhoTong(), ve: run().nam }); return di(slot); });
         return;
       }
@@ -1502,13 +1508,22 @@
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
     const dangCho = () => { const p = keHoach?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
-    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; return !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
+    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
+    // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
+    const chanDi = new Map();
+    const conMu = (k) => run().nam < (chanDi.get(run().seed + '|' + run().kiep + '|' + k) ?? -99);
 
     async function di(k, ten) {
       ghi('Đi tới ' + tt.placeName(k) + (ten ? ' (' + ten + ')' : ''));
       if (run().viTri !== k) {
         if (g.gateView?.()) g.dismissGate(); // rời bảng cổng rồi mới đi
         g.travelTo(k); await ngu(250);
+        const loiDi = tt.state().error;
+        if (loiDi) {
+          g.clearError();
+          chanDi.set(run().seed + '|' + run().kiep + '|' + k, run().nam + 5);
+          return ghi('Chưa đi được tới ' + tt.placeName(k) + ': ' + (loiDi.message || loiDi));
+        }
       }
       if (run() && !run().active && run().viTri === k) g.enterNode(k);
     }
@@ -1823,7 +1838,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.7.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.7.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
