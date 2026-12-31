@@ -546,6 +546,11 @@
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
   window.__ttlKeHoach = {
+    // Vùng đỏ: đan nâng phẩm không còn đáng tiền và năm đường
+    locKeHoach(kh, vung) {
+      if (vung !== 'do' || !kh) return kh;
+      return { ...kh, tienThieu: 0, phien: null, thieu: kh.thieu.filter((x) => !x.dot_pha?.pham) };
+    },
     // Phàm nhân chưa có công pháp nào nối trong kinh mạch: linh khí khó (hoặc không) vào được cơ thể
     thieuCongPhap(nv, laCongPhap) {
       return nv.canhGioi === 0 && !(nv.kinhMach?.manh || []).some((m) => laCongPhap(m.item));
@@ -919,7 +924,7 @@
       }
       return ds;
     }
-    const canMua = () => [...(vungTho() === 'do' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(keHoach?.thieu.map((x) => x.ten) || []), ...(keHoach?.tienThieu > 0 ? [] : conThieu())];
+    const canMua = () => [...(vungTho() === 'do' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 ? [] : conThieu())];
     const laTiem = (id) => /^ev\.(tiem_tap_hoa|phuong_thi)/.test(id);
     const tiemDaGhe = new Map(); // chỗ -> tên các món tiệm ở đó có bán
 
@@ -1714,7 +1719,7 @@
     const anToan = (k) => /noi\.(thon|tran|thanh|kinh_do)/.test(tt.placeKind(k) || '') || k === slotSuMon(); // sơn môn của mình cũng an toàn
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
-    const dangCho = () => { const p = keHoach?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
+    const dangCho = () => { const p = kh()?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
     const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
     // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
     const chanDi = new Map();
@@ -1750,7 +1755,8 @@
       }
     }
     const lanMoiNam = (ten) => { const o = nhoKH[ten]; return o && o.nam > 0 ? o.lt / o.nam : 0; };
-    const thieuTien = () => keHoach?.tienThieu > 0;
+    const thieuTien = () => kh()?.tienThieu > 0;
+    const kh = () => window.__ttlKeHoach.locKeHoach(keHoach, vungTho());
     const canKeHoach = () => !keHoach || keHoach.bac !== capHienTai() || run().nam - keHoach.namLap >= 5 || (keHoach.phien && run().nam > keHoach.phien.nam + 0.5);
     const timCho = (ten) => {
       for (let i = 0; i < 2500; i++) { const k = 'slot.' + String(i).padStart(4, '0'); try { if (tt.placeName(k) === ten) return k; } catch (e) { /* ô trống */ } }
@@ -1821,9 +1827,9 @@
     function theoKeHoach(ds, them) {
       if (troLy() && canKeHoach()) them(93, 'Lập kế hoạch mục tiêu', 'đan, tiền, hạn đi', lapKeHoach);
       if (!keHoach) return;
-      const p = keHoach.phien, r = run();
+      const p = kh().phien, r = run();
       const daCo = p && Object.keys(r.nhanVat.tuiDo).some((id) => ten(id) === p.mon);
-      const xa = vungTho() === 'do' ? p?.nam - r.nam > 3 : vungTho() === 'vang' && p?.duong > 3;
+      const xa = vungTho() === 'vang' && p?.duong > 3;
       if (p?.slot && !xa && !daCo && r.nhanVat.linhThach >= p.khoi && r.nam >= p.nam - p.duong - 1) {
         const mo = (g.placeView()?.hoatDong || []).some((x) => x.id === 'ev.dau_gia_hoi');
         if (r.viTri === p.slot && mo) them(99, 'Vào đấu giá ' + p.mon, 'đại hội đang mở', () => g.chooseActivity('ev.dau_gia_hoi'));
@@ -2072,7 +2078,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.10.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.10.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
