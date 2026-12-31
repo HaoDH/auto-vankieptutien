@@ -273,6 +273,13 @@
       const nv = run().nhanVat, can = new Set(h.giu?.() || []), ra = [];
       const nguyen = {};
       for (const p of phuongBiet().filter((x) => dangLam(x))) for (const c of p.chu) nguyen[c.id] = Math.max(nguyen[c.id] || 0, c.so * 3);
+      // đan phương đáng mua đang bày ở tiệm này: giữ nguyên liệu của nó, đừng bán trước khi kịp học
+      for (const c of g.encounterView?.()?.choices || []) {
+        const m = /^Mua (.+?) \(([\d.]+) linh thạch\)/.exec(sach(c.text));
+        const v = m && nenMua(m[1], Number(m[2].replace(/\./g, '')));
+        if (v?.loai !== 'don_phuong') continue;
+        for (const x of phuong().find((q) => q.id === v.day).chu) nguyen[x.id] = Math.max(nguyen[x.id] || 0, x.so * 5);
+      }
       for (const [id, n] of Object.entries(nv.tuiDo)) {
         const v = vat(id);
         if (n < 1 || can.has(v.ten)) continue;
@@ -1350,7 +1357,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.3', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.4', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
