@@ -1947,8 +1947,10 @@
         let q = quyNam();
         const han = hanVe();
         if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
-        // có đơn đặt hàng thì ngồi vừa tới lúc hàng về, quá hạn là mất cọc
-        for (const d of run().orders || []) if (d.found !== false && d.deposit + d.rest >= 1000) { const c = Math.max(1, d.readyYear - run().nam); q = q === null ? c : Math.min(q, c); }
+        // hàng đặt quá hạn 10 năm không lấy là mất cọc: chỉ ngồi mốc nào xong vẫn còn kịp đi lấy
+        const hanDon = Math.min(Infinity, ...(run().orders || []).filter((d) => d.found !== false && d.deposit + d.rest >= 1000).map((d) => d.readyYear + 9 - run().nam));
+        if (hanDon < Infinity) q = q === null ? hanDon : Math.min(q, hanDon);
+        if (hanDon < 10 && !nut('5 năm') && !nut('1 năm')) { xongNgoi = run().nam; bam('Thôi'); ghi('Chưa bế quan dài: chờ lấy hàng đặt kẻo quá hạn'); return false; }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = await tichDanTu();
         // đan Nguyên Anh kéo cả trăm năm trong một lần ngồi: chọn mốc dài nhất còn trong hạn đan, hạn vắng tông và nửa số thọ còn lại
@@ -3523,8 +3525,7 @@
         } catch (x) { /* tiệm lạ: bỏ qua */ }
       }
       const con = 3 - (run().orders || []).length;
-      // mấy năm chờ hàng còn luyện đan bán được nên cho đặt quá vốn hiện có một chút
-      let von = vonCo() + (run().nhanVat.canhGioi >= 3 ? 1500 : 0);
+      let von = vonCo() * 0.9; // giá lúc tới nơi có thể nhích lên
       for (const x of cho.filter((y) => y.loi > 0 && y.gia / y.loi <= 170 && y.cho + 5 < thoCon()).sort((a, b) => b.lon - a.lon || a.gia / a.loi - b.gia / b.loi)) {
         // món lặt vặt chỉ đặt kèm ở tiệm đã ghé vì món lớn, hoặc ngay sát bên
         if (!x.lon && x.di > 0.15 && !datHang.ds.some((y) => y.slot === x.slot)) continue;
