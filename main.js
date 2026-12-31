@@ -347,16 +347,18 @@
     async function choTheo() {
       nho.lam['theo|' + chuaTheo().map((f) => f.id).join()] = run().nam;
       await moNgu(/^Tùy thân/);
-      for (const khe of ['Linh thú', 'Kết khế']) {
-        if (!chuaTheo().length) break;
-        const o = nhan(khe);
-        if (!o) continue;
+      // Khe trống của linh thú mang nhãn đúng "Linh thú"; khe "Kết khế" còn chỗ thì thêm con tiếp
+      for (let i = 0; i < 5 && chuaTheo().length; i++) {
+        const truoc = chuaTheo().length;
+        const o = (i === 0 && nhan('Linh thú')) || nhan('Kết khế');
+        if (!o) break;
         o.click();
         await ngu(700);
         nutChu(/ngự lực$/)?.click();
         await ngu(600);
         const ok = nutChu(/^Kết khế$/);
         if (ok) { ok.click(); ghi('Kết khế ngự linh cho đi theo'); await ngu(700); }
+        if (chuaTheo().length === truoc) break;
       }
       await dongNgu();
       luu();
@@ -364,7 +366,7 @@
     async function choAn() {
       nho.lam.an = run().nam;
       await moNgu(/^Tùy thân/);
-      nhan('Linh thú')?.click();
+      nut().find((x) => (x.getAttribute('aria-label') || '').startsWith('Linh thú'))?.click();
       await ngu(600);
       for (let i = 0; i < 6; i++) {
         const mon = nut().find((x) => {
@@ -1210,7 +1212,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.2.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.2.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
