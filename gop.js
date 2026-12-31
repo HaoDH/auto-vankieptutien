@@ -4,11 +4,19 @@ const fs = require('fs'), path = require('path');
 function gop(cu, cac) {
   const mau = [...(cu.mau || [])], so = [...(cu.so || [])], dem = structuredClone(cu.dem || {}), viec = structuredClone(cu.viec || {});
   for (const d of cac) {
+    // file xuất lại từ cùng một máy đã gồm cả dữ liệu cũ: thay chứ không cộng, kẻo đếm hai lần
+    const co = new Set((d.mau || []).map((m) => JSON.stringify([m[0], m[1], m[2]])));
+    const cungMay = (cu.mau || []).length > 0 && cu.mau.filter((m) => co.has(JSON.stringify(m))).length >= cu.mau.length * 0.5;
+    if (cungMay) {
+      so.length = 0;
+      for (const [k, o] of Object.entries(d.viec || {})) if (viec[k] && o.n >= viec[k].n * 0.9) delete viec[k];
+      for (const q of d.quyet || []) delete dem[q.kh];
+    }
     for (const m of d.mau || []) {
       if (Array.isArray(m) && Array.isArray(m[0]) && m[0].every((x) => x.length === 2 && x.every(Number.isFinite))) mau.push([m[0], [0, 1, 2].includes(m[1]) ? m[1] : 0, Number(m[2]) || 0]);
     }
     for (const [k, o] of Object.entries(d.viec || {})) {
-      if (!(o.n > 0) || !Number.isFinite(o.d)) continue;
+      if (!(o.n > 0) || !Number.isFinite(o.d) || (cungMay && viec[k])) continue;
       const c = (viec[k] ||= { n: 0, d: 0 });
       c.d = Math.round((c.d * c.n + o.d * o.n) / (c.n + o.n) * 1000) / 1000; c.n += o.n;
     }
