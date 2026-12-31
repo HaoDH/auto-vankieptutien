@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.38.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.38.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -978,7 +978,15 @@
       console.info('[TTL]', d.textContent);
     };
     const dung = (lyDo) => { dangChay = false; clearTimeout(hen); nutChay.textContent = 'Bắt đầu'; veIcon(); ghi('Dừng: ' + lyDo); };
-    const chay = () => { dangChay = true; lap = 0; dauVet = ''; boQuaNode = new Set(); daLam = new Map(); daGo = new Set(); lanBeQuan = run()?.nam ?? -1; nutChay.textContent = 'Dừng'; veIcon(); ghi('Bắt đầu'); vong(); };
+    // mỗi kiếp một bộ nhớ: sang kiếp mới năm quay về 1000, giữ mốc năm cũ thì nhiều việc bị hoãn cả nghìn năm
+    let kiepDang = '';
+    const khoaKiep = () => (run() ? run().seed + '|' + run().kiep : '');
+    const chay = () => {
+      const k = khoaKiep();
+      if (kiepDang && k && k !== kiepDang) { khoiDong(tt); window.__tuTuLuyen.chay(); return; }
+      if (k) kiepDang = k;
+      dangChay = true; lap = 0; dauVet = ''; boQuaNode = new Set(); daLam = new Map(); daGo = new Set(); lanBeQuan = run()?.nam ?? -1; nutChay.textContent = 'Dừng'; veIcon(); ghi('Bắt đầu'); vong();
+    };
     nutChay.onclick = () => (dangChay ? dung('bạn bấm dừng') : chay());
 
     // ---------- Chấm giá trị sự kiện từ dữ liệu game (hậu quả từng lựa chọn) ----------
@@ -4362,6 +4370,7 @@
       const r = run();
       if (r?.ketThuc) tongKet();
       if (!r || r.ketThuc) return dung('kiếp này đã hết');
+      if (kiepDang && khoaKiep() !== kiepDang) { dung('sang kiếp mới'); return chay(); }
       if (tt.state().error === 'Túi đầy') g.clearError();
       if (r.thongBao) return g.closeNotice();
       if (r.thongBaoDai) return g.closeLongNotice();
