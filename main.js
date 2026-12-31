@@ -531,6 +531,7 @@
         const tai = x.k === r.viTri;
         if (tai ? !viecTaiCho(x) : !diDuoc(x.k)) continue;
         const nam = tai ? 0 : g.travelYears(x.k);
+        if (nv.thuongThe >= 2 && [...g.env.content.encounters?.values?.() || []].some((d) => d.ten === x.ten && JSON.stringify(d).includes('"combat":'))) continue;
         if (nam <= 3) them(86 - nam * 4, 'Sự kiện đáng làm: ' + x.ten, x.duoc, () => lamSuKien(x));
       }
     }
@@ -808,9 +809,13 @@
     function moPhong(run0, i, sau = 0) {
       try {
         const b = thu(run0, i);
-        if (b.tran) return thuaChac(b) ? { d: -50, hai: 1 } : null;
+        if (b.tran) {
+          if (thuaChac(b)) return { d: -50, hai: 1 };
+          // đang trọng thương thì thua là chết: trận thắng được cũng tránh nếu còn lối khác
+          return run0.nhanVat.thuongThe >= 2 ? { d: -15, hai: 1 } : null;
+        }
         const kq = doChenh(run0, b);
-        const v = sau < 1 && !b.ketThuc && b.active && xem(b);
+        const v = sau < 3 && !b.ketThuc && b.active && xem(b);
         if (v && v.ketQua === 'Thất bại') kq.d -= 4;
         if (v && !v.done) {
           const tiep = (v.choices || []).filter((c) => c.available && !c.risk && !c.xacNhan)
@@ -1456,6 +1461,8 @@
       for (const n of Object.values(r.nodes)) {
         if (!khoe || !n.encounter || n.slot === r.viTri || boQuaNode.has(n.slot) || !diDuoc(n.slot)) continue;
         const nam = g.travelYears(n.slot), v = giaSuKien(n.encounter);
+        // trọng thương thì thua là chết: không tự tìm tới chỗ có đánh nhau
+        if (nv.thuongThe >= 2 && JSON.stringify(CT().encounters.get(n.encounter) || {}).includes('"combat":')) continue;
         if (nam > 2 || v < 0 || (!can && v <= 0)) continue;
         them((can ? 52 : 35) + Math.min(v, 8) * 5 - nam * (gap ? 16 : 10), 'Đi ' + tt.placeName(n.slot), (CT().encounters.get(n.encounter)?.ten || '') + ' (giá trị ' + v.toFixed(1) + ', ' + nam.toFixed(1) + ' năm)',
           () => { boQuaNode.add(n.slot); return di(n.slot, 'sự kiện'); });
@@ -1548,7 +1555,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.3', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.4', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
