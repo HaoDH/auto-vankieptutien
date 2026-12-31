@@ -277,6 +277,7 @@
       const day = dayTui();
       const nv = run().nhanVat, can = new Set(h.giu?.() || []), ra = [];
       const nguyen = {};
+      const tho = window.__ttlKeHoach.doKeoTho([...(g.env.content?.items?.values() || [])], [...(g.env.content?.donPhuong?.values() || [])], nv.canhGioi);
       for (const p of phuongBiet().filter((x) => dangLam(x))) for (const c of p.chu) nguyen[c.id] = Math.max(nguyen[c.id] || 0, c.so * 3);
       // đan phương đáng mua đang bày ở tiệm này: giữ nguyên liệu của nó, đừng bán trước khi kịp học
       for (const c of g.encounterView?.()?.choices || []) {
@@ -287,7 +288,7 @@
       }
       for (const [id, n] of Object.entries(nv.tuiDo)) {
         const v = vat(id);
-        if (n < 1 || can.has(v.ten)) continue;
+        if (n < 1 || can.has(v.ten) || tho.has(id.split('~')[0])) continue;
         let giu = nguyen[id] || 0;
         if (v.loai === 'linh_duoc') giu = Math.max(giu, nv.petSlot && laChoAn(v) ? 4 : day ? 0 : 1);
         else if (v.loai === 'yeu_tai') { if (v.luyen_hoa && v.luyen_hoa.canh_gioi >= nv.canhGioi) continue; }
@@ -566,6 +567,17 @@
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
   window.__ttlKeHoach = {
+    // Quỹ thời gian: số năm tu tối thiểu tới Đại viên mãn đầy tu vi (chưa tính ngồi ở bình cảnh)
+    quyThoi({ con, tv, canDinh, tocDo }) {
+      if (!(tocDo > 0) || !(canDinh > 0) || !Number.isFinite(con)) return null;
+      const toiThieu = Math.max(0, canDinh - tv) / tocDo;
+      return { con, toiThieu, thieu: con < toiThieu * 1.1 + 3 };
+    },
+    // đan hoặc quả kéo thọ, và nguyên liệu luyện ra chúng (tới cảnh giới kế): không bán
+    doKeoTho(items, phuong, canhGioi) {
+      const tho = items.filter((x) => (x.canh_gioi ?? 0) <= canhGioi + 1 && (x.dung || []).some((d) => d.tho_nguyen > 0)).map((x) => x.id);
+      return new Set([...tho, ...phuong.filter((p) => tho.includes(p.ra)).flatMap((p) => (p.chu || []).map((c) => c.id))]);
+    },
     // Đan tu luyện (tăng tốc bế quan) đáng mua: đúng cảnh giới, đủ tiền, túi chưa có viên nào; mạnh trước
     danTuCanMua(items, nv) {
       const hop = items.filter((x) => x.tu_luyen && (x.tu_luyen.canh_gioi ?? nv.canhGioi) === nv.canhGioi);
@@ -731,7 +743,7 @@
     const g = tt.game;
     const run = () => tt.state().run;
     const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
-    let dangChay = false, hen = 0, boQuaNode = new Set(), namBoDotPha = -99;
+    let dangChay = false, hen = 0, boQuaNode = new Set(), namBoDotPha = -99, mocQuy = null;
     let dauVet = '', lap = 0, tranCham = false;
     let daLam = new Map(), viecNhan = [], daThuXep = new Set(), namXemBang = -99;
     let lanBeQuan = -1, daUong = '', namXep = -99, canKiem = [], khoaLT = '', namDungDan = -99, daGo = new Set(), namAnThan = -99, namDungTho = -99, namXepPham = -99, hoanTu = null;
@@ -1964,7 +1976,15 @@
 
     // ---------- Vùng ưu tiên theo thọ: phẩm cao chỉ đáng khi còn sống ----------
     // 'xanh' thọ còn ≥1,5 lần số năm cần; 'vang' 1,15–1,5; 'do' dưới 1,15 hoặc còn dưới 30 năm
+    function quyThoi() {
+      try {
+        const r = run(), nv = r.nhanVat;
+        if (!(nv.canhGioi >= 1)) return null;
+        return window.__ttlKeHoach.quyThoi({ con: K().thoNguyenToiDa(nv) - nv.tuoi, tv: nv.tuVi, canDinh: K().cultivationNeeded(nv.canhGioi, 3), tocDo: thuNgoi(r, r.viTri).tv });
+      } catch (x) { return null; }
+    }
     function vungTho(lt = loTrinh()) {
+      if (quyThoi()?.thieu) return 'do';
       if (!lt) return 'xanh';
       const r = run(), khoa = [r.seed, r.kiep, r.nhanVat.canhGioi].join('|');
       let moc = null;
@@ -2157,7 +2177,17 @@
       let hoan = window.__ttlKeHoach.hoanDotPha(nv, dp, loTrinh()?.con ?? Infinity);
       if (!hoan) hoanTu = null;
       else if (r.nam - (hoanTu ??= r.nam) > 30) hoan = null; // chữa mãi không khỏi thì cứ đánh
-      if (!choPham && !hoan && !g.breakthroughTabs().dotPha && r.nam - namBoDotPha >= 5 && nut('Đột phá'))
+      const quy = quyThoi();
+      if (quy) {
+        const moc = [r.seed, r.kiep, nv.canhGioi, nv.tieuCanhGioi, quy.thieu].join('|');
+        if (moc !== mocQuy) {
+          mocQuy = moc;
+          ghi('Quỹ thời gian: còn ' + Math.round(quy.con) + ' năm, tới Đại viên mãn cần ít nhất ' + Math.round(quy.toiThieu) + ' năm tu' + (quy.thieu ? ': không kịp, ưu tiên kéo thọ' : ': kịp, chờ đủ rồi mới xung kích'));
+        }
+      }
+      // còn đủ năm thì không xung kích sớm ở Hậu kỳ: tỉ lệ và phẩm đều kém hơn Đại viên mãn
+      const som = !!quy && !quy.thieu && nv.tieuCanhGioi === 2;
+      if (!som && !choPham && !hoan && !g.breakthroughTabs().dotPha && r.nam - namBoDotPha >= 5 && nut('Đột phá'))
         them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
       if (nv.tieuCanhGioi !== 3 && r.nam - namXep >= 3 && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
         them(95, 'Xếp kinh mạch', 'có đồ mới chưa dùng, tăng sức đánh', xepKinhMach);
@@ -2374,7 +2404,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.17.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.18.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });

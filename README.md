@@ -53,3 +53,10 @@ Người cài bản mới sẽ có sẵn mẫu học và các lựa chọn đã 
 - Hỏi AI khi khó (tắt sẵn): nhập DeepSeek API key trên bảng. Chỉ hỏi khi hai phương án sát điểm hoặc không chạy thử được, AI chỉ chọn trong các phương án an toàn; bảng hiện số lần gọi, token và tiền ước tính. Key lưu trong trình duyệt ở trang game, mod khác có thể đọc được: dùng key riêng, nạp ít tiền.
 - Tự học (bật sẵn): một mạng neural nhỏ học từ kết quả thật sau mỗi lựa chọn và từ ý AI. Chỉ tự quyết khi có ít nhất 300 mẫu và đoán trùng AI từ 70% trong các câu hỏi mới gần đây; thỉnh thoảng vẫn hỏi AI để đối chiếu. Dữ liệu giữ qua các kiếp, nút Xuất dữ liệu học để lưu ra file.
 - Nên sao lưu save trước khi để mod tự chạy.
+
+## Quỹ thời gian
+Từ Luyện Khí trở lên, mỗi lần lên tầng auto so số năm thọ còn lại với số năm tu tối thiểu tới Đại viên mãn (chưa tính thời gian kẹt bình cảnh).
+- **Kịp**: không xung kích sớm ở Hậu kỳ, chờ Đại viên mãn để có tỉ lệ và phẩm tốt hơn.
+- **Không kịp**: chuyển vùng đỏ, ưu tiên đan/quả kéo thọ; xung kích sớm chỉ khi tỉ lệ vượt mức cần.
+
+Đồ kéo thọ và nguyên liệu luyện ra chúng không bị bán như đồ dư.
