@@ -1155,6 +1155,15 @@
     const canTiLe = () => { const nv = run().nhanVat; return nv.canhGioi >= 1 && (nv.tieuCanhGioi === 3 || (nv.tieuCanhGioi === 2 && somDuoc() && keMoc.moc === 'hau')); };
     const danTu = () => { const ds = window.__ttlKeHoach.danTuCanMua([...CT().items.values()], run().nhanVat); return [...CT().items.values()].filter((x) => ds.includes(x.ten)).sort((a, b) => ds.indexOf(a.ten) - ds.indexOf(b.ten)); };
     const conMua = () => timDan.ds.filter((x) => (canDanDP() && danCanMua().includes(x.ten)) || (canTiLe() && danTiLe().some((d) => d.ten === x.ten) && !soCo(x.ten)) || danTu().some((d) => d.ten === x.ten));
+    // kẹt ải mà không có đan nào đang chờ mua: ngồi vẫn thấm 1/10, hơn đi lang thang. Bỏ qua nếu ngồi hết nửa thọ còn lại vẫn chưa vỡ
+    function ngoiPhaAi() {
+      if (conMua().length) return false;
+      try {
+        const r = run(), nv = r.nhanVat, tv = thuNgoi(r, slotSuMon() || r.viTri).tv || 0;
+        const thieu = (K().bottleneckThreshold(nv) - (nv.binhCanh || 0)) / (loi('balance/cultivation')?.BOTTLENECK_GAIN ?? 0.1);
+        return tv > 0 && thieu / (tv * 0.5) < thoCon() / 2;
+      } catch (x) { return false; }
+    }
     const dangMuaO = () => conMua().some((x) => x.slot === run().viTri);
     async function timNoiBanDan() {
       const r = run(), nv = r.nhanVat, can = danCanMua(), ds = [];
@@ -2676,7 +2685,7 @@
         }
       }
       // Nhịp chính từ Luyện Khí: ngồi 5 năm ở chỗ tốt nhất, làm việc khác tối đa 1 năm, rồi ngồi tiếp
-      if (nv.canhGioi >= 1 && !ketBinhCanh() && !voDuyen && r.nam - xongNgoi >= 1) {
+      if (nv.canhGioi >= 1 && !(ketBinhCanh() && !ngoiPhaAi()) && !voDuyen && r.nam - xongNgoi >= 1) {
         let day = 0, nha_ = 0;
         const sm = slotSuMon();
         try { day = anToan(r.viTri) && !chanBQ ? thuNgoi(r, r.viTri).tv || 0 : 0; } catch (x) { /* không thử được */ }
@@ -2708,7 +2717,7 @@
 
       theoKeHoach(ds, them);
       // ở ải bình cảnh tu vi chỉ thấm 1/10: còn phải ngồi quá 3 năm thì làm việc khác (sự kiện, săn, mua món phá ải)
-      if (ketBinhCanh()) {
+      if (ketBinhCanh() && !ngoiPhaAi()) {
         let tocDo = 0;
         try { tocDo = thuNgoi(r, r.viTri).tv || 0; } catch (x) { /* không thử được */ }
         const thieu = K().bottleneckThreshold(nv) - (nv.binhCanh || 0);
@@ -2785,7 +2794,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.25.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.25.3', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
