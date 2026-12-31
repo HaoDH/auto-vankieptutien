@@ -1652,7 +1652,9 @@
       const o = nhoTong(), chi = CFG.tongMon.trim();
       return tho.map((d) => ({ ...d, ten: tt.placeName(d.slot) }))
         .filter((d) => (!chi || d.ten === chi) && !(o.mu || []).includes(d.ten) && !(o.bo || []).includes(khoaDot(d)) && !conMu(d.slot) && !g.travelBlockReason(d.slot))
-        .map((d) => ({ ...d, di: d.slot === r.viTri ? 0 : g.travelYears(d.slot) }));
+        .map((d) => ({ ...d, di: d.slot === r.viTri ? 0 : g.travelYears(d.slot) }))
+        // phàm nhân ưu tiên lên Luyện Khí: chỉ dự đại hội ở gần
+        .filter((d) => r.nhanVat.canhGioi > 0 || d.di <= 1.5);
     }
     const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
     let nhoDot = null;
@@ -2115,7 +2117,9 @@
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
     const dangCho = () => { const p = kh()?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
-    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; if (!duDi(k)) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
+    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; if (!duDi(k)) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm && conSong(k); };
+    // đi xong phải còn ít nhất một năm thọ
+    const conSong = (k) => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi - g.travelYears(k) >= 1; } catch (x) { return true; } };
     // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
     const chanDi = new Map();
     const conMu = (k) => run().nam < (chanDi.get(run().seed + '|' + run().kiep + '|' + k) ?? -99);
@@ -2248,6 +2252,22 @@
       const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
       try { const c = loi('index').prepareSeclusion(o.ctx, {}); return { k: slot, tv: c.tuViNam, quay: c.quay }; } finally { o.close(); }
     }
+    // thử trên bản sao: nơi là tử địa thì không bao giờ ngồi được, đừng đi tới để bế quan
+    const nhoTuDia = new Map();
+    function tuDia(r, slot) {
+      const khoa = [r.seed, r.kiep, Math.floor(r.nam), slot].join('|');
+      if (!nhoTuDia.has(khoa)) {
+        let xau = false;
+        try {
+          const sao = structuredClone(r);
+          sao.viTri = slot; delete sao.active;
+          const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
+          try { xau = /tử địa/.test(K().chuanBiBeQuan(o.ctx)?.chan || ''); } finally { o.close(); }
+        } catch (x) { /* không thử được: coi là ngồi được */ }
+        nhoTuDia.set(khoa, xau);
+      }
+      return nhoTuDia.get(khoa);
+    }
     function noiBeQuanTot(r) {
       const khoa = [Math.floor(r.nam / 5), r.nhanVat.canhGioi, r.viTri].join('|');
       if (nhoBQ?.khoa === khoa) return nhoBQ.k && diDuoc(nhoBQ.k) ? nhoBQ.k : null;
@@ -2255,7 +2275,7 @@
       try {
         const thu = (slot) => thuNgoi(r, slot);
         const day = thu(r.viTri);
-        const ds = Object.values(r.nodes).map((n) => n.slot).filter((x) => x !== r.viTri && anToan(x) && diDuoc(x) && g.travelYears(x) <= 1.5)
+        const ds = Object.values(r.nodes).map((n) => n.slot).filter((x) => x !== r.viTri && anToan(x) && diDuoc(x) && g.travelYears(x) <= 1.5 && !tuDia(r, x))
           .map((x) => ({ ...thu(x), di: g.travelYears(x) }));
         k = window.__ttlKeHoach.chonNoiBeQuan(ds, day);
       } catch (x) { /* bản game khác: bỏ qua */ }
@@ -2400,7 +2420,7 @@
       if (chanBQ) noiChan.set(r.viTri, r.nam);
       if (thieuTV > 0 && ll > 0.3 && !voDuyen) {
         const noiNgoi = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()].filter(Boolean)
-          .filter((k) => k !== r.viTri && anToan(k) && diDuoc(k) && r.nam - (noiChan.get(k) ?? -99) > 1)
+          .filter((k) => k !== r.viTri && anToan(k) && diDuoc(k) && !tuDia(r, k) && r.nam - (noiChan.get(k) ?? -99) > 1)
           .sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
         let moiNam = 0;
         try { moiNam = thuNgoi(r, anToan(r.viTri) && !chanBQ ? r.viTri : noiNgoi).tv || 0; } catch (x) { /* không thử được */ }
@@ -2418,7 +2438,7 @@
       // đang ở chỗ không ngồi được mà lịch luyện dồn nhiều: đi về chỗ ngồi
       if (llDon && !anToan(r.viTri)) {
         const k = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()].filter(Boolean)
-          .filter((x) => anToan(x) && diDuoc(x) && g.travelYears(x) <= 3).sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
+          .filter((x) => anToan(x) && diDuoc(x) && g.travelYears(x) <= 3 && !tuDia(r, x)).sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
         if (k) them(95, 'Về ' + tt.placeName(k) + ' bế quan', 'lịch luyện dồn ' + ll.toFixed(1), () => di(k, 'bế quan'));
       }
       const nha = [...Object.values(r.nodes), { slot: r.xuatPhat }]
@@ -2468,7 +2488,7 @@
       if (bam('Tiếp tục')) return;
       const phi = nut('Nộp lệ phí');
       if (phi && run().nhanVat.linhThach >= 500 && danCanMua().length) { ghi('Nộp lệ phí vào thành'); phi.click(); return; }
-      if (bam('Vào hoang dã') || bam('Vào thôn')) return;
+      if (['Vào hoang dã', 'Vào thôn', 'Vào trấn', 'Vào thành'].some((t) => bam(t))) return;
       doThuNhap();
       const ds = phanTich();
       // đang dậm chân thì thôi hỏi, để auto tự gỡ
@@ -2506,7 +2526,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.20.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.21.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
