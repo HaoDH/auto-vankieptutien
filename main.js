@@ -1583,6 +1583,7 @@
       const tl = tiLeTaiMoc(tieu, dan, bo, (x) => { gia = x; });
       return [tl, gia];
     }
+    let khongTran = false; // tính riêng trường hợp không hạ trần phẩm
     function tiLeTaiMoc(tieu, dan, bo, thue) {
       const sao = structuredClone(run()), nv = sao.nhanVat, tuVi0 = nv.tieuCanhGioi === tieu ? nv.tuVi : -1;
       sao.viTri = choDP() || sao.viTri; delete sao.active;
@@ -1596,7 +1597,7 @@
       try {
         const muon = thue && K().siteRentOffer?.(o.ctx);
         if (thue) thue(muon?.cost || 0);
-        return Math.max(...[undefined, 'trung', 'ha'].map((capGrade) => K().breakthroughChance(o.ctx, { dan: dan.map((d) => d.id), thieuDot: 0, capGrade, ...(muon ? { siteRent: true } : {}) }) || 0));
+        return Math.max(...(khongTran ? [undefined] : [undefined, 'trung', 'ha']).map((capGrade) => K().breakthroughChance(o.ctx, { dan: dan.map((d) => d.id), thieuDot: 0, capGrade, ...(muon ? { siteRent: true } : {}) }) || 0));
       } finally { o.close(); }
     }
     const khoaMoc = () => { const r = run(), nv = r.nhanVat; return [r.seed, r.kiep, nv.canhGioi, soTruot].join('|'); };
@@ -1637,6 +1638,8 @@
         // không mượn mà đủ thì khỏi tốn; hụt thì tính cả phần linh mạch
         const thueDinh = [bo?.manh, undefined].map((m) => tiLeKhiThue(3, dan, m)).sort((a, b) => b[0] - a[0])[0];
         keMoc.thue = 0;
+        // không hạ trần phẩm thì dù gom đủ mọi thứ vẫn dưới số cần: chờ phẩm cao là chờ mãi
+        try { khongTran = true; keMoc.phaiHa = can.dinh !== null && Math.max(tiLeTaiMoc(3, dan), tiLeKhiThue(3, dan, bo?.manh)[0]) <= can.dinh; } finally { khongTran = false; }
         if ((can.dinh ?? 0) > dinh && thueDinh[1] > 0 && thueDinh[0] > dinh + 0.01) { dinh = thueDinh[0]; keMoc.thue = thueDinh[1]; }
         const ngo = run().nhanVat.canhGioi === 4; // lên Hóa Thần phải ngộ đạo, chỉ ngộ được khi ngồi ở Đại viên mãn
         if (ngo) can.hau = null;
@@ -3669,7 +3672,7 @@
     }
     // có còn đáng giữ đại đột phá để chờ phẩm cao không
     const giuPhamDuoc = () => {
-      if (!CFG.chiPhamCaoNhat) return false;
+      if (!CFG.chiPhamCaoNhat || (keMoc?.khoa === khoaMoc() && keMoc.phaiHa && run().nhanVat.canhGioi >= 4)) return false;
       const v = vungTho(), p = keHoach?.phien;
       // thiếu quá nhiều tiền thì chờ phẩm cao là chờ suông
       if ((keHoach?.tienThieu || 0) > 2 * run().nhanVat.linhThach) return false;
@@ -3915,7 +3918,12 @@
       {
         const sm = (nv.tieuCanhGioi === 3 || somDuoc()) && choDP();
         // xung kích ở tông mình được cộng tỉ lệ; còn đan đang chờ mua thì mua trước
-        if (conMua().length) { /* mua xong đã */ }
+        // đủ tu vi, đủ tỉ lệ, đủ tiền, đã ngộ đạo, thử trận tâm ma đã chắc thắng: đột phá ngay, đứng trên mọi việc khác
+        const sanSang = nv.canhGioi >= 4 && keMoc?.khoa === khoaMoc() && nv.tieuCanhGioi === 3 && keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0) && (nv.canhGioi !== 4 || r.flags?.ngo_dao) && tamMa.chac;
+        if (sanSang && !keMoc.bo) {
+          if (sm && sm !== r.viTri && diDuoc(sm)) them(100.45, 'Về ' + tt.placeName(sm) + ' đột phá', 'đã đủ mọi thứ', () => di(sm, 'đột phá'));
+          else if (!sm || sm === r.viTri) them(100.45, 'Đột phá', 'đã đủ mọi thứ', () => bam('Đột phá'));
+        } else if (conMua().length) { /* mua xong đã */ }
         else if (sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3) them(99, 'Về ' + tt.placeName(sm) + ' đột phá', 'ở đó tỉ lệ cao nhất', () => di(sm, 'đột phá'));
         else them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
       }
