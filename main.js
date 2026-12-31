@@ -3881,7 +3881,7 @@
     async function lapMenh() {
       menh.nam = run().nam;
       const N = NT(), nv = run().nhanVat;
-      const hop = (v) => v.loai === 'phap_khi' && v.chieu?.dang === 'cong' && !laTa(v.id) && !N.natalItemError(v) && (v.canh_gioi || 0) <= nv.canhGioi;
+      const hop = (v) => v.loai === 'phap_khi' && v.chieu?.dang === 'cong' && !laTa(v.id) && !N.natalItemError(v) && (v.canh_gioi || 0) <= nv.canhGioi && (v.pham_cap || 0) >= Math.min(4, nv.canhGioi + 1); // phẩm gốc quyết định trần nâng: món thấp nuôi mãi cũng yếu
       // món đã chọn và mua về rồi thì luyện luôn, khỏi so lại
       const san = menhGiu && nv.tuiDo[menhGiu] > 0 ? menhGiu : '';
       const tui = Object.keys(nv.tuiDo).filter((id) => nv.tuiDo[id] > 0 && hop(vatC(id)) && (!san || id === san)).map((id) => ({ id, gia: 0 }));
@@ -3929,6 +3929,13 @@
     async function nuoiMenh() {
       menh.namNuoi = run().nam;
       const N = NT(), A = NV(), nv = () => run().nhanVat;
+      // bản mệnh phẩm gốc thấp từ hồi nghèo: đủ tiền, dư thọ thì bỏ để luyện món tốt
+      if (nv().canhGioi >= 3 && nv().natal.base <= 2 && A.releaseNatalAct && vonCo() >= 3000 && (N.releaseYears?.(nv().natal) ?? 99) + 15 <= thoDu()) {
+        const cu = nv().natal.item;
+        g.familiarAct((c) => A.releaseNatalAct(c)); await ngu(300); if (tt.state().error) g.clearError();
+        if (!nv().natal) { menh.nam = -99; ghi('Bỏ bản mệnh ' + ten(cu) + ' (phẩm gốc thấp) để luyện món tốt hơn'); }
+        return;
+      }
       // nâng phẩm khi đã viên mãn
       if (!N.ascendBlock(nv())) {
         const q = N.ascendQuote(nv(), nv().natal);
