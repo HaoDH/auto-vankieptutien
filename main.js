@@ -3482,6 +3482,7 @@
       return Math.max(o(r.viTri), nha && nha !== r.viTri ? o(nha) : 0);
     }
     function vungTho(lt = loTrinh()) {
+      if (run().nhanVat.canhGioi >= 5) return thoCon() < 40 ? 'do' : 'xanh'; // Hóa Thần là đỉnh nhân giới, không còn ải nào phải kịp
       if (quyThoi()?.thieu) return 'do';
       if (!lt) return 'xanh';
       const r = run(), khoa = [r.seed, r.kiep, r.nhanVat.canhGioi].join('|');
@@ -4137,7 +4138,7 @@
       }
       // còn đủ năm thì không xung kích sớm ở Hậu kỳ: tỉ lệ và phẩm đều kém hơn Đại viên mãn
       const som = !!quy && !quy.thieu && nv.tieuCanhGioi === 2 && !somDuoc();
-      if (nv.canhGioi >= 1 && (keMoc?.khoa !== khoaMoc() || r.nam - keMoc.nam >= 15)) them(99.6, 'Tính mốc đột phá', 'hỏi mod số đã gieo của ải kế', lapMoc);
+      if (nv.canhGioi >= 1 && nv.canhGioi < 5 && (keMoc?.khoa !== khoaMoc() || r.nam - keMoc.nam >= 15)) them(99.6, 'Tính mốc đột phá', 'hỏi mod số đã gieo của ải kế', lapMoc);
       if (keMoc?.khoa === khoaMoc() && coLoi() && nv.canhGioi >= 1) {
         const den = nv.tieuCanhGioi === 3 || (nv.tieuCanhGioi === 2 && somDuoc());
         if (keMoc.bo && den && dayTuVi()) them(100.6, 'Xếp bộ công pháp đột phá', 'dồn tỉ lệ trước khi xung kích', xepDotPha);
