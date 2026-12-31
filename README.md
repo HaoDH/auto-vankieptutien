@@ -12,6 +12,9 @@ Cấu hình → Mods → bấm vào Tự Tu Luyện → **Kiểm bản mới**, 
 ## Phát hành bản mới
 Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh build.sh`, commit và push.
 
+## AI quyết mọi lựa chọn
+Bật "Hỏi AI khi khó" rồi "AI quyết mọi lựa chọn" (bật sẵn): AI chọn phương án trong sự kiện, chọn tông môn (hoặc khuyên chưa vào), và chọn việc làm tiếp theo. AI chỉ được chọn trong các phương án an toàn; việc gấp (đột phá, chữa thương), đánh trận và đốt thọ vẫn theo luật của auto.
+
 ## Vùng ưu tiên theo thọ
 Bảng hiện đang ở vùng nào. Tỉ số = số năm thọ còn lại / số năm cần để đầy tu vi (tính theo nhịp tu thật từ lúc vào cảnh giới, không chậm hơn ngồi chay).
 - Xanh (từ 1,5): săn đủ đan để đạt phẩm cao nhất.
