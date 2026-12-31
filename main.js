@@ -111,8 +111,13 @@
       nho.lam['hai|' + run().viTri] = run().nam;
       g.chooseActivity('ev.hd_hai_thuoc_dai');
       await ngu(900);
-      const c = g.encounterView()?.choices.find((x) => x.available && !x.chance && !x.risk && !x.xacNhan && !/Để lại|Thôi/.test(sach(x.text)));
-      if (c) { g.choose(c.index); ghi('Hái: ' + sach(c.text)); await ngu(900); }
+      const ds = (g.encounterView()?.choices || []).filter((x) => x.available && !x.risk && !x.xacNhan);
+      const boQua = (x) => /Để lại|Thôi/.test(sach(x.text));
+      // chạy thử từng lối trên bản sao: lối dẫn tới trận thua (kể cả nằm sâu vài màn) thì không đi
+      const hai = ds.filter((x) => !x.chance && !boQua(x));
+      const c = hai.find((x) => !((h.thuTruoc?.(x.index)?.d ?? 0) <= -15));
+      const chon = c || (hai.length ? ds.find(boQua) : null);
+      if (chon) { g.choose(chon.index); ghi(c ? 'Hái: ' + sach(chon.text) : 'Không hái: đi tiếp là gặp trận thua'); await ngu(900); }
       await dongSuKien();
       luu();
     }
@@ -764,6 +769,7 @@
 
     // ---------- Chạy thử lựa chọn trên bản sao ván chơi (game dùng số ngẫu nhiên đã gieo nên kết quả khớp) ----------
     const loi = (ten) => tt.core?.[ten];
+    const chayThuDuoc = () => !!(run() && !run().trueRandom && loi('index')?.choose && loi('kernel/context'));
     function thu(run0, i) {
       const sao = structuredClone(run0);
       const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
@@ -818,8 +824,11 @@
         const v = sau < 3 && !b.ketThuc && b.active && xem(b);
         if (v && v.ketQua === 'Thất bại') kq.d -= 4;
         if (v && !v.done) {
-          const tiep = (v.choices || []).filter((c) => c.available && !c.risk && !c.xacNhan)
-            .map((c) => moPhong(b, c.index, sau + 1)).filter(Boolean).sort((p, q) => p.hai - q.hai || q.d - p.d)[0];
+          const moDuoc = (v.choices || []).filter((c) => c.available && !c.xacNhan);
+          const antoan = moDuoc.filter((c) => !(c.risk && c.risk.level !== 'an_toan'));
+          // màn sau chỉ còn lựa chọn nguy hiểm: đó là ngõ cụt, không phải lối an toàn
+          if (moDuoc.length && !antoan.length) return { d: kq.d - 20, hai: 1 };
+          const tiep = antoan.map((c) => moPhong(b, c.index, sau + 1)).filter(Boolean).sort((p, q) => p.hai - q.hai || q.d - p.d)[0];
           if (tiep) return { d: kq.d + tiep.d, hai: kq.hai || tiep.hai };
         }
         return kq;
@@ -999,7 +1008,7 @@
       const ds = (e.choices || []).filter((c) => c.available && !(c.risk && c.risk.level !== 'an_toan') && !c.xacNhan);
       if (!ds.length) { if (!bam('Tiếp tục')) dung('sự kiện không có lựa chọn: ' + e.ten); return; }
       const def = CT().encounters.get(e.id);
-      const r = run(), thuDuoc = r && !r.trueRandom && loi('index')?.choose && loi('kernel/context');
+      const r = run(), thuDuoc = chayThuDuoc();
       const cham = new Map(ds.map((c) => {
         const dc = def && timChon(def, c.text), mp = thuDuoc ? moPhong(r, c.index) : null;
         if (!mp) return [c, { hai: dc && xau(dc, 0, def) ? 1 : 0, d: diem(c) }];
@@ -1526,7 +1535,7 @@
       if (nha && !anToan(r.viTri)) them(ll >= 3 ? 40 + Math.min(ll, 5) * 6 - g.travelYears(nha.slot) * 10 : 30, 'Về ' + tt.placeName(nha.slot), 'rời nơi hoang dã', () => di(nha.slot));
       else if (nha) them(8, 'Sang ' + tt.placeName(nha.slot), 'tìm việc ở nơi khác', () => di(nha.slot));
 
-      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, giu: () => canMua(), banTrangBi });
+      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, giu: () => canMua(), banTrangBi, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
       moRong.ungVien(them);
 
       theoKeHoach(ds, them);
@@ -1572,7 +1581,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.5', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.6', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
