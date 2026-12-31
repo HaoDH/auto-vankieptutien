@@ -692,7 +692,8 @@
     panel.style.cssText = 'position:fixed;left:8px;bottom:70px;z-index:99999;width:230px;background:#f3ead8;border:1px solid #7a1f1f;border-radius:6px;padding:8px;font:12px/1.4 serif;color:#2b2b2b';
     panel.innerHTML = '<b>Tự Tu Luyện</b> <button type="button" style="float:right">Bắt đầu</button><div style="margin-top:6px;max-height:90px;overflow:auto"></div><div class="ttl-pt" style="margin-top:6px;border-top:1px solid #7a1f1f;max-height:110px;overflow:auto;white-space:pre-line"></div><label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-buon"> Đi buôn đường dài</label><label style="display:block"><input type="checkbox" class="ttl-tong"> Tự vào tông môn</label><input type="text" class="ttl-tten" placeholder="Tên tông (trống: mod chọn)" style="width:100%;box-sizing:border-box">'
       + '<label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-ai"> Hỏi AI khi khó</label><input type="password" class="ttl-aikey" autocomplete="off" placeholder="DeepSeek API key" title="Key lưu trong trình duyệt ở trang game; mod khác có thể đọc được. Nên dùng key riêng, nạp ít tiền." style="width:100%;box-sizing:border-box">'
-      + '<select class="ttl-aimodel" style="width:100%"><option value="deepseek-flash">Flash (rẻ)</option><option value="deepseek-v4-pro">Pro (đắt hơn)</option></select><div class="ttl-aidem"></div>';
+      + '<select class="ttl-aimodel" style="width:100%"><option value="deepseek-flash">Flash (rẻ)</option><option value="deepseek-v4-pro">Pro (đắt hơn)</option></select><div class="ttl-aidem"></div>'
+      + '<label style="display:block;margin-top:4px"><input type="checkbox" class="ttl-hoc"> Tự học</label><div class="ttl-hocdem"></div><a href="#" class="ttl-xuat">Xuất dữ liệu học</a>';
     document.body.appendChild(panel);
     const nutChay = panel.querySelector('button');
     let moRong = null;
@@ -1056,16 +1057,113 @@
       const tot = cham.get(ds[0]).hai;
       const ung = ds.filter((c) => cham.get(c).hai === tot && diemCu(c) >= -1);
       const kho = ung.length > 1 && (cham.get(ds[0]).d - cham.get(ung[1]).d < 1 || (thuDuoc && ung.some((c) => !cham.get(c).mp)));
-      if (kho) {
-        const c = await hoiAI(e, def, ung, (x) => (cham.get(x).mp ? Math.round(cham.get(x).d) : null));
+      const duDoan = (x) => (cham.get(x).mp ? Math.round(cham.get(x).d) : null);
+      // mạng tự học: nhìn mọi phương án an toàn ngang nhau
+      chotHoc(true);
+      const hoc = CFG.hoc.bat && ung.length > 1 ? ung.map((c) => dacTrung(e, c, duDoan(c))) : null;
+      const diemMang = hoc?.map((x) => tinhMang(x).ra);
+      const dau = diemMang && diemMang.indexOf(Math.max(...diemMang));
+      const chacY = diemMang && diemMang[dau] - Math.max(...diemMang.filter((_, i) => i !== dau)) >= CFG.hoc.cachBiet;
+      const tuQuyet = kho && chacY && daThao() && !(CFG.ai.bat && CFG.ai.key && Math.random() < CFG.hoc.thamDo);
+      let hoiDuoc = false;
+      if (tuQuyet) { chon = ung[dau]; nguon = ' (tự học)'; so.tuQuyet++; }
+      else if (kho) {
+        const truocGoi = aiDem().goi;
+        const c = await hoiAI(e, def, ung, duDoan);
+        hoiDuoc = !!c;
+        // đối chiếu dự đoán của mạng với câu trả lời mới của AI
+        if (c && hoc && mau.length >= 20 && aiDem().goi > truocGoi) so.trung = [...so.trung, ung[dau] === c ? 1 : 0].slice(-50);
         // trong lúc chờ AI, người chơi có thể đã tự bấm: màn đã đổi thì thôi
         const nay = g.encounterView();
         if (!nay || nay.id !== e.id || (c && !(nay.choices || []).some((x) => x.index === c.index && x.text === c.text && x.available))) return;
         if (c) { chon = c; nguon = ' (hỏi AI)'; }
       }
       ghi(e.ten + ' → ' + chon.text + nguon);
+      if (hoc && ung.includes(chon)) cho = { van: run().seed + '|' + run().kiep, ev: e.id, truoc: structuredClone(run()), x: hoc, chon: ung.indexOf(chon), ai: hoiDuoc ? 1 : 0 };
       g.choose(chon.index);
     }
+
+    // ---------- Tự học: mạng neural nhỏ chấm từng phương án ----------
+    // Học từ kết quả thật sau mỗi lựa chọn, cộng thêm ý của AI. Chỉ được tự quyết khi đủ mẫu
+    // và đoán trùng AI phần lớn những lần gần đây; còn lại chỉ quan sát
+    const SO_BAM = 256, SO_VAO = SO_BAM + 9, SO_AN = 16, TOI_DA_MAU = 1500;
+    CFG.hoc = { bat: true, toiThieu: 300, thamDo: 0.1, trung: 0.7, cachBiet: 0.1 };
+    try { const b = localStorage.getItem('ttl_hoc_bat'); if (b !== null) CFG.hoc.bat = b === '1'; } catch (e) { /* mặc định */ }
+    const doc_ = (k, md) => { try { return JSON.parse(localStorage.getItem(k)) ?? md; } catch (e) { return md; } };
+    const ghi_ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* đầy bộ nhớ: bỏ qua, không được làm hỏng ván */ } };
+    let hatGiong = 7;
+    const ngauNhien = () => (hatGiong = (hatGiong * 48271) % 2147483647) / 2147483647;
+    const mangMoi = () => ({
+      w: Array.from({ length: SO_AN }, () => Array.from({ length: SO_VAO }, () => (ngauNhien() - 0.5) * 0.2)),
+      b: Array(SO_AN).fill(0), v: Array.from({ length: SO_AN }, () => (ngauNhien() - 0.5) * 0.2), c: 0,
+    });
+    let mau, net, so, cho = null;
+    const napHoc = () => {
+      mau = doc_('ttl_hoc', []); const n = doc_('ttl_net', null);
+      net = n && n.w?.[0]?.length === SO_VAO ? n : mangMoi();
+      so = { trung: [], tuQuyet: 0, ...doc_('ttl_hoc_so', {}) };
+    };
+    const luuHoc = () => {
+      const tron = (x) => Math.round(x * 1e4) / 1e4;
+      ghi_('ttl_hoc', mau); ghi_('ttl_hoc_so', so);
+      ghi_('ttl_net', { w: net.w.map((h) => h.map(tron)), b: net.b.map(tron), v: net.v.map(tron), c: tron(net.c) });
+    };
+    const bam_ = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) % SO_BAM; };
+    // đặc trưng thưa: [[chỉ số, giá trị]]
+    function dacTrung(e, c, duDoan) {
+      const nv = run().nhanVat, chu = sach(c.text).toLowerCase();
+      const tu = chu.split(/[^\p{L}]+/u).filter(Boolean);
+      const x = new Map();
+      const them_ = (k, v) => x.set(k, (x.get(k) || 0) + v);
+      for (const t of tu) { them_(bam_('t:' + t), 1 / Math.sqrt(tu.length)); them_(bam_('c:' + nv.canhGioi + ':' + t), 0.3 / Math.sqrt(tu.length)); }
+      them_(bam_('e:' + e.id), 0.5); them_(bam_('ec:' + e.id + '|' + chu), 1);
+      const pt = /(\d+)\s*%/.exec(String(c.chance || ''));
+      [nv.canhGioi / 5, (nv.tieuCanhGioi || 0) / 3, Math.min(1, (nv.tuoi || 0) / 600), (nv.thuongThe || 0) / 3,
+        Math.min(1, (nv.chiSo?.tam_ma || 0) / 10), Math.log2(1 + (nv.linhThach || 0)) / 20,
+        pt ? Number(pt[1]) / 100 : 0, duDoan === null ? 0 : Math.max(-1, Math.min(1, duDoan / 20)), duDoan === null ? 0 : 1]
+        .forEach((v, i) => { if (v) them_(SO_BAM + i, v); });
+      return [...x].map(([k, v]) => [k, Math.round(v * 1000) / 1000]);
+    }
+    function tinhMang(x) {
+      const an = net.w.map((h, j) => Math.tanh(x.reduce((t, [k, v]) => t + h[k] * v, net.b[j])));
+      return { an, ra: Math.tanh(an.reduce((t, a, j) => t + a * net.v[j], net.c)) };
+    }
+    function hocMot([x, , y]) {
+      const { an, ra } = tinhMang(x), lr = 0.08, dRa = (ra - y) * (1 - ra * ra);
+      for (let j = 0; j < SO_AN; j++) {
+        const dAn = dRa * net.v[j] * (1 - an[j] * an[j]);
+        net.v[j] -= lr * dRa * an[j]; net.b[j] -= lr * dAn;
+        for (const [k, v] of x) net.w[j][k] -= lr * dAn * v;
+      }
+      net.c -= lr * dRa;
+    }
+    function themMau(ds) {
+      for (const m of ds) mau.push(m);
+      mau = mau.slice(-TOI_DA_MAU);
+      for (const m of ds) hocMot(m);
+      for (let i = 0; i < 40 && mau.length; i++) hocMot(mau[Math.floor(ngauNhien() * mau.length)]); // ôn lại mẫu cũ
+    }
+    // chờ sự kiện xong (kể cả trận đánh) rồi mới chấm kết quả của lựa chọn
+    function chotHoc(ngay) {
+      if (!cho) return;
+      const r = run();
+      if (!r || r.seed + '|' + r.kiep !== cho.van) { cho = null; return; }
+      if (!ngay && !r.ketThuc && (r.tran || r.active?.id === cho.ev)) return;
+      let y = -1;
+      if (!r.ketThuc) {
+        const bac = (n) => (n.canhGioi || 0) * 4 + (n.tieuCanhGioi || 0);
+        y = Math.tanh((doChenh(cho.truoc, r).d + 10 * (bac(r.nhanVat) - bac(cho.truoc.nhanVat))) / 8);
+      }
+      // AI chọn: cộng điểm cho phương án được chọn, trừ nhẹ các phương án bị bỏ
+      const tron = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 1000) / 1000;
+      themMau(cho.x.map((x, i) => (i === cho.chon ? [x, cho.ai, tron(y + (cho.ai ? 0.5 : 0))] : cho.ai ? [x, 1, -0.4] : null)).filter(Boolean));
+      cho = null;
+      luuHoc(); hienHoc();
+    }
+    const daThao = () => mau.length >= CFG.hoc.toiThieu && so.trung.length >= 30 && so.trung.reduce((a, b) => a + b, 0) / so.trung.length >= CFG.hoc.trung;
+    const hocDem = () => ({ mau: mau.length, tuQuyet: so.tuQuyet, soSanh: so.trung.length, trung: so.trung.length ? so.trung.reduce((a, b) => a + b, 0) / so.trung.length : null });
+    let hienHoc = () => {};
+    napHoc();
 
     // ---------- Hỏi AI (DeepSeek) khi auto khó quyết ----------
     // AI chỉ được chọn trong các phương án auto đã coi là an toàn ngang nhau, và chỉ trả về số thứ tự
@@ -1738,6 +1836,7 @@
     }
 
     function phanTich() {
+      chotHoc();
       const r = run(), nv = r.nhanVat, ds = [];
       const them = (diem, ten, lyDo, lam) => ds.push({ diem, ten, lyDo, lam });
       const hp = khiHuyet(), khoe = hp >= CFG.khiHuyetToiThieu;
@@ -1910,17 +2009,31 @@
 
     async function vong() {
       if (!dangChay) return;
-      try { await buoc(); } catch (e) { dung('lỗi ' + e.message); }
+      try { chotHoc(); await buoc(); } catch (e) { dung('lỗi ' + e.message); }
       clearTimeout(hen);
       if (dangChay) hen = setTimeout(vong, CFG.nhip);
     }
 
+    const oHoc = panel.querySelector('.ttl-hoc'), oHocDem = panel.querySelector('.ttl-hocdem'), oXuat = panel.querySelector('.ttl-xuat');
+    if (oHoc) { oHoc.checked = CFG.hoc.bat; oHoc.onchange = () => { CFG.hoc.bat = oHoc.checked; try { localStorage.setItem('ttl_hoc_bat', oHoc.checked ? '1' : '0'); } catch (e) { /* bỏ qua */ } }; }
+    hienHoc = () => {
+      if (!oHocDem) return;
+      const d = hocDem();
+      oHocDem.textContent = 'Học: ' + d.mau + ' mẫu' + (d.trung === null ? '' : ' · trùng AI ' + Math.round(d.trung * 100) + '% (' + d.soSanh + ' lần)') + ' · tự quyết ' + d.tuQuyet + ' lần';
+    };
+    if (oXuat) oXuat.onclick = (ev) => {
+      ev.preventDefault();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ mau, net, so })], { type: 'application/json' }));
+      a.download = 'tu_tu_luyen_hoc.json'; a.click();
+    };
+    hienHoc();
     hienAI();
-    window.__tuTuLuyen = { aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.8.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.9.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
