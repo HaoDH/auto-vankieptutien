@@ -1,0 +1,18 @@
+# Tự Tu Luyện — mod tự chơi cho Vạn Kiếp Tu Tiên
+
+## Cài (một lần)
+1. Cấu hình → Mods → gỡ bản `tu_tu_luyen` cài từ tệp (nếu có).
+2. Cài mod → dán link rồi bấm **Cài**:
+   `https://raw.githubusercontent.com/HaoDH/auto-vankieptutien/main/tu_tu_luyen.zip`
+3. Bật mod, tải lại trang, bấm **Bắt đầu** trên bảng Tự Tu Luyện.
+
+## Cập nhật
+Cấu hình → Mods → bấm vào Tự Tu Luyện → **Kiểm bản mới**, rồi tải lại trang.
+
+## Phát hành bản mới
+Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh build.sh`, commit và push.
+
+## Lưu ý
+- Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.
+- Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.
+- Nên sao lưu save trước khi để mod tự chạy.

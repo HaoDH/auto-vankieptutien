@@ -1,0 +1,10 @@
+id: tu_tu_luyen
+name: Tự Tu Luyện
+version: 1.1.1
+api_version: 1
+author: Hao
+homepage: https://github.com/HaoDH/auto-vankieptutien
+description: |
+  Tự chơi: phân tích việc làm được rồi chọn (sự kiện, hái thuốc, sơn trang, luyện chế, kế hoạch đột phá, bế quan).
+  Dùng kèm mod Trợ Lý để đạt đủ tính năng.
+script: main.js
