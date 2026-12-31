@@ -42,6 +42,9 @@ Con đang tùy thân: cân việc tấn giai, nâng huyết mạch (AI quyết n
 
 Người cài bản mới sẽ có sẵn mẫu học và các lựa chọn đã đóng gói, dùng được cả khi không có key AI. Phần đóng gói chỉ chứa con số và mã băm, không có key, mô tả nhân vật hay lời văn của game.
 
+## Bình cảnh
+Ở ải, tu vi chỉ thấm 1/10. Có đan / yêu tài đúng cảnh giới thì dùng; chưa có thì tìm mua, săn con rơi món đó (chỉ khi chắc thắng) và làm sự kiện. Chỉ ngồi chay khi còn không quá 3 năm là vỡ ải, hoặc không còn việc nào khác.
+
 ## Lưu ý
 - Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.
 - Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.

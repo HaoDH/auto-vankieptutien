@@ -533,7 +533,9 @@
       if (khoe && !dayTui() && g.huntTargets && lau('sanmt|' + r.viTri, 2) && !g.targetHuntBlock?.()) {
         const giaTen = (t) => [...g.env.content.items.values()].find((v) => v.ten === t)?.gia || 0;
         const con = window.__ttlKeHoach.chonSan((g.huntTargets() || []).map((t) => ({
-          id: t.id, ten: t.ten, muc: g.huntRisk(t.id)?.level, gia: (t.drops || []).reduce((a, d) => a + giaTen(d.ten || d), 0),
+          id: t.id, ten: t.ten, muc: g.huntRisk(t.id)?.level,
+          // đang kẹt ải thì con rơi được món phá ải đáng săn trước
+          gia: (t.drops || []).reduce((a, d) => a + giaTen(d.ten || d) + (ketBinhCanh() && danBinhCanh().some((x) => x.ten === (d.ten || d)) ? 1000 : 0), 0),
         })));
         if (con) them(46, 'Săn ' + con.ten, 'đánh chắc thắng, rơi đồ chừng ' + con.gia, async () => {
           nho.lam['sanmt|' + run().viTri] = run().nam;
@@ -961,9 +963,9 @@
     function danCanMua() {
       const nv = run().nhanVat, ds = [];
       if (ketBinhCanh()) {
-        const d = danBinhCanh()[0];
-        if (d) {
-          const nguong = K().bottleneckThreshold(nv), thieu = nguong - (nv.binhCanh || 0);
+        const nguong = K().bottleneckThreshold(nv), thieu = nguong - (nv.binhCanh || 0);
+        // mọi món phá ải đúng cảnh giới (đan lẫn yêu tài): gặp món nào mua món đó
+        for (const d of danBinhCanh()) {
           let can = Math.floor((thieu - 0.01) / (d.phan * nguong));
           if (nv.tieuCanhGioi < 3) can = Math.ceil(thieu / (d.phan * nguong));
           if (can > soCo(d.ten)) ds.push(d.ten);
@@ -2298,6 +2300,14 @@
       ungVienHoPhap(them);
 
       theoKeHoach(ds, them);
+      // ở ải bình cảnh tu vi chỉ thấm 1/10: còn phải ngồi quá 3 năm thì làm việc khác (sự kiện, săn, mua món phá ải)
+      if (ketBinhCanh()) {
+        let tocDo = 0;
+        try { tocDo = thuNgoi(r, r.viTri).tv || 0; } catch (x) { /* không thử được */ }
+        const thieu = K().bottleneckThreshold(nv) - (nv.binhCanh || 0);
+        const he = loi('balance/cultivation')?.BOTTLENECK_GAIN ?? 0.1;
+        if (tocDo > 0 && thieu / he / tocDo > 3) for (const o of ds) if (/bế quan/i.test(o.ten)) o.diem = Math.min(o.diem, 20);
+      }
       // sát ngày đại hội: không bế quan lố
       const q = quyNam();
       if (q !== null && q < 1) for (const o of ds) if (o.ten === 'Bế quan') o.diem = Math.min(o.diem, 4);
@@ -2364,7 +2374,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.16.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.17.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
