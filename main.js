@@ -248,7 +248,7 @@
       // Không tự tặng quà: game không cho biết tặng thì thu lại được gì.
       const nguoi = g.placeView()?.people || {};
       const chuaTro = [...(nguoi.rows || []), ...(nguoi.guests || [])].filter((p) => p.locator && !(p.affinity < 0) && lau('tro|' + (p.npcId || p.key), 1));
-      if (chuaTro.length) them(86, 'Trò chuyện', chuaTro.map((p) => p.name).slice(0, 3).join(', '), () => troChuyen(chuaTro));
+      if (chuaTro.length) them(91, 'Trò chuyện', chuaTro.map((p) => p.name).slice(0, 3).join(', '), () => troChuyen(chuaTro));
       if (hd.includes('ev.hd_hai_thuoc_dai') && lau('hai|' + r.viTri, 1)) them(76, 'Hái thuốc', 'ổ thuốc ngay đây', haiThuoc);
       if (hd.includes('ev.san_yeu') && khoe && lau('san|' + r.viTri, 1)) them(41, 'Săn yêu', 'ngay đây', sanYeu);
       if (hd.includes('ev.dong_phu') && Math.abs(r.nam - nho.thamDP) >= 5) them(78, 'Chăm linh điền', 'thu hoạch, gieo lại', sonTrang);
@@ -1057,7 +1057,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.4', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.1.5', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
