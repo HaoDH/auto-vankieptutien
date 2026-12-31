@@ -3833,9 +3833,9 @@
       // món đáng luyện mà tiệm không bày thì đặt hàng: xét thêm vài pháp khí công mạnh nhất vừa túi tiền
       const oTa = (v) => (v.hinh || []).join('').replace(/[.\s]/g, '').length || 9;
       const dat = san || menhMuon ? [] : [...CT().items.values()].filter((v) => hop(v) && v.pham_cap >= 3 && v.pham_cap <= 5 && v.gia > 0 && v.gia * 2.2 <= vonCo() * 0.3 && (v.canh_gioi || 0) >= nv.canhGioi - 2 && !(v.tag || []).some((t) => /chi_khai_bao|rieng_bi_canh/.test(t)))
-        .sort((a, b) => b.chieu.uy / Math.sqrt(oTa(b)) - a.chieu.uy / Math.sqrt(oTa(a))).slice(0, 8).map((v) => ({ id: v.id, gia: v.gia * 2, dat: true }));
+        .sort((a, b) => b.chieu.uy / Math.sqrt(oTa(b)) - a.chieu.uy / Math.sqrt(oTa(a))).slice(0, 5).map((v) => ({ id: v.id, gia: v.gia * 2, dat: true }));
       let tot = null; const nen = sucDanh();
-      for (const x of [...tui.sort((a, b) => (vatC(b.id).pham_cap || 0) - (vatC(a.id).pham_cap || 0)).slice(0, 8), ...mua, ...dat]) {
+      for (const x of [...tui.sort((a, b) => (vatC(b.id).pham_cap || 0) - (vatC(a.id).pham_cap || 0)).slice(0, 5), ...mua.slice(0, 5), ...dat]) {
         await ngu(0);
         const v = vatC(x.id);
         let q; try { q = N.refineQuote(nv, v); } catch (e) { continue; }
@@ -3844,7 +3844,7 @@
           const d = sucDanh((s) => {
             const n = s.nhanVat; n.tuiDo[x.id] = Math.max(1, n.tuiDo[x.id] || 0);
             n.natal = { item: x.id, base: v.pham_cap, grade: Math.min(7, v.pham_cap + 2, Math.max(v.pham_cap, N.maxGradeForRealm?.(nv.canhGioi) || 7)), exp: 90, innate: { id: 'van.han', level: 0, points: 0 }, runes: [] };
-            if (!n.kinhMach.manh.some((m) => m.item === x.id)) { const p = choTot(n, x.id); if (p) n.kinhMach.manh.push(p.p); }
+            if (!n.kinhMach.manh.some((m) => m.item === x.id)) { if (!K().autoPlacePieces?.(n, g.env.content, x.id)) { n.kinhMach.manh = n.kinhMach.manh.slice(0, -3); if (!K().autoPlacePieces?.(n, g.env.content, x.id)) { const p = choTot(n, x.id); if (p) n.kinhMach.manh.push(p.p); } } }
           }) - (x.dat ? 1 : x.slot && x.slot !== run().viTri ? 0.5 : 0);
           if ((san || d > nen + 0.3) && (!tot || d > tot.d)) tot = { d, x, q };
         } catch (e) { /* món lạ */ }
@@ -3854,7 +3854,8 @@
       if (tot.x.slot && !daCo(ten(tot.x.id))) {
         timDan.ds.push({ ten: ten(tot.x.id), so: 1, slot: tot.x.slot, do: true });
         menh.nam = run().nam - 9.5; menhGiu = tot.x.id;
-        return ghi('Bản mệnh: đi mua ' + ten(tot.x.id) + ' (' + tot.x.gia + ') để luyện');
+        ghi('Bản mệnh: đi mua ' + ten(tot.x.id) + ' (' + tot.x.gia + ') để luyện');
+        return tot.x.slot === run().viTri ? undefined : di(tot.x.slot, 'mua pháp khí luyện bản mệnh');
       }
       const i = manh().findIndex((m) => m.item === tot.x.id);
       if (i >= 0) { g.removePiece(i); await ngu(100); if (tt.state().error) g.clearError(); }
