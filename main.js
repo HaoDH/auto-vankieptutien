@@ -298,7 +298,7 @@
         if (n < 1 || can.has(v.ten) || (Array.isArray(v.dung) && v.dung.some((e) => e?.tho_nguyen > 0))) continue;
         // món phá ải và món đột phá còn dùng được thì không bao giờ bán
         if ((v.dot_pha && (v.canh_gioi ?? 0) >= nv.canhGioi - 1) || (Array.isArray(v.dung) && v.dung.some((e) => e?.pha_binh_canh?.canh_gioi >= nv.canhGioi))) continue;
-        let giu = Math.max(nguyen[id] || 0, tho.has(id.split('~')[0]) ? (nv.canhGioi >= 3 ? 10 : 1e9) : 0); // nguyên liệu đan kéo thọ: giữ đủ vài mẻ, dư thì bán hoặc cúng
+        let giu = Math.max(nguyen[id] || 0, tho.has(id.split('~')[0]) ? (nv.canhGioi >= 3 ? (nho.banDan && !cung ? 40 : 10) : 1e9) : 0); // nguyên liệu đan kéo thọ: giữ đủ vài mẻ, dư thì bán hoặc cúng
         if (v.loai === 'linh_duoc') giu = Math.max(giu, h.giong?.(id) || 0, nv.petSlot && laChoAn(v) ? 4 : day ? 0 : 1);
         else if (v.loai === 'yeu_tai') { if (v.luyen_hoa && v.luyen_hoa.canh_gioi >= nv.canhGioi) continue; }
         // đan chữa thương dùng không hết thì bán, giữ 5 viên
