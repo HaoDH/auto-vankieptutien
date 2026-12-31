@@ -27,6 +27,12 @@ Bảng hiện đang ở vùng nào. Tỉ số = số năm thọ còn lại / s�
 ## Đan tu luyện
 Đủ tiền thì tìm mua đan tăng tốc bế quan đúng cảnh giới (Bồi Nguyên, Tinh Nguyên…); có trong túi thì tích vào ô bế quan và ngồi 10 năm. Phần tích ô này chưa thử trong game thật.
 
+## Tông môn, hộ pháp, màn lạ
+- Đã vào tông thì theo hạn vắng mặt của game, về sơn môn trước khi bị xóa tên.
+- Được gọi hộ pháp: chỉ đi khi tới kịp, đường an toàn, không bị thương; bật AI thì AI quyết đi hay bỏ.
+- Gặp màn auto chưa biết: AI chọn trong các nút an toàn (không đột phá, đánh, bán, mua, rời tông...), tối đa 5 lần mỗi lượt mở.
+- Quyết định của AI được lưu (300 cái gần nhất) và xuất cùng dữ liệu học.
+
 ## Lưu ý
 - Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.
 - Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.

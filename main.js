@@ -565,6 +565,11 @@
       if (vung !== 'do' || !kh) return kh;
       return { ...kh, tienThieu: 0, phien: null, thieu: kh.thieu.filter((x) => !x.dot_pha?.pham) };
     },
+    // nút được phép đưa cho AI ở màn lạ: bỏ mọi thứ không hoàn tác, nguy hiểm, tốn đồ và nút menu
+    locNutLa(ds) {
+      const cam = /thiêu|huyết độn|rời tông|rời khỏi|phản|xóa|xoá|kiếp mới|quay lại bản|đầu hàng|đánh|giết|tấn công|đột phá|xung kích|tự sát|vứt|bán|hủy|huỷ|đoạn tuyệt|từ bỏ|tặng|hiến|mua|trả giá|nộp|cấu hình|^mod|lưu|nạp|xuất|nhập|báo lỗi|^bắt đầu|^dừng|nhân vật|ngự linh|nhật ký|thế cục|nhân mạch|bản đồ|tỉ thí|chú giải|ghi chú|cảnh trí|danh sách/i;
+      return [...new Set(ds.filter((t) => t.length > 1 && t.length < 90 && !cam.test(t)))].slice(0, 8);
+    },
     moTaKeHoach(keHoach, vung, monCan) {
       if (vung === 'do') return 'Kế hoạch (vùng đỏ): bỏ qua đan nâng phẩm và đấu giá, ưu tiên kéo thọ và tu vi';
       return 'Kế hoạch: cần ' + (keHoach.thieu.map((x) => x.ten).join(', ') || 'không thiếu đan') + '; thiếu ' + keHoach.tienThieu + ' lt'
@@ -979,7 +984,9 @@
       if (pha) pha.click();
       else {
         chonMuc('Tự chọn')?.click(); await ngu(150);
-        const q = quyNam();
+        let q = quyNam();
+        const han = hanVe();
+        if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = tichDanTu();
         if (!(q !== null && q < 5 && bam('1 năm'))) { if (!(co && (q === null || q >= 10) && bam('10 năm'))) bam('5 năm'); }
@@ -1084,10 +1091,10 @@
       if (e.waiting === 'dot_pha') return xungKich();
       // màn luyện chế còn mở (dừng giữa chừng): đóng lại, việc 'Luyện chế' sẽ tự mở khi đáng làm
       if (e.waiting === 'luyen_che') { g.lightFurnace(null); return; }
-      if (e.waiting) return dung('cần bạn tự chơi phần "' + e.waiting + '"');
+      if (e.waiting) return hoacDung('cần bạn tự chơi phần "' + e.waiting + '"');
       // trận không chắc thắng (khó, tử địa, không dò ra, mang thương) thì không bao giờ chọn, dù phần thưởng cao
       const ds = (e.choices || []).filter((c) => c.available && !(c.risk && c.risk.level !== 'an_toan') && !c.xacNhan);
-      if (!ds.length) { if (!bam('Tiếp tục')) dung('sự kiện không có lựa chọn: ' + e.ten); return; }
+      if (!ds.length) { if (!bam('Tiếp tục')) hoacDung('sự kiện không có lựa chọn: ' + e.ten); return; }
       const def = CT().encounters.get(e.id);
       const r = run(), thuDuoc = chayThuDuoc();
       const cham = new Map(ds.map((c) => {
@@ -1259,6 +1266,7 @@
         aiLoi = 0;
         if (!ds[n]) return null;
         aiNho.set(khoa, n);
+        luuQuyet({ nam: Math.floor(run().nam), cau, ds, chon: n, nv: moTaNV() });
         return n;
       } catch (x) {
         ghi('Hỏi AI lỗi (' + x.message + '), auto tự quyết');
@@ -1266,6 +1274,8 @@
         return null;
       } finally { clearTimeout(hen); }
     }
+    const docQuyet = () => { try { return JSON.parse(localStorage.getItem('ttl_quyet')) || []; } catch (e) { return []; } };
+    const luuQuyet = (q) => { try { localStorage.setItem('ttl_quyet', JSON.stringify([...docQuyet(), q].slice(-300))); } catch (e) { /* bỏ qua */ } };
     async function hoiAI(e, def, ds, duDoan) {
       const khoa = [e.id, run().nhanVat.canhGioi, ...ds.map((c) => c.text)].join('|');
       const n = await hoiSo(khoa, 'Sự kiện: ' + e.ten + '. ' + sach(String(e.text || def?.text || '')).slice(0, 600),
@@ -1343,7 +1353,7 @@
     // ---------- Màn phụ ----------
     async function dongManPhu() {
       const x = document.querySelector('.ui-modal-close');
-      if (x) x.click(); else if (!bam('Xong') && !bam('Thôi')) return dung('màn lạ, bạn xem giúp');
+      if (x) x.click(); else if (!bam('Xong') && !bam('Thôi')) return hoacDung('màn lạ, bạn xem giúp');
       await ngu(150);
       if (run().active) g.closeTraining();
     }
@@ -1519,7 +1529,7 @@
     const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
     let nhoDot = null;
     function dotDich() {
-      const k = run().nam + '|' + run().viTri + '|' + JSON.stringify(nhoTong()) + CFG.tongMon + conVaoTong();
+      const k = run().nam + '|' + run().viTri + '|' + JSON.stringify(nhoTong()) + CFG.tongMon + conVaoTong() + '|' + chanDi.size;
       if (nhoDot?.k !== k) nhoDot = { k, d: tinhDot() };
       return nhoDot.d;
     }
@@ -1552,6 +1562,53 @@
       ghiTong({ ...nhoTong(), dot: { slot: d.slot, tu: d.tu }, dotAI: r.nam });
       ghi('Chọn đợt tuyển đồ: ' + d.ten + ' năm ' + Math.floor(d.tu));
     }
+    // ---------- Lời gọi hộ pháp: cân an toàn và thời gian, AI quyết ----------
+    const quyHP = new Map();
+    const khoaHP = (v) => run().seed + '|' + run().kiep + '|' + v.npc + '|' + Math.round(run().nam + v.yearsLeft);
+    function loiGoiHP() {
+      const v = g.guardCallView?.();
+      if (!v || run().nhanVat.thuongThe) return null;
+      if (run().viTri === v.slot) return v;
+      // vùng đỏ chỉ đi gần; phải tới kịp và đường an toàn
+      if (vungTho() === 'do' && v.travelYears > 1.5) return null;
+      return v.travelYears + 0.2 <= v.yearsLeft && diDuoc(v.slot) ? v : null;
+    }
+    async function hoiHoPhap() {
+      const v = loiGoiHP();
+      if (!v || !aiQuyet()) return;
+      const n = await hoiSo('hophap|' + khoaHP(v), 'Được gọi về hộ pháp cho ' + v.name + ' đột phá ' + (v.realm || '') + '. Đường ' + Number(v.travelYears).toFixed(1)
+        + ' năm, còn ' + Number(v.yearsLeft).toFixed(1) + ' năm. Đi thì được hảo cảm và nhân quả nhưng tốn thời gian tu luyện.', ['Về hộ pháp', 'Bỏ qua, lo tu luyện']);
+      quyHP.set(khoaHP(v), n !== 1);
+    }
+    function ungVienHoPhap(them) {
+      const v = loiGoiHP();
+      if (!v || quyHP.get(khoaHP(v)) === false) return;
+      if (aiQuyet() && !quyHP.has(khoaHP(v))) return them(97.5, 'Cân nhắc hộ pháp ' + v.name, 'AI quyết', hoiHoPhap);
+      if (run().viTri === v.slot) {
+        return them(97.5, 'Hộ pháp cho ' + v.name, 'đang đợi ở đây', async () => {
+          g.enterNode(v.slot); await ngu(300);
+          if (!run().active) quyHP.set(khoaHP(v), false);
+        });
+      }
+      them(97.5, 'Về hộ pháp ' + v.name, v.travelYears.toFixed(1) + ' năm, còn ' + v.yearsLeft.toFixed(1), () => di(v.slot, 'hộ pháp'));
+    }
+
+    // ---------- Màn chưa biết: AI chọn trong các nút an toàn ----------
+    let soLa = 0;
+    const daHoiLa = new Set();
+    async function hoacDung(lyDo) {
+      const ds = window.__ttlKeHoach.locNutLa([...document.querySelectorAll('button')]
+        .filter((b) => !b.closest('#ttl-panel') && !b.closest('[class*=vkx]') && b.getClientRects().length && !b.disabled).map((b) => sach(b.textContent)));
+      const dau = lyDo + '|' + run()?.nam + '|' + ds.join('|');
+      if (aiQuyet() && ds.length && soLa < 5 && !daHoiLa.has(dau)) {
+        daHoiLa.add(dau); soLa++;
+        const n = await hoiSo('la|' + lyDo + '|' + ds.join('|'), 'Auto gặp tình huống chưa biết xử lý (' + lyDo + '). Chọn nút an toàn để đi tiếp.', [...ds, 'Dừng lại chờ người chơi']);
+        const b = n !== null && n < ds.length && [...document.querySelectorAll('button')].find((x) => !x.closest('#ttl-panel') && x.getClientRects().length && !x.disabled && sach(x.textContent) === ds[n]);
+        if (b) { ghi('AI xử lý màn lạ: ' + ds[n]); b.click(); lap = 0; return; }
+      }
+      dung(lyDo);
+    }
+
     function ungVienDot(them) {
       const r = run(), o = nhoTong();
       const d = dotDich();
@@ -1607,6 +1664,13 @@
     }
     // Việc trong tông: bổng lộc + xin thăng bậc, điện nhiệm vụ (công tích), đổi công pháp, linh mạch
     const MAN_TONG = ['ev.chap_su_duong', 'ev.tang_kinh_cac', 'ev.linh_mach_tong_mon', 'ev.bao_kho', 'ev.dan_phong'];
+    // số năm còn được vắng mặt khỏi tông; null: không ở tông hoặc đang ở sơn môn
+    const hanVe = () => {
+      if (!g.tongMonView?.()) return null;
+      let n = null;
+      try { g.read((x) => { n = loi('progress/tong_mon').yearsUntilExpelled(x); }); } catch (e) { /* bản game khác */ }
+      return Number.isFinite(n) ? n : null;
+    };
     const slotSuMon = () => { const t = g.tongMonView?.(); return t ? slotTong(t.ten) : null; };
     const hoatDongCo = (id) => (g.placeView()?.hoatDong || []).some((x) => x.id === id);
     const chonChu = async (mau) => {
@@ -1740,6 +1804,12 @@
       if (!slot) return;
       const o = nhoTong(), khoe = !nv.thuongThe;
       if (r.viTri !== slot) {
+        // quá hạn vắng mặt là bị xóa tên: về trước khi hết hạn
+        const han = hanVe();
+        if (han !== null && !conMu(slot) && !g.travelBlockReason(slot) && han <= g.travelYears(slot) + 8) {
+          them(99.5, 'Về tông ' + tt.placeName(slot), 'còn ' + han.toFixed(1) + ' năm là bị xóa tên', () => di(slot, 'giữ tên trong tông'));
+          return;
+        }
         if (khoe && r.nam - (o.ve ?? -99) >= 8 && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) <= 3)
           them(86, 'Về tông ' + tt.placeName(slot), 'bổng lộc, nhiệm vụ, đổi công pháp', () => { ghiTong({ ...nhoTong(), ve: run().nam }); return di(slot); });
         return;
@@ -2170,6 +2240,7 @@
 
       moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, giu: () => canMua(), banTrangBi, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
       moRong.ungVien(them);
+      ungVienHoPhap(them);
 
       theoKeHoach(ds, them);
       // sát ngày đại hội: không bế quan lố
@@ -2193,7 +2264,7 @@
       // Không tiến triển nhiều lần liên tiếp thì dừng
       const v = [r.nam, r.nhanVat.tuVi, r.viTri, r.active?.id, r.active?.transcript?.length, r.tran?.hiep, r.tran?.luot, r.tran?.nhatKy?.length].join('|');
       lap = v === dauVet ? lap + 1 : 0; dauVet = v;
-      if (lap > (r.tran ? 150 : 30)) return dung('không tiến thêm được, bạn xem màn hình');
+      if (lap > (r.tran ? 150 : 30)) return hoacDung('không tiến thêm được, bạn xem màn hình');
 
       if (!r.tran) tranCham = false;
       if (r.active) return xuLySuKien();
@@ -2205,7 +2276,7 @@
       const ds = phanTich();
       // đang dậm chân thì thôi hỏi, để auto tự gỡ
       const chon = lap > 3 ? ds[0] : await quyetViec(ds);
-      if (!chon) return dung('không còn việc nào nên làm');
+      if (!chon) return hoacDung('không còn việc nào nên làm');
       // trong lúc chờ AI, người chơi đã tự làm việc khác hoặc đã bấm Dừng
       if (chon !== ds[0] && (!dangChay || run().nam !== r.nam || run().active)) return;
       viecTruoc ||= { ten: chon.ten, cc: cuaCai(), nam: run().nam };
@@ -2229,16 +2300,16 @@
     if (oXuat) oXuat.onclick = (ev) => {
       ev.preventDefault();
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ mau, net, so })], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ mau, net, so, quyet: docQuyet() })], { type: 'application/json' }));
       a.download = 'tu_tu_luyen_hoc.json'; a.click();
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.14.2', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.15.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
