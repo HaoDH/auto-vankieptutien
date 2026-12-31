@@ -1929,6 +1929,8 @@
       }
       const duoc = run().nhanVat.linhThach - lt0;
       phu.nam = duoc > 0 ? -99 : run().nam; phu.dem++;
+      if (du() > 0 && !run().tran) phu.viec = { ...w, sach: undefined, but: undefined, me: du(), han: run().nam + 4, lanDo: (w.lanDo || 0) + 1 }; // bị cắt ngang: vẽ nốt nguyên liệu đã mua
+      if ((w.lanDo || 0) >= 3) phu.viec = null;
       ghi('Vẽ ' + ve + ' mẻ ' + ten(w.p.ra) + ' được ' + so + ' lá, linh thạch ' + (duoc >= 0 ? '+' : '') + Math.round(duoc));
     }
     function ungVienPhu(them) {
@@ -1936,7 +1938,7 @@
       if (!CFG.vePhuBan || !coLoi() || nv.canhGioi < 1 || nv.thuongThe > 1 || typeof g.shopBuy !== 'function' || ngoiGap()) return;
       // sau mỗi lần bế quan chỉ làm vài chuyến, để tu luyện vẫn là chính
       if (phu.lan !== xongNgoi) { phu.lan = xongNgoi; phu.dem = 0; }
-      if (phu.dem >= 2 || nv.linhThach >= quyCan() || nv.linhThach < 60) return;
+      if ((phu.dem >= 2 && !phu.viec?.lanDo) || nv.linhThach >= quyCan() || (nv.linhThach < 60 && !phu.viec)) return;
       const w = phu.viec;
       if (w) {
         if (r.nam > w.han) phu.viec = null;
@@ -2694,7 +2696,7 @@
       try { g.read((c) => { chet = K().chuanBiDotPha(c).deathOnFail ?? 1; }); } catch (x) { /* không đọc được */ }
       // mỗi lần trượt trừ thêm 5%: chỉ thử khi trong ba số kế có số vượt được bằng tỉ lệ đã trừ
       const dang = !coLoi() || keMoc?.moc !== 'dinh' || !keMoc.gieoD || (keMoc.dinh <= keMoc.can.dinh && keMoc.gieoD.slice(1, 4).some((x, i) => keMoc.dinh - 0.05 * (i + 1) > x));
-      if (!giuPham && dang && (soThieu >= 2 || keMoc?.moc === 'gieo') && chet === 0 && thoCon() > 40 && !conMua().length && nut('Xung kích (')) {
+      if (dang && (!giuPham || (coLoi() && keMoc?.moc === 'dinh' && tiLeHien() <= can)) && (soThieu >= 2 || keMoc?.moc === 'gieo' || (coLoi() && keMoc?.moc === 'dinh' && keMoc.gieoD)) && chet === 0 && thoCon() > (coLoi() ? 15 : 40) && !conMua().length && nut('Xung kích (')) {
         for (const [i] of oDan()) if (i.checked && !i.disabled) { i.click(); await ngu(200); }
         if (!tamMaCho('Tối đa Hạ')) { bam('Thôi'); return; }
         soThieu = 0; soTruot++; ghi('Thử để đổi lượt gieo: ' + tiLeHien() + '%, trượt không chết'); nut('Xung kích (')?.click(); return;
