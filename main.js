@@ -354,7 +354,8 @@
         if (!o) break;
         o.click();
         await ngu(700);
-        nutChu(/ngự lực$/)?.click();
+        // thẻ ngự linh trong danh sách không phải là nút: bấm dòng "N ngự lực" trên thẻ
+        [...document.querySelectorAll('.fam-card-c')].filter((x) => x.getClientRects().length).pop()?.click();
         await ngu(600);
         const ok = nutChu(/^Kết khế$/);
         if (ok) { ok.click(); ghi('Kết khế ngự linh cho đi theo'); await ngu(700); }
@@ -370,14 +371,14 @@
       await ngu(600);
       for (let i = 0; i < 6; i++) {
         const mon = nut().find((x) => {
-          const m = /^(.+?) ×(\d+) \+\d+$/.exec(sach(x.textContent));
+          const m = /^(.+?)\s*×\s*(\d+)\s*\+\d+$/.exec(sach(x.textContent));
           const v = m && [...g.env.content.items.values()].find((y) => y.ten === m[1]);
           return v && laChoAn(v) && Number(m[2]) > 0;
         });
         if (!mon) break;
         const chu = sach(mon.textContent);
         mon.click();
-        ghi('Cho ngự linh ăn ' + chu.replace(/ ×.*/, ''));
+        ghi('Cho ngự linh ăn ' + chu.replace(/\s*×.*/, ''));
         await ngu(500);
       }
       await dongNgu();
@@ -1212,7 +1213,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.2.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.2.2', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
