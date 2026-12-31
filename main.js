@@ -1694,14 +1694,19 @@
     // Không còn việc hay gặp màn lạ: chọn một việc thay thế để đi tiếp (AI chọn nếu bật)
     async function viecDuPhong() {
       if (duPhong >= 4 || run()?.active || run()?.tran) return false;
-      const ds = [];
-      if (congTong() && g.dismissGate) ds.push({ ten: 'Rời cổng tông môn', lam: () => g.dismissGate() });
-      for (const t of ['Đứng ngoài', 'Rời đi', 'Đóng', 'Đã hiểu', 'Thôi']) if (nut(t)) { ds.push({ ten: 'Bấm ' + t, lam: () => bam(t) }); break; }
+      const ds = [], d = dotDich();
+      // đang đợi đại hội: được đi một vòng nếu về tới trước khi đại hội đóng
+      const diVong = (k) => !!d && run().viTri === d.slot && !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm && run().nam + 2 * g.travelYears(k) <= d.den - 0.2;
       if (nut('Ngồi đợi')) ds.push({ ten: 'Ngồi đợi', lam: () => bam('Ngồi đợi') });
       if (nut('Bế quan') && !chanBeQuan()) ds.push({ ten: 'Bế quan', lam: () => bam('Bế quan') });
-      Object.values(run().nodes || {}).map((n) => n.slot).filter((k) => k !== run().viTri && anToan(k) && diDuoc(k))
+      Object.values(run().nodes || {}).map((n) => n.slot).filter((k) => k !== run().viTri && anToan(k) && (diDuoc(k) || diVong(k)))
         .sort((x, y) => g.travelYears(x) - g.travelYears(y)).slice(0, 4)
         .forEach((k) => ds.push({ ten: 'Đi tới ' + tt.placeName(k), lam: () => di(k, 'hết việc') }));
+      // đóng bảng không làm thời gian trôi: chỉ khi không còn cách nào khác
+      if (!ds.length) {
+        if (congTong() && g.dismissGate) ds.push({ ten: 'Rời cổng tông môn', lam: () => g.dismissGate() });
+        for (const t of ['Đứng ngoài', 'Rời đi', 'Đóng', 'Đã hiểu', 'Thôi']) if (nut(t)) { ds.push({ ten: 'Bấm ' + t, lam: () => bam(t) }); break; }
+      }
       if (!ds.length) return false;
       duPhong++;
       let n = null;
@@ -2457,7 +2462,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
