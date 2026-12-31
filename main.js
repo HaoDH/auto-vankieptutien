@@ -853,6 +853,7 @@
       if (c.risk && c.risk.level !== 'an_toan') return -5;
       if (/đặt cược|uống thử|đột nhập|đoạt túi|cướp của|lén |trộm của|giết|hiến tế/i.test(c.text)) return -3; // đánh cược, may rủi, gây nghiệp
       if (c.thoat) return 0;
+      if (/rời tông|xuống núi|phản tông/i.test(c.text)) return -3; // bỏ tông: không bao giờ tự làm
       if (/gia nhập|bái sư/i.test(c.text)) return -2; // quyết định lớn, để người chơi
       if (c.risk) return 3;
       const pt = /(\d+(?:[.,]\d+)?)\s*%/.exec(String(c.chance || ''));
@@ -907,6 +908,12 @@
     const tiemDaGhe = new Map(); // chỗ -> tên các món tiệm ở đó có bán
 
     async function beQuan() {
+      // đang ở sư môn thì ngồi trên linh mạch
+      if (!nut('Nhập định') && !run().active && g.tongMonView?.() && hoatDongCo('ev.linh_mach_tong_mon')) {
+        g.chooseActivity('ev.linh_mach_tong_mon');
+        await ngu(900);
+        if (!(await chonChu(/Bế quan trên linh mạch/)) && run().active) await roiManTong();
+      }
       if (!nut('Nhập định')) { if (!bam('Bế quan')) return false; await ngu(200); }
       const chonMuc = (chu) => [...document.querySelectorAll('input[type=radio]')].find(
         (i) => !i.disabled && sach(i.closest('label')?.textContent).includes(chu));
@@ -998,6 +1005,8 @@
       if (e.id === 'ev.dau_gia_hoi') return dauGia();
       if (e.kind === 'cua_hang') return muaBan(e);
       if (e.id === 'ev.bang_treo_thuong') return xemBang();
+      if (e.id === 'ev.nhiem_vu_tong_mon' && e.waiting === 'treo_thuong') return lamNhiemVu();
+      if (MAN_TONG.includes(e.id) && !e.done && !e.waiting && (e.choices || []).some((c) => RA_TONG.test(c.text))) return roiManTong();
       if (e.id === 'ev.san_yeu' && !CFG.sanYeu) {
         const thoi = e.choices.find((c) => c.text === 'Thôi');
         if (thoi) { ghi('Bỏ săn yêu: không dò được độ mạnh'); return g.choose(thoi.index); }
@@ -1255,6 +1264,75 @@
         ghi('Chưa được nhận vào ' + dich + ', vài năm nữa thử lại');
       }
     }
+    // Việc trong tông: bổng lộc + xin thăng bậc, điện nhiệm vụ (công tích), đổi công pháp, linh mạch
+    const MAN_TONG = ['ev.chap_su_duong', 'ev.tang_kinh_cac', 'ev.linh_mach_tong_mon'];
+    const slotSuMon = () => { const t = g.tongMonView?.(); return t ? slotTong(t.ten) : null; };
+    const hoatDongCo = (id) => (g.placeView()?.hoatDong || []).some((x) => x.id === id);
+    const chonChu = async (mau) => {
+      const c = (g.encounterView()?.choices || []).find((x) => x.available && mau.test(x.text));
+      if (c) { g.choose(c.index); await ngu(900); }
+      return c;
+    };
+    const RA_TONG = /^(Cáo lui|Rời )/;
+    async function roiManTong() {
+      if (!(await chonChu(RA_TONG)) && run().active) await dongManPhu();
+      if (g.encounterView()?.done) g.closeEncounter();
+    }
+    async function chapSu() {
+      ghiTong({ ...nhoTong(), luong: run().nam });
+      g.chooseActivity('ev.chap_su_duong');
+      await ngu(900);
+      const thang = await chonChu(/Xin khảo hạch thăng/);
+      if (thang) { ghi(sach(thang.text)); return; } // khảo hạch do vòng chính xử lý tiếp
+      if (await chonChu(/Lĩnh bổng lộc/)) ghi('Lĩnh bổng lộc tông môn');
+      if (run().active) await roiManTong();
+    }
+    async function lamNhiemVu() {
+      ghiTong({ ...nhoTong(), nv: run().nam });
+      for (let i = 0; i < 4; i++) {
+        if (g.encounterView()?.waiting !== 'treo_thuong') break;
+        // công tích trên mỗi năm cao nhất làm trước
+        const viec = (g.standingTasks() || []).filter((t) => t.quick?.available)
+          .sort((p, q) => q.merit / q.years - p.merit / p.years)[0];
+        if (!viec) break;
+        g.doStandingTask(viec.quick.index);
+        await ngu(600);
+        if (tt.state().error) { g.clearError(); break; }
+        ghi('Nhiệm vụ tông: ' + viec.text + ' (+' + viec.merit + ' công tích)');
+        bam('Tiếp tục');
+      }
+      if (run().active) await dongManPhu();
+    }
+    async function lamNhiemVuTong() {
+      g.chooseActivity('ev.nhiem_vu_tong_mon');
+      await ngu(900);
+      await lamNhiemVu();
+    }
+    async function doiCongPhap() {
+      ghiTong({ ...nhoTong(), chXem: run().nhanVat.congHien, canXem: conThieuTong().join('|') });
+      g.chooseActivity('ev.tang_kinh_cac');
+      await ngu(900);
+      const mon = conThieuTong();
+      const c = (g.encounterView()?.choices || []).find((x) => x.available && mon.includes(/^Đổi (.+?) \(/.exec(sach(x.text))?.[1]));
+      if (c) { ghi('Tàng Kinh Các: ' + sach(c.text)); g.choose(c.index); await ngu(900); }
+      if (run().active) await roiManTong();
+    }
+    const conThieuTong = () => canKiem.filter((t) => !daCo(t));
+    function ungVienSuMon(them) {
+      const r = run(), nv = r.nhanVat, slot = slotSuMon();
+      if (!slot) return;
+      const o = nhoTong(), khoe = !nv.thuongThe;
+      if (r.viTri !== slot) {
+        if (khoe && r.nam - (o.ve ?? -99) >= 8 && !g.travelBlockReason(slot) && g.travelYears(slot) <= 3)
+          them(86, 'Về tông ' + tt.placeName(slot), 'bổng lộc, nhiệm vụ, đổi công pháp', () => { ghiTong({ ...nhoTong(), ve: run().nam }); return di(slot); });
+        return;
+      }
+      if (hoatDongCo('ev.chap_su_duong') && r.nam - (o.luong ?? -99) >= 1) them(91, 'Lĩnh bổng lộc tông môn', 'kèm xin thăng bậc nếu đủ', chapSu);
+      const mon = conThieuTong();
+      if (mon.length && hoatDongCo('ev.tang_kinh_cac') && (o.chXem !== nv.congHien || o.canXem !== mon.join('|')))
+        them(90, 'Xem Tàng Kinh Các', 'đổi công pháp lộ trình cần', doiCongPhap);
+      if (khoe && hoatDongCo('ev.nhiem_vu_tong_mon') && r.nam - (o.nv ?? -99) >= 5) them(64, 'Làm nhiệm vụ tông môn', 'kiếm công tích thăng bậc', lamNhiemVuTong);
+    }
     const daCo = (t) => Object.keys(run().nhanVat.tuiDo).concat(run().nhanVat.kinhMach.manh.map((m) => m.item)).some((id) => ten(id) === t);
     const conThieu = () => (CFG.muaTheoLoTrinh ? canKiem.filter((t) => !daCo(t)) : []);
 
@@ -1335,7 +1413,7 @@
 
     // ---------- Phân tích: liệt kê mọi việc làm được, chấm điểm ----------
     // Chỉ đi và bế quan ở thôn, trấn, thành: nơi hoang dã có thể là tử địa
-    const anToan = (k) => /noi\.(thon|tran|thanh|kinh_do)/.test(tt.placeKind(k) || '');
+    const anToan = (k) => /noi\.(thon|tran|thanh|kinh_do)/.test(tt.placeKind(k) || '') || k === slotSuMon(); // sơn môn của mình cũng an toàn
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
     const dangCho = () => { const p = keHoach?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
@@ -1499,6 +1577,7 @@
         them(95, 'Xếp kinh mạch', 'có đồ mới chưa dùng, tăng sức đánh', xepKinhMach);
 
       ungVienTong(them);
+      ungVienSuMon(them);
       if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), gap = !!lt && lt.du < 15;
       // Đan chữa thương: chỉ thử mỗi năm một lần, game từ chối thì bỏ qua
@@ -1591,7 +1670,7 @@
       try { thieuTV = K().cultivationNeeded(nv.canhGioi, nv.tieuCanhGioi) - nv.tuVi || 0; } catch (x) { /* bản game khác */ }
       if (chanBQ) noiChan.set(r.viTri, r.nam);
       if (thieuTV > 0 && ll > 0.3 && !voDuyen) {
-        const noiNgoi = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat]
+        const noiNgoi = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()].filter(Boolean)
           .filter((k) => k !== r.viTri && anToan(k) && diDuoc(k) && r.nam - (noiChan.get(k) ?? -99) > 1)
           .sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
         let moiNam = 0;
@@ -1659,7 +1738,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.5.8', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.6.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
