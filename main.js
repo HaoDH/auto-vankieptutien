@@ -1089,6 +1089,31 @@
       return true;
     }
 
+    // Trận dự báo khó thắng mà không thoát được theo cách thường: AI chọn, không bao giờ đốt thọ
+    async function aiTran(e) {
+      const ds = ['Giao chiến', 'Bỏ chạy', 'Ném đồ dụ địch'].filter((t) => nut(t));
+      if (!ds.length || !aiQuyet()) return false;
+      const n = await hoiSo(['tran', e?.id, run().nhanVat.canhGioi, ...ds].join('|'), 'Trận "' + (e?.ten || '') + '" game dự báo khó thắng, thua có thể chết. Chọn cách có khả năng sống cao nhất.', ds);
+      const t = n !== null ? ds[n] : ds.find((x) => x !== 'Giao chiến');
+      if (!t || !run()?.tran || !bam(t)) return false;
+      ghi('Trận khó, ' + (n !== null ? 'AI chọn: ' : 'thử: ') + t);
+      return true;
+    }
+    // Sự kiện chỉ còn lựa chọn liều: AI chọn cái ít hại nhất, trừ đốt thọ và rời tông
+    async function aiChonLieu(e) {
+      if (!aiQuyet()) return false;
+      const def = CT().encounters.get(e.id);
+      const ds = (e.choices || []).filter((c) => c.available && !/thiêu|huyết độn|rời tông|rời khỏi tông/i.test(c.text)
+        && !((def && timChon(def, c.text))?.effects || []).some((x) => 'burn_lifespan' in x));
+      if (!ds.length) return false;
+      const n = await hoiSo(['lieu', e.id, ...ds.map((c) => c.text)].join('|'), 'Sự kiện "' + e.ten + '" chỉ còn lựa chọn có rủi ro. Chọn cái ít hại nhất, ưu tiên sống.',
+        ds.map((c) => c.text + (c.risk ? ' [' + c.risk.level + ']' : '')));
+      if (n === null || run().active?.id !== e.id) return false;
+      ghi(e.ten + ' → ' + ds[n].text + ' (AI, ít hại nhất)');
+      g.choose(ds[n].index);
+      return true;
+    }
+
     async function xuLySuKien() {
       const e = g.encounterView();
       if (run().tran) {
@@ -1103,6 +1128,7 @@
           const chuTrang = () => document.body.innerText.replace(document.querySelector('#ttl-panel')?.innerText || '\u0000', '');
           if (!CFG.danhTranKho && (thua || (thang === undefined && /khó thắng|không dò ra|tử địa/.test(chuTrang())))) {
             if (CFG.tuBoChay && (await boChay())) return;
+            if (await aiTran(e)) return;
             return dung('trận khó thắng, bạn tự quyết đánh hay chạy');
           }
           if (nut('Giao chiến')) { ghi('Giao chiến: ' + e.ten); bam('Giao chiến'); return; }
@@ -1142,7 +1168,7 @@
       if (e.waiting) return hoacDung('cần bạn tự chơi phần "' + e.waiting + '"');
       // trận không chắc thắng (khó, tử địa, không dò ra, mang thương) thì không bao giờ chọn, dù phần thưởng cao
       const ds = (e.choices || []).filter((c) => c.available && !(c.risk && c.risk.level !== 'an_toan') && !c.xacNhan);
-      if (!ds.length) { if (!bam('Tiếp tục')) hoacDung('sự kiện không có lựa chọn: ' + e.ten); return; }
+      if (!ds.length) { if (!bam('Tiếp tục') && !(await aiChonLieu(e))) await hoacDung('sự kiện không có lựa chọn: ' + e.ten); return; }
       const def = CT().encounters.get(e.id);
       const r = run(), thuDuoc = chayThuDuoc();
       const cham = new Map(ds.map((c) => {
@@ -1155,7 +1181,7 @@
       ds.sort((a, b) => cham.get(a).hai - cham.get(b).hai || cham.get(b).d - cham.get(a).d);
       // phương án liều/gây nghiệp có chạy thử ra lời cũng không chọn: bỏ qua, lấy phương án an toàn kế tiếp
       while (ds.length && diemCu(ds[0]) < -1) ds.shift();
-      if (!ds.length) return dung('mọi lựa chọn đều nguy hiểm: ' + e.ten);
+      if (!ds.length) { if (await aiChonLieu(e)) return; return dung('mọi lựa chọn đều nguy hiểm: ' + e.ten); }
       let chon = ds[0], nguon = cham.get(ds[0]).mp ? ' (đã chạy thử)' : '';
       // khó: hai phương án đầu sát điểm, hoặc có phương án không chạy thử được
       const tot = cham.get(ds[0]).hai;
@@ -1386,7 +1412,7 @@
       await ngu(500);
     }
     async function xungKich() {
-      if (tiLeHien() === null) { if (!bam('Tiếp tục') && !bam('Chuẩn bị đột phá')) dung('màn đột phá lạ'); return; }
+      if (tiLeHien() === null) { if (!bam('Tiếp tục') && !bam('Chuẩn bị đột phá')) await hoacDung('màn đột phá lạ'); return; }
       const can = (await canTren()) ?? CFG.tiLeDotPhaToiThieu;
       // Đan nâng phẩm gắn trước (chỉ được 3 loại), rồi mới tới đan thêm tỉ lệ; không bao giờ đốt thọ
       const oDan = () => [...document.querySelectorAll('input[type=checkbox]')].map((i) => [i, sach(i.closest('label')?.textContent)]);
@@ -1663,18 +1689,44 @@
     }
 
     // ---------- Màn chưa biết: AI chọn trong các nút an toàn ----------
-    let soLa = 0;
+    let soLa = 0, namLa = null, duPhong = 0;
     const daHoiLa = new Set();
+    // Không còn việc hay gặp màn lạ: chọn một việc thay thế để đi tiếp (AI chọn nếu bật)
+    async function viecDuPhong() {
+      if (duPhong >= 4 || run()?.active || run()?.tran) return false;
+      const ds = [];
+      if (congTong() && g.dismissGate) ds.push({ ten: 'Rời cổng tông môn', lam: () => g.dismissGate() });
+      for (const t of ['Đứng ngoài', 'Rời đi', 'Đóng', 'Đã hiểu', 'Thôi']) if (nut(t)) { ds.push({ ten: 'Bấm ' + t, lam: () => bam(t) }); break; }
+      if (nut('Ngồi đợi')) ds.push({ ten: 'Ngồi đợi', lam: () => bam('Ngồi đợi') });
+      if (nut('Bế quan') && !chanBeQuan()) ds.push({ ten: 'Bế quan', lam: () => bam('Bế quan') });
+      Object.values(run().nodes || {}).map((n) => n.slot).filter((k) => k !== run().viTri && anToan(k) && diDuoc(k))
+        .sort((x, y) => g.travelYears(x) - g.travelYears(y)).slice(0, 4)
+        .forEach((k) => ds.push({ ten: 'Đi tới ' + tt.placeName(k), lam: () => di(k, 'hết việc') }));
+      if (!ds.length) return false;
+      duPhong++;
+      let n = null;
+      if (aiQuyet()) n = await hoiSo(['ranh', run().viTri, duPhong, ...ds.map((x) => x.ten)].join('|'), 'Auto đang không có việc. Chọn việc giúp tiến cảnh giới mà vẫn an toàn.', ds.map((x) => x.ten));
+      // AI tắt hoặc lỗi: lần lượt từng việc
+      const chon = ds[n ?? (duPhong - 1) % ds.length];
+      ghi('Hết việc, ' + (n !== null ? 'AI chọn: ' : 'chuyển sang: ') + chon.ten);
+      lap = 0;
+      await chon.lam();
+      return true;
+    }
+    // màn hình chưa biết xử lý: AI chọn nút, rồi tới việc thay thế, hết cách mới dừng
     async function hoacDung(lyDo) {
+      const nam = Math.floor(run()?.nam ?? 0);
+      if (nam !== namLa) { namLa = nam; soLa = 0; duPhong = 0; daHoiLa.clear(); }
       const ds = window.__ttlKeHoach.locNutLa([...document.querySelectorAll('button')]
         .filter((b) => !b.closest('#ttl-panel') && !b.closest('[class*=vkx]') && b.getClientRects().length && !b.disabled).map((b) => sach(b.textContent)));
-      const dau = lyDo + '|' + run()?.nam + '|' + ds.join('|');
+      const dau = lyDo + '|' + ds.join('|');
       if (aiQuyet() && ds.length && soLa < 5 && !daHoiLa.has(dau)) {
         daHoiLa.add(dau); soLa++;
-        const n = await hoiSo('la|' + lyDo + '|' + ds.join('|'), 'Auto gặp tình huống chưa biết xử lý (' + lyDo + '). Chọn nút an toàn để đi tiếp.', [...ds, 'Dừng lại chờ người chơi']);
-        const b = n !== null && n < ds.length && [...document.querySelectorAll('button')].find((x) => !x.closest('#ttl-panel') && x.getClientRects().length && !x.disabled && sach(x.textContent) === ds[n]);
+        const n = await hoiSo('la|' + lyDo + '|' + ds.join('|'), 'Auto gặp tình huống chưa biết xử lý (' + lyDo + '). Chọn nút an toàn để đi tiếp.', ds);
+        const b = n !== null && [...document.querySelectorAll('button')].find((x) => !x.closest('#ttl-panel') && x.getClientRects().length && !x.disabled && sach(x.textContent) === ds[n]);
         if (b) { ghi('AI xử lý màn lạ: ' + ds[n]); b.click(); lap = 0; return; }
       }
+      if (await viecDuPhong()) return;
       dung(lyDo);
     }
 
@@ -2092,7 +2144,8 @@
     // Đấu giá: chỉ trả giá món trong kế hoạch, không quá giá trần đã dự trù; lô khác bỏ qua
     async function dauGia() {
       const p = keHoach?.phien;
-      if (!p) return dung('đang ở đại hội đấu giá, bạn tự chọn món');
+      const boDauGia = (ly) => { ghi(ly); if (keHoach) keHoach.phien = null; if (!bam('Rời đi') && !bam('Thôi')) g.closeEncounter(); };
+      if (!p) return boDauGia('Đại hội đấu giá không có món cần mua, rời đi');
       for (let i = 0; i < 40; i++) {
         const chu = document.body.innerText;
         if (/thuộc về ngươi/.test(chu) && window.__ttlKeHoach.loDangDau(chu) === null) break;
@@ -2102,7 +2155,7 @@
         if (lo === p.mon) {
           const gia = Number((/Giá hiện tại\s*([\d.]+)/.exec(chu)?.[1] || '0').replace(/\./g, ''));
           const ra = nut('Ra giá');
-          if (!ra || !gia || gia > p.gia || gia > run().nhanVat.linhThach) return dung('giá ' + p.mon + ' là ' + gia + ' lt, quá mức dự trù ' + p.gia + ' lt: bạn quyết');
+          if (!ra || !gia || gia > p.gia || gia > run().nhanVat.linhThach) return boDauGia('Giá ' + p.mon + ' là ' + gia + ' lt, quá mức dự trù ' + p.gia + ' lt: bỏ lô này');
           ghi('Ra giá ' + p.mon + ': ' + gia + ' lt'); ra.click(); await ngu(2500);
           if (/thuộc về ngươi/.test(document.body.innerText)) { ghi('Đã mua được ' + p.mon); break; }
           continue;
@@ -2400,11 +2453,11 @@
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { buoc, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.18.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.19.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
