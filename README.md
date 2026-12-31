@@ -75,4 +75,6 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 - **Công pháp (1.26):** tự quét tiệm và Tàng Kinh Các, xếp thử từng món trên bản sao, mua món tăng tốc độ tu nhiều nhất rồi tự xếp kinh mạch.
 - **Sự kiện, ổ thuốc (1.26):** chạy thử sự kiện trong tầm trên bản sao, chỉ đi khi có lời và an toàn.
 
+- **Trận tâm ma (1.27):** từ Kết Đan trở lên, đánh thử nguyên trận trên bản sao trước khi xung kích. Dự báo thua thì không bấm: xếp lại kinh mạch để đánh, mua thêm món còn thiếu, hoặc chờ tới năm thắng được.
+
 Các phép tính trên tự viết, gọi thẳng lõi game. Mod Trợ Lý (Minhndt3, Shgphuoc) là nguồn tham khảo ý tưởng; auto chỉ còn hỏi nó khi xếp hạng tông và tìm phiên đấu giá.
