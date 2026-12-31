@@ -1290,6 +1290,8 @@
     async function lamNhiemVu() {
       ghiTong({ ...nhoTong(), nv: run().nam });
       for (let i = 0; i < 4; i++) {
+        // game đóng điện sau mỗi việc: mở lại để làm tiếp
+        if (!run().active) { g.chooseActivity('ev.nhiem_vu_tong_mon'); await ngu(900); if (tt.state().error) { g.clearError(); break; } }
         if (g.encounterView()?.waiting !== 'treo_thuong') break;
         // công tích trên mỗi năm cao nhất làm trước
         const viec = (g.standingTasks() || []).filter((t) => t.quick?.available)
@@ -1738,7 +1740,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.6.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.6.1', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
