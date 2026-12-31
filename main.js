@@ -872,6 +872,8 @@
       if (e.waiting === 'xu_tri') { ghi('Xử trí đối thủ'); g.decideFate(CFG.xuTri); return; }
       if (e.waiting === 'be_quan') { if (!(await beQuan())) bam('Tiếp tục'); return; }
       if (e.waiting === 'dot_pha') return xungKich();
+      // màn luyện chế còn mở (dừng giữa chừng): đóng lại, việc 'Luyện chế' sẽ tự mở khi đáng làm
+      if (e.waiting === 'luyen_che') { g.lightFurnace(null); return; }
       if (e.waiting) return dung('cần bạn tự chơi phần "' + e.waiting + '"');
       // trận không chắc thắng (khó, tử địa, không dò ra, mang thương) thì không bao giờ chọn, dù phần thưởng cao
       const ds = (e.choices || []).filter((c) => c.available && !(c.risk && c.risk.level !== 'an_toan') && !c.xacNhan);
@@ -1357,7 +1359,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.4', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.4.5', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
