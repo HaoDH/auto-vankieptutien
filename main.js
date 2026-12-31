@@ -3515,7 +3515,7 @@
               if (a.lockedReason || !/^ev\.(tiem_tap_hoa|phuong_thi|cho_phien)/.test(a.id)) continue;
               if (OD?.orderOffered && ![...muon.keys()].some((id) => OD.orderOffered(c, CT().items.get(id), a.id, n.slot))) continue;
               delete s.active; K().startEncounter(c, a.id, n.slot);
-              for (const x of OA.shopOrderOptions(c)) if (x.offered && muon.has(x.itemId)) cho.push({ slot: n.slot, enc: a.id, id: x.itemId, gia: x.price, coc: x.deposit, cho: x.wait, di: n.di, loi: muon.get(x.itemId) - n.di * 2 });
+              for (const x of OA.shopOrderOptions(c)) if (x.offered && muon.has(x.itemId)) cho.push({ slot: n.slot, enc: a.id, id: x.itemId, gia: x.price, coc: x.deposit, cho: x.wait, di: n.di, nam: Math.floor(run().nam + n.di), lon: muon.get(x.itemId) >= 15, loi: muon.get(x.itemId) - n.di * 4 });
             }
           });
         } catch (x) { /* tiệm lạ: bỏ qua */ }
@@ -3523,7 +3523,9 @@
       const con = 3 - (run().orders || []).length;
       // mấy năm chờ hàng còn luyện đan bán được nên cho đặt quá vốn hiện có một chút
       let von = vonCo() + (run().nhanVat.canhGioi >= 3 ? 1500 : 0);
-      for (const x of cho.filter((y) => y.loi > 0 && y.gia / y.loi <= 170 && y.cho + 5 < thoCon()).sort((a, b) => a.gia / a.loi - b.gia / b.loi)) {
+      for (const x of cho.filter((y) => y.loi > 0 && y.gia / y.loi <= 170 && y.cho + 5 < thoCon()).sort((a, b) => b.lon - a.lon || a.gia / a.loi - b.gia / b.loi)) {
+        // món lặt vặt chỉ đặt kèm ở tiệm đã ghé vì món lớn, hoặc ngay sát bên
+        if (!x.lon && x.di > 0.15 && !datHang.ds.some((y) => y.slot === x.slot)) continue;
         if (datHang.ds.length >= con || x.gia > von || datHang.ds.some((y) => y.id === x.id)) continue;
         datHang.ds.push(x); von -= x.gia;
       }
@@ -3565,12 +3567,16 @@
       const r = run(), nv = r.nhanVat;
       if (!coLoi() || nv.canhGioi < 3 || typeof g.shopOrder !== 'function') return;
       const co = (id) => (g.placeView()?.hoatDong || []).some((x) => x.id === id);
-      const lay = donXong().sort((a, b) => (b.slot === r.viTri) - (a.slot === r.viTri))[0];
+      // món lặt vặt thì tiện đường mới lấy
+      const lay = donXong().filter((d) => d.deposit + d.rest >= 1000 || d.slot === r.viTri || g.travelYears(d.slot) <= 0.15).sort((a, b) => (b.slot === r.viTri) - (a.slot === r.viTri))[0];
       if (lay && r.nam - layHong >= 0.5) {
         if (lay.slot !== r.viTri) { if (diDuoc(lay.slot)) them(99.67, 'Đi lấy hàng đặt', ten(lay.itemId) + ' ở ' + tt.placeName(lay.slot), () => di(lay.slot, 'lấy hàng đặt')); }
         else if (co(lay.encId)) them(99.67, 'Lấy hàng đặt', ten(lay.itemId), async () => { await layHang(lay.encId); if (donXong().some((d) => d.itemId === lay.itemId && d.slot === lay.slot)) layHong = run().nam; });
       }
-      const x = r.nam - datHang.nam < 3 ? datHang.ds.filter((y) => nv.linhThach >= y.coc).sort((a, b) => (b.slot === r.viTri) - (a.slot === r.viTri))[0] : null;
+      // tiệm đổi mối hàng theo từng năm: tới nơi mà đã sang năm khác thì bỏ, tìm lại
+      const hop = datHang.ds.filter((y) => Math.floor(r.nam + (y.slot === r.viTri ? 0 : g.travelYears(y.slot))) === y.nam);
+      if (datHang.ds.length && !hop.length) { datHang.ds = []; if (!(r.orders || []).length) datHang.nam = r.nam - 4; }
+      const x = hop.length ? hop.filter((y) => nv.linhThach >= y.coc).sort((a, b) => (b.slot === r.viTri) - (a.slot === r.viTri) || b.lon - a.lon || a.di - b.di)[0] : null;
       if (x) {
         if (x.slot !== r.viTri) { if (diDuoc(x.slot)) them(99.655, 'Đi đặt hàng', ten(x.id) + ' ở ' + tt.placeName(x.slot), () => di(x.slot, 'đặt hàng')); }
         else if (co(x.enc)) them(99.656, 'Đặt hàng', ten(x.id), () => datTaiTiem(x.enc));
