@@ -2389,7 +2389,9 @@
     }
     const lanMoiNam = (ten) => { const o = nhoKH[ten]; return o && o.nam > 0 ? o.lt / o.nam : 0; };
     const thieuTien = () => kh()?.tienThieu > 0;
-    const kh = () => window.__ttlKeHoach.locKeHoach(keHoach, vungTho());
+    // không chờ Đại viên mãn, hoặc thiếu quá nhiều tiền: bỏ món nâng phẩm và phiên đấu giá, dồn tiền cho đan tỉ lệ
+    const vungKH = () => (somDuoc() || (keHoach?.tienThieu || 0) > 3 * run().nhanVat.linhThach + 1000 ? 'do' : vungTho());
+    const kh = () => window.__ttlKeHoach.locKeHoach(keHoach, vungKH());
     const canKeHoach = () => !keHoach || keHoach.bac !== capHienTai() || run().nam - keHoach.namLap >= 5 || (keHoach.phien && run().nam > keHoach.phien.nam + 0.5);
     const timCho = (ten) => {
       for (let i = 0; i < 2500; i++) { const k = 'slot.' + String(i).padStart(4, '0'); try { if (tt.placeName(k) === ten) return k; } catch (e) { /* ô trống */ } }
@@ -2408,7 +2410,7 @@
         diemPham: 1 + (d.gradeSources || []).reduce((t, x) => t + x.bac, 0),
       });
       Object.assign(keHoach, { bac: capHienTai(), namLap: run().nam, phien: null });
-      const mon = vungTho() !== 'do' && keHoach.thieu.find((x) => x.dot_pha.pham);
+      const mon = vungKH() !== 'do' && keHoach.thieu.find((x) => x.dot_pha.pham);
       if (mon) {
         const chu = await trongMod('atd', async (body, doc) => {
           const o = [...body.querySelectorAll('input')].find((i) => /Gõ tên/.test(i.placeholder));
@@ -2425,7 +2427,7 @@
           keHoach.tienThieu = Math.max(0, keHoach.tienThieu + p.gia - mon.gia);
         }
       }
-      ghi(window.__ttlKeHoach.moTaKeHoach(keHoach, vungTho(), mon?.ten));
+      ghi(vungKH() === 'do' && vungTho() !== 'do' ? 'Kế hoạch: bỏ món nâng phẩm và đấu giá (ngoài tầm tiền hoặc không chờ Đại viên mãn), dồn linh thạch cho đan phá ải và đan tỉ lệ' : window.__ttlKeHoach.moTaKeHoach(keHoach, vungTho(), mon?.ten));
     }
     // Chèn kế hoạch vào danh sách việc: hạn đấu giá, việc kiếm tiền, không ngồi phí thọ
     // Đấu giá: chỉ trả giá món trong kế hoạch, không quá giá trần đã dự trù; lô khác bỏ qua
@@ -2783,7 +2785,7 @@
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.25.1', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.25.2', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });

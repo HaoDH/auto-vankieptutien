@@ -63,3 +63,13 @@ Từ Luyện Khí trở lên, mỗi lần lên tầng auto so số năm thọ c�
 
 ## Không dừng giữa chừng
 Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện chỉ còn lựa chọn liều, auto để AI chọn (cần bật "AI quyết mọi lựa chọn"), không tự rời tông. Chỉ đốt thọ (huyết độn) khi dự báo đánh là chết và không còn lối thoát nào khác. Lựa chọn từng dẫn vào trận thua được nhớ lại để né. Đấu giá quá giá trần thì bỏ lô. Auto chỉ dừng khi kiếp kết thúc, game báo lỗi, hoặc không còn cách nào đi tiếp.
+
+## Tránh lặp sai lầm (từ 1.25)
+
+- **Mốc đột phá:** số cần vượt của mỗi ải gieo sẵn từ đầu kiếp. Auto đọc số đó từ lõi game, tính tỉ lệ gom được (không đốt thọ) rồi chọn Hậu kỳ hay Đại viên mãn.
+- **Nhịp tu:** ngồi 5 năm ở động phủ, làm việc khác tối đa 1 năm. Cạn lịch luyện vẫn được nửa tốc độ.
+- **Tra tiệm:** quét hàng, giá, lệ phí của mọi tiệm trong tầm ngay trong auto.
+- **Giám sát:** 10 năm tiến dưới 60% mức ngồi chay thì ghi lý do và chuyển sang chỉ tu 10 năm.
+- **Sổ bài học:** giữ 12 bài gần nhất, gửi 5 bài cuối cho AI mỗi lần hỏi.
+
+Các phép tính trên tự viết, gọi thẳng lõi game. Mod Trợ Lý (Minhndt3, Shgphuoc) chỉ còn dùng làm dự phòng và cho lộ trình kinh mạch, gợi ý sự kiện, xếp hạng tông.
