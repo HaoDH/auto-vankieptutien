@@ -77,4 +77,6 @@ Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện
 
 - **Trận tâm ma (1.27):** từ Kết Đan trở lên, đánh thử nguyên trận trên bản sao trước khi xung kích. Dự báo thua thì không bấm: xếp lại kinh mạch để đánh, mua thêm món còn thiếu, hoặc chờ tới năm thắng được.
 
+- **Tự học (1.28):** học từ đáp án thật (chạy thử từng lựa chọn trên bản sao, đo kết quả từng loại việc), không chép theo AI nữa. Lựa chọn rõ ràng hơn hẳn và loại việc đã đo đủ 5 lần thì tự quyết, chỉ hỏi AI khi còn phân vân.
+
 Các phép tính trên tự viết, gọi thẳng lõi game. Mod Trợ Lý (Minhndt3, Shgphuoc) là nguồn tham khảo ý tưởng; auto chỉ còn hỏi nó khi xếp hạng tông và tìm phiên đấu giá.

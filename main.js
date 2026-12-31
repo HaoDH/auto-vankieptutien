@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.27.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.28.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1726,26 +1726,36 @@
       const duDoan = (x) => (cham.get(x).mp ? Math.round(cham.get(x).d) : null);
       // mạng tự học: nhìn mọi phương án an toàn ngang nhau
       chotHoc(true);
-      const hoc = CFG.hoc.bat && ung.length > 1 ? ung.map((c) => dacTrung(e, c, duDoan(c))) : null;
+      // chạy thử được hết thì có đáp án: điểm từng phương án; mạng không được nhìn điểm đó
+      const dapAn = ung.length > 1 && ung.every((c) => cham.get(c).mp) ? ung.map((c) => cham.get(c).d) : null;
+      const hoc = CFG.hoc.bat && ung.length > 1 ? ung.map((c) => dacTrung(e, c, dapAn ? null : duDoan(c))) : null;
       const diemMang = hoc?.map((x) => tinhMang(x).ra);
       const dau = diemMang && diemMang.indexOf(Math.max(...diemMang));
       const chacY = diemMang && diemMang[dau] - Math.max(...diemMang.filter((_, i) => i !== dau)) >= CFG.hoc.cachBiet;
       const tuQuyet = kho && chacY && daThao() && !(CFG.ai.bat && CFG.ai.key && Math.random() < CFG.hoc.thamDo);
       let hoiDuoc = false;
-      if (tuQuyet) { chon = ung[dau]; nguon = ' (tự học)'; so.tuQuyet++; }
+      const xepDA = dapAn && [...dapAn].sort((a, b) => b - a), ro = dapAn && xepDA[0] - xepDA[1] >= CFG.hoc.ro;
+      const trungDA = (i) => dapAn[i] >= xepDA[0] - 0.5;
+      if (ro && hoc) {
+        so.dung = [...so.dung, trungDA(dau) ? 1 : 0].slice(-100);
+        so.may = [...so.may, dapAn.filter((_, i) => trungDA(i)).length / dapAn.length].slice(-100);
+      }
+      if (dapAn && hoc) { themMau(hoc.map((x, i) => [x, 2, Math.round(Math.tanh((dapAn[i] - 1) / 8) * 1000) / 1000])); so.lan++; luuHoc(); hienHoc(); }
+      if (ro) { chon = ung[dapAn.indexOf(xepDA[0])]; nguon = ' (đã chạy thử, rõ hơn hẳn)'; so.tuQuyet++; }
+      else if (tuQuyet) { chon = ung[dau]; nguon = ' (tự học)'; so.tuQuyet++; }
       else if (kho) {
         const truocGoi = aiDem().goi;
         const c = await hoiAI(e, def, ung, duDoan);
         hoiDuoc = !!c;
         // đối chiếu dự đoán của mạng với câu trả lời mới của AI
-        if (c && hoc && mau.length >= 20 && aiDem().goi > truocGoi) so.trung = [...so.trung, ung[dau] === c ? 1 : 0].slice(-50);
+        if (c && hoc && !dapAn && mau.length >= 20 && aiDem().goi > truocGoi) so.trung = [...so.trung, ung[dau] === c ? 1 : 0].slice(-50);
         // trong lúc chờ AI, người chơi có thể đã tự bấm: màn đã đổi thì thôi
         const nay = g.encounterView();
         if (!nay || nay.id !== e.id || (c && !(nay.choices || []).some((x) => x.index === c.index && x.text === c.text && x.available))) return;
         if (c) { chon = c; nguon = ' (hỏi AI)'; }
       }
       ghi(e.ten + ' → ' + chon.text + nguon);
-      if (hoc && ung.includes(chon)) cho = { van: run().seed + '|' + run().kiep, ev: e.id, truoc: structuredClone(run()), x: hoc, chon: ung.indexOf(chon), ai: hoiDuoc ? 1 : 0 };
+      if (hoc && !dapAn && ung.includes(chon)) cho = { van: run().seed + '|' + run().kiep, ev: e.id, truoc: structuredClone(run()), x: hoc, chon: ung.indexOf(chon), ai: hoiDuoc ? 1 : 0 };
       vuaChon = { id: e.id, khoa: e.id + '|' + chon.text };
       g.choose(chon.index);
     }
@@ -1757,7 +1767,7 @@
     const CHUNG = window.__ttlChung || /*CHUNG*/{"mau":[],"so":[],"kn":{}}/*HET*/;
     const coChung = () => Object.keys(CHUNG.kn).length > 0;
     const SO_BAM = 256, SO_VAO = SO_BAM + 9, SO_AN = 16, TOI_DA_MAU = 1500;
-    CFG.hoc = { bat: true, toiThieu: 300, thamDo: 0.1, trung: 0.7, cachBiet: 0.1 };
+    CFG.hoc = { bat: true, toiThieu: 300, thamDo: 0.1, trung: 0.7, cachBiet: 0.1, ro: 1.5, viecDu: 5 };
     try { const b = localStorage.getItem('ttl_hoc_bat'); if (b !== null) CFG.hoc.bat = b === '1'; } catch (e) { /* mặc định */ }
     const doc_ = (k, md) => { try { return JSON.parse(localStorage.getItem(k)) ?? md; } catch (e) { return md; } };
     const ghi_ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* đầy bộ nhớ: bỏ qua, không được làm hỏng ván */ } };
@@ -1767,11 +1777,19 @@
       w: Array.from({ length: SO_AN }, () => Array.from({ length: SO_VAO }, () => (ngauNhien() - 0.5) * 0.2)),
       b: Array(SO_AN).fill(0), v: Array.from({ length: SO_AN }, () => (ngauNhien() - 0.5) * 0.2), c: 0,
     });
-    let mau, net, so, cho = null;
+    let mau, net, so, cho = null, hocViec = {};
+    const soMoi = () => ({ ban: 2, lan: 0, trung: [], dung: [], may: [], tuQuyet: 0 });
     const napHoc = () => {
       mau = doc_('ttl_hoc', []); const n = doc_('ttl_net', null);
       net = n && n.w?.[0]?.length === SO_VAO ? n : mangMoi();
-      so = { trung: [], tuQuyet: 0, ...doc_('ttl_hoc_so', {}) };
+      const cu = doc_('ttl_hoc_so', null);
+      so = { ...soMoi(), ...(cu || {}) };
+      hocViec = doc_('ttl_hoc_viec', null) || structuredClone(CHUNG.viec || {});
+      // bản trước 1.28 học chép theo AI, không theo kết quả: chỉ giữ mẫu có kết quả thật, học lại từ đầu
+      if (cu && cu.ban !== 2) {
+        mau = mau.filter((m) => m[1] === 0); net = mangMoi(); so = soMoi();
+        for (let v = 0; v < 8; v++) for (const m of mau) hocMot(m);
+      }
       // máy mới: học luôn từ mẫu chung
       if (!mau.length && CHUNG.mau.length) {
         mau = CHUNG.mau.slice();
@@ -1781,7 +1799,7 @@
     };
     const luuHoc = () => {
       const tron = (x) => Math.round(x * 1e4) / 1e4;
-      ghi_('ttl_hoc', mau); ghi_('ttl_hoc_so', so);
+      ghi_('ttl_hoc', mau); ghi_('ttl_hoc_so', so); ghi_('ttl_hoc_viec', hocViec);
       ghi_('ttl_net', { w: net.w.map((h) => h.map(tron)), b: net.b.map(tron), v: net.v.map(tron), c: tron(net.c) });
     };
     const bam_ = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) % SO_BAM; };
@@ -1833,11 +1851,13 @@
       // AI chọn: cộng điểm cho phương án được chọn, trừ nhẹ các phương án bị bỏ
       const tron = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 1000) / 1000;
       themMau(cho.x.map((x, i) => (i === cho.chon ? [x, cho.ai, tron(y + (cho.ai ? 0.5 : 0))] : cho.ai ? [x, 1, -0.4] : null)).filter(Boolean));
-      cho = null;
+      cho = null; so.lan++;
       luuHoc(); hienHoc();
     }
-    const daThao = () => mau.length >= CFG.hoc.toiThieu && so.trung.length >= 30 && so.trung.reduce((a, b) => a + b, 0) / so.trung.length >= CFG.hoc.trung;
-    const hocDem = () => ({ mau: mau.length, tuQuyet: so.tuQuyet, soSanh: so.trung.length, trung: so.trung.length ? so.trung.reduce((a, b) => a + b, 0) / so.trung.length : null });
+    const tb = (ds) => (ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null);
+    // tự quyết chỗ không chạy thử được: khi đoán đúng đáp án hơn hẳn may rủi, hoặc trùng AI phần lớn
+    const daThao = () => (so.dung.length >= 40 && tb(so.dung) >= Math.max(0.6, tb(so.may) + 0.2)) || mau.length >= CFG.hoc.toiThieu && so.trung.length >= 30 && so.trung.reduce((a, b) => a + b, 0) / so.trung.length >= CFG.hoc.trung;
+    const hocDem = () => ({ mau: mau.length, lan: so.lan, dung: tb(so.dung), soDung: so.dung.length, may: tb(so.may), viec: Object.values(hocViec).filter((o) => o.n >= CFG.hoc.viecDu).length, viecLan: Object.values(hocViec).reduce((t, o) => t + o.n, 0), tuQuyet: so.tuQuyet, soSanh: so.trung.length, trung: so.trung.length ? so.trung.reduce((a, b) => a + b, 0) / so.trung.length : null });
     let hienHoc = () => {};
     napHoc();
 
@@ -1909,12 +1929,32 @@
     }
     const aiQuyet = () => CFG.ai.quyet && CFG.ai.bat && !!CFG.ai.key;
     // Chọn việc: chỉ hỏi khi không có việc gấp, giữa các việc điểm gần nhau
+    // việc không tốn năm thì làm theo thứ tự, không cần hỏi ai
+    const VIEC_NHANH = /^(Xem |Trò chuyện|Lĩnh|Lập|Thăm dò|Cho ngự linh|Chăm ngự linh|Tính|Tìm|Xếp|Mở bảng|Chuẩn bị|Đi bán bớt đồ)/;
+    const tenViec = (t) => (/^Sự kiện đáng làm/.test(t) ? 'Sự kiện đáng làm' : /bế quan/i.test(t) ? 'Bế quan' : /^(Về|Sang)/.test(t) ? 'Về nơi khác' : /^Đi (hái|mua|bán|làm|săn|dự|tìm|buôn)/.test(t) ? t.split(' ').slice(0, 2).join(' ') : /^Đi /.test(t) ? 'Đi sự kiện' : t.split(' — ')[0].split(' ').slice(0, 4).join(' '));
+    // kết quả một việc: điểm được trên mỗi năm bỏ ra (đã trừ năm), trung bình trượt
+    function ghiViec(t, truoc) {
+      const nam = run().nam - truoc.nam, k = tenViec(t);
+      if (!CFG.hoc.bat || !(nam > 0.05) || run().kiep !== truoc.kiep) return;
+      const d = Math.max(-20, Math.min(20, doChenh(truoc, run()).d + nam + Math.max(0, tongTuVi(run().nhanVat) - tongTuVi(truoc.nhanVat)) * 0.1)) / Math.max(0.5, nam);
+      const o = (hocViec[k] ||= { n: 0, d: 0 });
+      o.n++; o.d += (d - o.d) / Math.min(o.n, 20);
+      o.d = Math.round(o.d * 1000) / 1000;
+    }
     async function quyetViec(ds) {
       const dau = ds[0];
+      if (dau && VIEC_NHANH.test(dau.ten)) return dau;
       if ((!aiQuyet() && !coChung()) || !dau || dau.diem >= 95) return dau;
-      const ung = ds.filter((o) => o.diem >= Math.max(40, dau.diem - 30)).slice(0, 5);
+      const ung = ds.filter((o) => o.diem >= Math.max(40, dau.diem - 30) && !VIEC_NHANH.test(o.ten)).slice(0, 5);
       if (ung.length < 2) return dau;
       const r = run(), nv = r.nhanVat;
+      // đủ kinh nghiệm với mọi loại việc đang xét thì tự quyết theo kết quả đã đo
+      if (CFG.hoc.bat && ung.every((o) => hocViec[tenViec(o.ten)]?.n >= CFG.hoc.viecDu)) {
+        const v = (o) => o.diem + Math.max(-20, Math.min(20, hocViec[tenViec(o.ten)].d * 3)), tot = [...ung].sort((a, b) => v(b) - v(a))[0];
+        so.tuQuyet++; hienHoc();
+        if (tot !== dau) ghi('Tự học chọn: ' + tot.ten + ' (đo được ' + hocViec[tenViec(tot.ten)].d.toFixed(1) + ' điểm mỗi năm)');
+        return tot;
+      }
       const khoa = ['viec', nv.canhGioi, nv.tieuCanhGioi, vungTho(), Math.floor(r.nam / 5), ...ung.map((o) => o.ten)].join('|');
       const moi = !aiNho.has(khoa);
       const n = await hoiSo(khoa, 'Chọn việc nên làm tiếp theo (điểm là mức ưu tiên auto tự chấm).', ung.map((o) => o.ten + (o.lyDo ? ' — ' + o.lyDo : '') + ' [điểm ' + Math.round(o.diem) + ']'));
@@ -2680,7 +2720,8 @@
     function doThuNhap() {
       if (viecTruoc && run().nam - viecTruoc.nam > 0.05) {
         const o = (nhoKH[viecTruoc.ten] ||= { lt: 0, nam: 0 });
-          tieuThoiGian(viecTruoc.ten, run().nam - viecTruoc.nam);
+        tieuThoiGian(viecTruoc.ten, run().nam - viecTruoc.nam);
+        try { if (viecTruoc.r) ghiViec(viecTruoc.ten, viecTruoc.r); } catch (x) { /* bản game khác */ }
         o.lt += cuaCai() - viecTruoc.cc; o.nam += run().nam - viecTruoc.nam;
         try { localStorage.setItem('ttl_thu', JSON.stringify(nhoKH)); } catch (e) { /* bỏ qua */ }
         viecTruoc = null;
@@ -3058,7 +3099,7 @@
       if (!chon) return hoacDung('không còn việc nào nên làm');
       // trong lúc chờ AI, người chơi đã tự làm việc khác hoặc đã bấm Dừng
       if (chon !== ds[0] && (!dangChay || run().nam !== r.nam || run().active)) return;
-      viecTruoc ||= { ten: chon.ten, cc: cuaCai(), nam: run().nam };
+      viecTruoc ||= { ten: chon.ten, cc: cuaCai(), nam: run().nam, r: CFG.hoc.bat ? structuredClone(run()) : null };
       await chon.lam();
     }
 
@@ -3074,17 +3115,21 @@
     hienHoc = () => {
       if (!oHocDem) return;
       const d = hocDem();
-      oHocDem.textContent = 'Học: ' + d.mau + ' mẫu' + (d.trung === null ? '' : ' · trùng AI ' + Math.round(d.trung * 100) + '% (' + d.soSanh + ' lần)') + ' · tự quyết ' + d.tuQuyet + ' lần';
+const pt = (x) => Math.round(x * 100) + '%';
+      oHocDem.textContent = 'Sự kiện: học ' + d.lan + ' lần' + (d.soDung >= 5 ? ' · đoán đúng ' + pt(d.dung) + ' (đoán mò ' + pt(d.may) + ')' : '')
+        + '\nViệc: đo ' + d.viecLan + ' lần, rành ' + d.viec + ' loại\nTự quyết ' + d.tuQuyet + ' lần không hỏi AI';
+      oHocDem.style.whiteSpace = 'pre-line';
+      oHocDem.title = 'Đoán đúng: mạng tự học đoán trúng phương án tốt nhất (biết nhờ chạy thử trên bản sao), tính trên ' + d.soDung + ' lần gần nhất. Đoán mò: tỉ lệ nếu chọn bừa.';
     };
     if (oXuat) oXuat.onclick = (ev) => {
       ev.preventDefault();
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ mau, net, so, quyet: docQuyet() })], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ mau, net, so, viec: hocViec, quyet: docQuyet() })], { type: 'application/json' }));
       a.download = 'tu_tu_luyen_hoc.json'; a.click();
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
