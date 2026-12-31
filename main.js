@@ -546,6 +546,14 @@
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
   window.__ttlKeHoach = {
+    // Chọn đợt tuyển đồ còn kịp. xep: tên tông theo thứ tự hợp nhất; daThi: slot -> năm đã dự
+    chonDot(ds, nam, xep, daThi) {
+      const toi = (d) => Math.max(d.tu, nam + d.di);
+      const kip = ds.filter((d) => nam + d.di <= d.den - 0.05 && !(daThi[d.slot] >= d.tu - 0.01));
+      const hang = (d) => { const i = xep.indexOf(d.ten); return i < 0 ? xep.length : i; };
+      const gan = kip.filter((d) => toi(d) <= nam + 8);
+      return (gan.length ? gan.sort((a, b) => hang(a) - hang(b) || toi(a) - toi(b)) : kip.sort((a, b) => toi(a) - toi(b)))[0] || null;
+    },
     // Vùng đỏ: đan nâng phẩm không còn đáng tiền và năm đường
     locKeHoach(kh, vung) {
       if (vung !== 'do' || !kh) return kh;
@@ -943,7 +951,11 @@
       // Không chọn mốc "tới tiểu cảnh giới / cạn lịch luyện": có lần ngồi 70 năm. Mỗi lần 5 năm rồi phân tích lại.
       const pha = ketBinhCanh() && chonMuc('phá bình cảnh');
       if (pha) pha.click();
-      else { chonMuc('Tự chọn')?.click(); await ngu(150); bam('5 năm'); }
+      else {
+        chonMuc('Tự chọn')?.click(); await ngu(150);
+        const cho = dangChoTuyen();
+        if (!(cho && cho.tu - run().nam < 5 && bam('1 năm'))) bam('5 năm');
+      }
       await ngu(250);
       if (!bam('Nhập định')) return false;
       lanBeQuan = run().nam;
@@ -1248,11 +1260,11 @@
       return ung[n];
     }
     // Chọn tông trong danh sách mod đã xếp; '' là AI khuyên chưa vào tông nào
-    async function quyetTong(dong) {
+    async function quyetTong(dong, batBuoc) {
       const ds = dong.slice(0, 5), ten_ = (t) => t.split(' · ')[0].trim();
       if (!ds.length) return null;
       if (!aiQuyet()) return ten_(ds[0]);
-      const n = await hoiSo(['tong', run().nhanVat.canhGioi, ...ds.map(ten_)].join('|'), 'Chọn tông môn để gia nhập (danh sách mod đã xếp hạng, đầu là hợp nhất).', [...ds, 'Chưa vào tông nào, tiếp tục làm tán tu']);
+      const n = await hoiSo(['tong', run().nhanVat.canhGioi, ...ds.map(ten_)].join('|'), 'Chọn tông môn để gia nhập (danh sách mod đã xếp hạng, đầu là hợp nhất).', batBuoc ? ds : [...ds, 'Chưa vào tông nào, tiếp tục làm tán tu']);
       return n === null ? ten_(ds[0]) : n === ds.length ? '' : ten_(ds[n]);
     }
 
@@ -1442,7 +1454,7 @@
       if (!chon?.length) return ghi('Chưa đọc được bảng tông môn của mod, năm sau hỏi lại');
       const tong = await quyetTong(chon);
       if (tong === '') { o.hoi = run().nam + 4; ghiTong(o); return ghi('AI khuyên chưa vào tông nào, vài năm nữa xét lại'); }
-      o.ten = tong; ghiTong(o);
+      o.ten = tong; o.xep = chon.map((t) => t.split(' · ')[0].trim()); ghiTong(o);
       ghi('Chọn tông môn' + (aiQuyet() ? ' (AI)' : ' (mod xếp đầu)') + ': ' + tong);
     }
     const congTong = () => g.gateView?.() || null; // đang đứng ngoài cổng (thành, tông môn)
@@ -1453,15 +1465,78 @@
       const mo = (g.encounterView()?.choices || []).filter((c) => c.available && CACH_NHAP.some((m) => m.test(c.text)));
       const chuaThu = mo.filter((c) => !(o.da || []).includes(c.text))
         .sort((p, q) => CACH_NHAP.findIndex((m) => m.test(p.text)) - CACH_NHAP.findIndex((m) => m.test(q.text)));
-      const c = chuaThu[0];
+      // chạy thử được thì chọn cửa đậu với bậc cao nhất
+      let c = chuaThu[0];
+      if (chayThuDuoc() && chuaThu.length > 1) {
+        const bac = (x) => { try { const t = thu(run(), x.index).tongMon; return t ? (t.capBac ?? 0) : -1; } catch (e) { return -1; } };
+        const diemCua = new Map(chuaThu.map((x) => [x, bac(x)]));
+        c = [...chuaThu].sort((p, q) => diemCua.get(q) - diemCua.get(p))[0];
+      }
       if (c) { ghi('Xin nhập tông: ' + sach(c.text)); g.choose(c.index); await ngu(900); }
       if (g.tongMonView()) return ghi('Đã gia nhập tông môn');
       o.da = [...(o.da || []), ...(c ? [c.text] : [])];
       if (chuaThu.length < 2) o.het = [...(o.het || []), ma]; // cửa này hết cách, thử cửa kia
       ghiTong(o);
     }
+    // Lịch tuyển đồ game đã gieo sẵn: đợt đang mở (dangDien) và đợt sắp mở (lich)
+    function dsDot() {
+      const r = run(), w = r.theGioi || {}, ma = 'world.tong_mon_tuyen_do';
+      const tho = [...(w.dangDien || []).filter((x) => x.id === ma).map((x) => ({ slot: x.slot, tu: x.tuNam, den: x.denNam })),
+        ...Object.entries(w.lich || {}).filter(([k]) => k.startsWith(ma + '@')).map(([k, tu]) => ({ slot: k.split('@')[1], tu, den: tu + 0.5 }))];
+      const o = nhoTong(), chi = CFG.tongMon.trim();
+      return tho.map((d) => ({ ...d, ten: tt.placeName(d.slot) }))
+        .filter((d) => (!chi || d.ten === chi) && !(o.mu || []).includes(d.ten) && !conMu(d.slot) && !g.travelBlockReason(d.slot))
+        .map((d) => ({ ...d, di: d.slot === r.viTri ? 0 : g.travelYears(d.slot) }));
+    }
+    const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
+    function dotDich() {
+      if (!conVaoTong()) return null;
+      const o = nhoTong(), r = run(), ds = dsDot(), daThi = r.sectAdmissionAttempts || {};
+      // đợt AI đã chọn còn kịp thì giữ
+      const giu = o.dot && ds.find((d) => d.slot === o.dot.slot && Math.abs(d.tu - o.dot.tu) < 0.6);
+      const xep = [o.ten, ...(o.xep || [])].filter(Boolean);
+      return (giu && window.__ttlKeHoach.chonDot([giu], r.nam, xep, daThi)) || window.__ttlKeHoach.chonDot(ds, r.nam, xep, daThi);
+    }
+    const nhacTong = () => {
+      const d = dotDich();
+      return d ? 'Tuyển đồ: ' + d.ten + ' năm ' + Math.floor(d.tu) + ' (đường ' + d.di.toFixed(1) + ' năm)' : '';
+    };
+    // đã tới nơi, đợi đại hội mở
+    const dangChoTuyen = () => { const d = dotDich(); return d && run().viTri === d.slot && run().nam < d.tu && d.tu - run().nam <= 6 ? d : null; };
+    async function chonDotAI() {
+      const r = run(), o = nhoTong(), daThi = r.sectAdmissionAttempts || {};
+      const ds = dsDot().filter((d) => window.__ttlKeHoach.chonDot([d], r.nam, [], daThi) && d.tu <= r.nam + 8)
+        .sort((a, b) => a.tu - b.tu).slice(0, 5);
+      const dong = ds.map((d) => d.ten + ' · mở năm ' + Math.floor(d.tu) + ', đường ' + d.di.toFixed(1) + ' năm' + (d.ten === o.ten ? ', mod đánh giá hợp nhất' : '') );
+      const ten_ = ds.length > 1 ? await quyetTong(dong, true) : ds[0]?.ten;
+      const d = ds.find((x) => x.ten === ten_) || ds[0];
+      if (!d) return;
+      ghiTong({ ...nhoTong(), dot: { slot: d.slot, tu: d.tu }, dotAI: r.nam });
+      ghi('Chọn đợt tuyển đồ: ' + d.ten + ' năm ' + Math.floor(d.tu));
+    }
+    function ungVienDot(them) {
+      const r = run(), o = nhoTong();
+      const d = dotDich();
+      if (!d) return;
+      if (aiQuyet() && !CFG.tongMon.trim() && r.nam - (o.dotAI ?? -99) >= 5) them(96, 'Chọn đợt tuyển đồ', 'AI chọn tông còn kịp dự', chonDotAI);
+      if (r.viTri !== d.slot) {
+        // đi sớm hơn một lần bế quan 5 năm để không lỡ
+        if (r.nam >= d.tu - d.di - 5) them(98, 'Đi dự tuyển đồ ' + d.ten, 'đại hội năm ' + Math.floor(d.tu), () => di(d.slot, 'tuyển đồ'));
+        return;
+      }
+      const cong = congTong();
+      const hd = (cong ? cong.activities || [] : g.placeView()?.hoatDong || []).map((x) => x.id);
+      if (hd.includes('ev.tuyen_do_dai_hoi')) them(99, 'Xin nhập tông', d.ten + ' đang tuyển', () => xinNhapTong('ev.tuyen_do_dai_hoi'));
+    }
+
     function ungVienTong(them) {
       const r = run(), nv = r.nhanVat;
+      // game có lịch tuyển đồ thì đi theo lịch
+      if (Object.keys(r.theGioi?.lich || {}).some((k) => k.startsWith('world.tong_mon_tuyen_do@'))
+        || (r.theGioi?.dangDien || []).some((x) => x.id === 'world.tong_mon_tuyen_do')) {
+        if (conVaoTong() && !nhoTong().xep && !CFG.tongMon.trim() && troLy() && r.nam - (nhoTong().hoi ?? -99) >= 1) them(92, 'Chọn tông môn', 'hỏi mod tông nào hợp nhất', chonTong);
+        return ungVienDot(them);
+      }
       if (!CFG.tuVaoTong || nv.canhGioi > 1 || typeof g.tongMonView !== 'function' || g.tongMonView()) return;
       const o = nhoTong(), dich = CFG.tongMon.trim() || o.ten;
       if (!dich) {
@@ -1752,7 +1827,7 @@
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
     const dangCho = () => { const p = kh()?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
-    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
+    const diDuoc = (k) => { const cho = dangCho() || dangChoTuyen()?.slot; if (cho && k !== cho) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm; };
     // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
     const chanDi = new Map();
     const conMu = (k) => run().nam < (chanDi.get(run().seed + '|' + run().kiep + '|' + k) ?? -99);
@@ -2054,7 +2129,7 @@
       // thọ gấp: bỏ việc đi xa tốn năm mà không thêm tu vi
       if (vung === 'do') for (let i = ds.length - 1; i >= 0; i--) if (/^Đi (bán đồ quý|buôn)/.test(ds[i].ten)) ds.splice(i, 1);
       ds.sort((a, b) => b.diem - a.diem);
-      phanTichEl.textContent = (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + TEN_VUNG[vung] + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
+      phanTichEl.textContent = (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + TEN_VUNG[vung] + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
       return ds;
     }
 
@@ -2110,11 +2185,11 @@
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
+    window.__tuTuLuyen = { nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, xoa: () => { mau = []; net = mangMoi(); so = { trung: [], tuQuyet: 0 }; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); } };
   }
 
   (window.tuTienMods ??= []).push({
-    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.11.0', apiVersion: 1,
+    id: 'tu_tu_luyen', name: 'Tự Tu Luyện', version: '1.12.0', apiVersion: 1,
     author: 'Hao', description: 'Phân tích việc làm được rồi chọn: đột phá, kinh mạch, lộ trình, chữa thương, treo thưởng, sự kiện, mua bán, bế quan. Tận dụng mod Trợ Lý nếu có.',
     ready(tt) { khoiDong(tt); },
   });
