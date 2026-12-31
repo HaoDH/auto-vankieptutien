@@ -52,6 +52,9 @@ Người cài bản mới sẽ có sẵn mẫu học và các lựa chọn đã 
 - Từ Trúc Cơ: tự chọn, mua (hoặc đặt) một pháp khí làm bản mệnh, luyện rồi nuôi dần (khắc văn, nâng phẩm). Việc này đốt thọ, auto chỉ dùng phần thọ dư. Tắt bằng `nuoiBanMenh: false` trong CFG.
 - Từ Kết Đan: thấy dị hỏa trong tầm thì chạy thử từng cách lấy, chỉ đi khi có cách an toàn. Phần này chưa lấy được thật lần nào trong game.
 
+## Vẽ phù bán
+Thiếu linh thạch thì auto tìm trấn bán đủ bút, công thức và nguyên liệu, vẽ phù rồi bán ngay tại đó (tối đa hai chuyến sau mỗi lần bế quan). Lãi tính trước theo tỉ lệ thành và giá tiệm trả. Phù đánh được thì giữ lại 5 lá. Tắt bằng `vePhuBan: false` trong CFG.
+
 ## Bình cảnh
 Ở ải, tu vi chỉ thấm 1/10. Có đan / yêu tài đúng cảnh giới thì dùng; chưa có thì tìm mua, săn con rơi món đó (chỉ khi chắc thắng) và làm sự kiện. Chỉ ngồi chay khi còn không quá 3 năm là vỡ ải, hoặc không còn việc nào khác.
 
