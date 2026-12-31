@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.39.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.39.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -2004,6 +2004,7 @@
       return true;
     }
 
+    const CT_TEN = () => new Set(Object.keys(run().nhanVat.tuiDo).map(ten));
     // Trận khó thắng: bỏ chạy, chỉ ném nguyên liệu và linh dược; không bao giờ đốt thọ (huyết độn)
     async function boChay() {
       if (!nut('Ném đồ dụ địch')) { // bảng thoát có thể đang mở sẵn
@@ -2027,15 +2028,22 @@
       }).filter(Boolean);
       const boDuoc = new Set(Object.keys(run().nhanVat.tuiDo)
         .filter((id) => ['nguyen_lieu', 'linh_duoc'].includes(vatC(id).loai) && !lieuNL().includes(ten(id))).map(ten));
-      const chon = gia && window.__ttlKeHoach.chonDoNem(hang.filter((h) => boDuoc.has(h.ten)), Number(gia[1].replace(/\./g, '')));
+      // món không mua lại được (dị hỏa đã luyện, bản mệnh, đan đột phá, món lộ trình): chỉ ném khi không còn gì khác
+      const quy = new Set(Object.keys(run().nhanVat.tuiDo).filter((id) => { const v = vatC(id); return v.loai === 'di_hoa' || v.dot_pha || id === run().nhanVat.natal?.item || id === menhGiu || canKiem.includes(ten(id)) || manh().some((m) => m.item === id); }).map(ten));
+      const mucGia = gia && Number(gia[1].replace(/\./g, '')), dsNem = hang.filter((h) => CT_TEN().has(h.ten)).map((h) => ({ ...h, so: Math.min(h.so, 12) }));
+      const chon = gia && (window.__ttlKeHoach.chonDoNem(dsNem.filter((h) => boDuoc.has(h.ten)), mucGia) || window.__ttlKeHoach.chonDoNem(dsNem.filter((h) => !quy.has(h.ten)), mucGia));
       // không đủ đồ, hoặc ném đồ mà game chưa báo chắc thoát: để game tự chọn đủ giá (linh thạch trước)
       const nemLT = async () => {
         if (!nut('Ném vừa đủ')) { bam('Ném đồ dụ địch'); await ngu(600); }
+        const tuiTruoc = { ...run().nhanVat.tuiDo };
         if (bam('Ném vừa đủ')) {
           await ngu(500);
           if (/chắc chắn thoát/.test(document.body.innerText) && bam('Ném và bỏ chạy')) {
             await ngu(1500);
-            if (!run().tran) { ghi('Trận chắc thua: ném đồ để thoát'); return true; }
+            if (!run().tran) {
+              const mat = Object.entries(tuiTruoc).filter(([id, n]) => (run().nhanVat.tuiDo[id] || 0) < n).map(([id]) => ten(id));
+              ghi('Trận chắc thua: ném ' + (mat.join(', ') || 'linh thạch') + ' để thoát'); return true;
+            }
           }
         }
         bam('Thôi'); return false;
