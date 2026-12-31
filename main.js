@@ -1723,7 +1723,7 @@
     }
     function ungVienTienHoa(them) {
       const r = run(), nv = r.nhanVat;
-      if (!coLoi() || !K().evolveBranches || !(nv.linhThach >= 1200) || r.nam - tienHoa.nam < 10) return;
+      if (!coLoi() || !K().evolveBranches || !(nv.linhThach - conNo() - giuThue() >= 1200) || r.nam - tienHoa.nam < 10) return;
       const f = (nv.familiars || []).find((x) => x.id === nv.petSlot);
       if (f && f.realm < Math.min(3, nv.canhGioi) && f.stage === 3) them(99.3, 'Tấn giai ngự linh', 'thêm sức cho trận thường', tienHoaNL);
       if (r.nam - timTrung >= 25 && thieuCon()) them(98.3, 'Tìm trứng ngự linh', 'tâm pháp đang mở thêm chỗ cho ngự linh', timTrungNL);
@@ -1862,7 +1862,9 @@
     // linh thạch trong tay cộng đồ dư sắp bán (tiệm trả chừng 35–40% giá gốc)
     // phần còn phải trả cho các đơn đã đặt ở tiệm (đơn tiệm không tìm được thì tự hoàn cọc)
     const conNo = () => (run().orders || []).reduce((t, d) => t + (d.found === false ? 0 : d.rest || 0), 0);
-    const vonCo = () => run().nhanVat.linhThach - conNo() + (moRong?.giaDu?.() || 0) * 0.35;
+    // sắp đủ tu vi thì khóa tiền mượn linh mạch, không tiêu vào việc khác
+    const giuThue = () => (keMoc?.thue && keMoc.khoa === khoaMoc() && (quyThoi()?.toiThieu ?? 999) <= 25 ? keMoc.thue : 0);
+    const vonCo = () => run().nhanVat.linhThach - conNo() - giuThue() + (moRong?.giaDu?.() || 0) * 0.35;
     const dangMuaO = () => conMua().some((x) => x.slot === run().viTri);
     async function timNoiBanDan() {
       const r = run(), nv = r.nhanVat, can = danCanMua(), ds = [];
