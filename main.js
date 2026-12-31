@@ -1232,7 +1232,7 @@
       return nhoCho.get(khoa);
     }
     const choNgoi = () => choTotNhat('ngoi', (k) => thuNgoi(run(), k).tv);
-    const choDP = () => choTotNhat('dp', (k) => trenBanSao((s) => { s.viTri = k; }, (c) => K().breakthroughChance(c, { dan: [], thieuDot: 0 })));
+    const choDP = () => choTotNhat('dp', (k) => trenBanSao((s) => { s.viTri = k; if (s.nhanVat.canhGioi >= 4) s.nhanVat.linhThach = 1e7; }, (c, s) => K().breakthroughChance(c, { dan: [], thieuDot: 0, ...(s.nhanVat.canhGioi >= 4 && K().siteRentOffer?.(c) ? { siteRent: true } : {}) })));
     // Tìm nơi khai phủ: thử khai trên bản sao ở mọi nơi đã biết trong tầm
     let dong = { khoa: '', nam: -99, dich: null };
     async function timDongPhu() {
