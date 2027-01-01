@@ -2298,6 +2298,16 @@
       if (!tot) return null;
       const nv = nvThu([]); nv.kinhMach.manh = tot.manh; return { manh: tot.manh, dp: Math.min(0.2, K().tinhKinhMach(nv, g.env.content).biDong?.dot_pha || 0), t: tot.t };
     }
+    // Chủ động trượt để đổi số gieo: mỗi lần trượt trừ thêm 5% tỉ lệ, mất một phần năm tu vi và một tới ba năm. Chỉ đáng khi trong ba số kế có số
+    // vượt được bằng tỉ lệ đã trừ, và mỗi cảnh giới không quá hai lần; không thì cứ tu lên Đại viên mãn
+    const khoaTr = () => [run().seed, run().kiep, run().nhanVat.canhGioi].join('|');
+    const soTr = () => { try { const o = JSON.parse(localStorage.getItem('ttl_truot') || 'null'); return o?.k === khoaTr() ? o.n : 0; } catch (x) { return 0; } };
+    const ghiTr = () => { try { localStorage.setItem('ttl_truot', JSON.stringify({ k: khoaTr(), n: soTr() + 1 })); } catch (x) { /* đầy */ } if (keMoc) keMoc.khoa = ''; };
+    function dangTruot(m) {
+      if (!m || soTr() >= 2 || thoCon() < 25) return false;
+      const qua = (ti, ds) => ti > 0 && (ds || []).slice(1, 4).some((x, i) => ti - 0.05 * (i + 1) > x);
+      return qua(m.dinh, m.gieoD) || qua(m.hau, m.gieoH);
+    }
     async function lapMoc() {
       keMoc = { khoa: khoaMoc(), nam: run().nam, moc: 'dinh' };
       await doBanDan();
@@ -2329,7 +2339,7 @@
         Object.assign(keMoc, { can, dinh, hau, moc: ngo || (coLoi() && vungTho() !== 'do') ? 'dinh' : window.__ttlKeHoach.chonMoc({ can, dinh, hau, namDinh: loTrinh()?.ngoi, con: thoCon() }) });
         // có lần trượt an toàn nào đưa tới số dễ hơn, hoặc cho phẩm cao hơn, thì chủ động trượt trước
         keMoc.truot = 0;
-        if (coLoi() && keMoc.moc === 'dinh' && can.dinh !== null && thoCon() > 60) {
+        if (coLoi() && keMoc.moc === 'dinh' && can.dinh !== null && thoCon() > 60 && soTr() < 2) {
           let tot = { i: 0, muc: mucQua(can.dinh, dan, bo?.manh), hut: can.dinh - dinh, can: can.dinh, dinh };
           const ds = moTruot(2); let phat = 0;
           for (const [n, t] of ds.entries()) {
@@ -2343,7 +2353,8 @@
         }
         const i = keMoc.moc === 'dinh' ? 0 : 1, canM = i ? can.hau : can.dinh, boM = bo && (i ? bo.hau : bo.dinh);
         keMoc.bo = bo && canM !== null && nen[i] <= canM + 0.02 && boM > nen[i] + 0.005 ? bo.manh : null;
-        keMoc.gieoD = d;
+        keMoc.gieoD = d; keMoc.gieoH = h;
+        if (keMoc.moc === 'gieo' && coLoi() && !dangTruot(keMoc)) keMoc.moc = 'dinh'; // trượt nữa chỉ tụt tỉ lệ: tu tiếp lên Đại viên mãn
         keMoc.thieu = canM !== null ? Math.max(0, canM + (coLoi() ? 0.003 : 0.02) - (i ? hau : dinh)) : 0;
         const pt = (v) => (v === null ? '?' : (v * 100).toFixed(1) + '%');
         ghi('Mốc đột phá: Hậu kỳ gom được ' + pt(hau) + ' / cần ' + pt(can.hau) + '; Đại viên mãn ' + pt(dinh) + ' / cần ' + pt(can.dinh) + ' → '
@@ -3969,7 +3980,7 @@
           await chonTranPham('Không giới hạn');
           if (!tamMaCho(null)) { bam('Thôi'); return; }
           ghi('Chủ động trượt để sang số dễ hơn (đã chơi thử: không chết, số kế ' + (m.ke * 100).toFixed(1) + '%)');
-          soTruot++; nut('Xung kích (')?.click(); return;
+          soTruot++; ghiTr(); nut('Xung kích (')?.click(); return;
         }
         keMoc.truot = 0; keMoc.nam = -99; bam('Thôi'); ghi('Chủ động trượt: thử lại thấy không an toàn, bỏ'); return;
       }
@@ -4012,11 +4023,11 @@
       let chet = 1;
       try { g.read((c) => { chet = K().chuanBiDotPha(c).deathOnFail ?? 1; }); } catch (x) { /* không đọc được */ }
       // mỗi lần trượt trừ thêm 5%: chỉ thử khi trong ba số kế có số vượt được bằng tỉ lệ đã trừ
-      const dang = !coLoi() || keMoc?.moc !== 'dinh' || !keMoc.gieoD || (keMoc.dinh <= keMoc.can.dinh && keMoc.gieoD.slice(1, 4).some((x, i) => keMoc.dinh - 0.05 * (i + 1) > x));
+      const dang = !coLoi() ? soTruot < 2 : !!keMoc?.can && (keMoc.moc !== 'dinh' || keMoc.dinh <= keMoc.can.dinh) && dangTruot(keMoc);
       if (dang && (!giuPham || (coLoi() && keMoc?.moc === 'dinh' && tiLeHien() <= can)) && (soThieu >= 2 || keMoc?.moc === 'gieo' || (coLoi() && keMoc?.moc === 'dinh' && keMoc.gieoD)) && chet === 0 && thoCon() > (coLoi() ? 15 : 40) && !conMua().length && nut('Xung kích (')) {
         for (const [i] of oDan()) if (i.checked && !i.disabled) { i.click(); await ngu(200); }
         if (!tamMaCho('Tối đa Hạ')) { bam('Thôi'); return; }
-        soThieu = 0; soTruot++; ghi('Thử để đổi lượt gieo: ' + tiLeHien() + '%, trượt không chết'); nut('Xung kích (')?.click(); return;
+        soThieu = 0; soTruot++; ghiTr(); ghi('Thử để đổi lượt gieo (lần ' + soTr() + ', tối đa 2): ' + tiLeHien() + '%, trượt không chết'); nut('Xung kích (')?.click(); return;
       }
       namBoDotPha = Math.floor(run().nam); bam('Thôi');
     }
