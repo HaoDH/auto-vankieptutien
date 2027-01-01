@@ -2103,7 +2103,7 @@
       sao.viTri = choDP() || sao.viTri; delete sao.active;
       if (bo) { nv.kinhMach.manh = bo.map((m) => ({ ...m })); for (const m of bo) nv.tuiDo[m.item] = Math.max(1, nv.tuiDo[m.item] || 0); }
       nv.tieuCanhGioi = tieu; nv.tuVi = K().cultivationNeeded(nv.canhGioi, tieu);
-      if (tuVi0 !== nv.tuVi) nv.thuongThe = 0; // còn phải ngồi lâu mới tới mốc: lúc đó vết thương đã lành
+      if (tuVi0 !== nv.tuVi || coLoi()) nv.thuongThe = 0; // vết thương chữa vài tháng là lành, đừng lập kế hoạch theo lúc đang đau
       nv.binhCanh = tieu === 3 ? K().bottleneckThreshold(nv) || 0 : 0;
       for (const d of dan) nv.tuiDo[d.id] = 1;
       if (thue) nv.linhThach = 1e7;
@@ -4855,7 +4855,10 @@
     }
     const donTong = () => donKy(0);
     const nvDon = () => coLoi() && run().nhanVat.canhGioi >= 2 && !!(gomBac() || dichCongHien()?.dot);
+    // đủ tỉ lệ rồi, chỉ còn thiếu tiền mượn linh mạch: giữ linh thạch, đừng mua gì khác
+    const chiThieuTien = () => coLoi() && tronTu() && keMoc?.khoa === khoaMoc() && keMoc.thieu === 0 && keMoc.thue > run().nhanVat.linhThach;
     async function timHangDon() {
+      if (chiThieuTien()) { timDon = kyDon(); return; }
       timDon = kyDon(); const nk = [];
       for (const d of [donKy(0), donKy(1)]) {
         if (!d || !d.thieu) continue;
