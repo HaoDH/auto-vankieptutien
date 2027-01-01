@@ -6425,10 +6425,10 @@
       const r = run(), khoa = [r.seed, r.viTri, r.nhanVat.canhGioi, Math.floor(r.nam)].join('|'); if (xaNho.k === khoa) return xaNho.x;
       let x = null;
       try {
-        const ds = trenBanSao((s) => { delete s.tran; delete s.active; }, (c, s) => { const ra = []; for (const w of c.world.slots) { s.viTri = w.id; try { const p = K().prepareSeclusion(c); if (!p.chan && p.tuViNam > 0) ra.push({ k: w.id, tv: p.tuViNam }); } catch (e) { /* nơi lạ */ } } return ra; });
-        for (const o of ds) { if (o.k === r.viTri || r.nam - (noiChan.get(o.k) ?? -99) < 5) continue; let y = 99; try { y = g.travelYears(o.k); } catch (e) { continue; } if (y > Math.min(8, thoCon() / 5)) continue; const d = o.tv * 10 / (10 + y * 3); if (!x || d > x.d) { if (g.travelBlockReason(o.k)) continue; x = { ...o, di: y, d }; } }
+        const ds = trenBanSao((s) => { delete s.tran; delete s.active; }, (c, s) => { const ra = []; for (const w of c.world.slots) { s.viTri = w.id; try { const p = K().prepareSeclusion(c); if (!p.chan && p.tuViNam > 0 && anToan(w.id)) ra.push({ k: w.id, tv: p.tuViNam }); } catch (e) { /* nơi lạ */ } } return ra; });
+        for (const o of ds) { if (o.k === r.viTri || r.nam - (noiChan.get(o.k) ?? -99) < 5) continue; let y = 99; try { y = g.travelYears(o.k); } catch (e) { continue; } if (y > Math.min(8, thoCon() / 5)) continue; const d = r.nhanVat.canhGioi === 0 ? -(y + Math.max(0, K().cultivationNeeded(0, 0) - r.nhanVat.tuVi) / o.tv) : o.tv * 10 / (10 + y * 3); if (!x || d > x.d) { if (g.travelBlockReason(o.k)) continue; x = { ...o, di: y, d }; } }
         const biet = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()], tap = new Set(ds.map((o) => o.k));
-        if (x && biet.some((k) => k && k !== r.viTri && tap.has(k) && anToan(k) && diDuoc(k) && g.travelYears(k) <= 3)) x = null; // gần đây vẫn có nơi, luật cũ lo
+        if (x && r.nhanVat.canhGioi > 0 && biet.some((k) => k && k !== r.viTri && tap.has(k) && anToan(k) && diDuoc(k) && g.travelYears(k) <= 3)) x = null; // gần đây vẫn có nơi, luật cũ lo
       } catch (e) { x = null; }
       xaNho = { k: khoa, x }; return x;
     }
@@ -6641,6 +6641,21 @@
       return k;
     }
 
+    // Phàm nhân: lên Luyện Khí sớm nhất. Luyện Khí không chấm phẩm nên vội không mất gì, mà thọ từ 70 lên 120 và bớt gần nửa số tử địa.
+    // Chỉ thiếu 20 tu vi, ngồi vài năm là đủ: ngồi được thì ngồi ngay, không được thì đi nơi gần nhất ngồi được; đại hội tuyển đồ chỉ dự khi sát bên
+    function uuTienPham(ds) {
+      const r = run(), nv = r.nhanVat;
+      for (const o of ds) if (/^Đi dự tuyển đồ/.test(o.ten)) { const d = dotDich(); if (d && d.di <= 0.5 && d.tu - d.di <= r.nam + 0.3) o.diem = 99; else o.diem = 5; }
+      if (ds.some((o) => o.ten === 'Đột phá' && o.diem >= 99)) return;
+      const laCP = (id) => vatC(id).loai === 'cong_phap', thieuCP = window.__ttlKeHoach.thieuCongPhap(nv, laCP);
+      if (thieuCP && Object.keys(nv.tuiDo).some((id) => nv.tuiDo[id] > 0 && laCP(id))) { const x = ds.find((o) => o.ten === 'Xếp kinh mạch'); if (x) { x.diem = 99.5; return; } }
+      if (thieuCP && ['vo', 'phe'].includes(nv.linhCan?.pham)) return; // không linh căn mà chưa có công pháp thì ngồi cũng không đột phá được: tìm công pháp trước
+      if (!(K().cultivationNeeded(0, 0) - nv.tuVi > 0)) return;
+      // cạn lịch luyện thì ngồi chỉ còn nửa tốc độ: sự kiện ngay tại chỗ hồi lịch luyện được làm trước
+      if (!((nv.lichLuyen || 0) > 0.3)) for (const o of ds) if (/hồi lịch luyện/.test(o.lyDo || '') && !/^(Đi|Về|Sang) /.test(o.ten) && o.diem >= 60) o.diem = Math.max(o.diem, 98.5);
+      if (anToan(r.viTri) && !chanBeQuan()) { const x = ds.find((o) => o.ten === 'Bế quan'); if (x) x.diem = Math.max(x.diem, 98); else ds.push({ diem: 98, ten: 'Bế quan', lyDo: 'phàm nhân: đủ tu vi là lên Luyện Khí', lam: beQuan }); return; }
+      const xa = noiNgoiXa(); if (xa) ds.push({ diem: 98, ten: 'Đi ' + tt.placeName(xa.k) + ' bế quan', lyDo: 'phàm nhân: nơi gần nhất ngồi được, ' + xa.tv.toFixed(1) + ' tu vi / năm, đường ' + xa.di.toFixed(1) + ' năm', lam: () => di(xa.k, 'tìm nơi bế quan') });
+    }
     function phanTich() {
       chotHoc();
       const r = run(), nv = r.nhanVat, ds = [];
@@ -6817,7 +6832,7 @@
 
       const chanBQ = chanBeQuan();
       // sinh ở vùng nguy hiểm thì mọi nơi đã biết quanh đây đều là tử địa: phải đi xa tới nơi ngồi được, kẻo già mà vẫn chưa nhập đạo
-      if (chanBQ && coLoi() && !tronTu()) { const xa = noiNgoiXa(); if (xa) them(nv.canhGioi === 0 ? 98.5 : 93, 'Đi ' + tt.placeName(xa.k) + ' bế quan', 'quanh đây toàn tử địa, nơi này ngồi được ' + xa.tv.toFixed(1) + ' tu vi / năm, đường ' + xa.di.toFixed(1) + ' năm', () => di(xa.k, 'tìm nơi bế quan')); }
+      if (chanBQ && coLoi() && !tronTu() && nv.canhGioi > 0) { const xa = noiNgoiXa(); if (xa) them(nv.canhGioi === 0 ? 98.5 : 93, 'Đi ' + tt.placeName(xa.k) + ' bế quan', 'quanh đây toàn tử địa, nơi này ngồi được ' + xa.tv.toFixed(1) + ' tu vi / năm, đường ' + xa.di.toFixed(1) + ' năm', () => di(xa.k, 'tìm nơi bế quan')); }
       // Sự kiện, hái thuốc (từ 45 điểm) đi trước; chỉ ưu tiên ngồi khi đã lâu chưa bế quan mà lịch luyện còn dồn
       const lauChuaNgoi = r.nam - lanBeQuan >= 15 && ll >= 2;
       const voDuyen = nv.linhCan?.pham === 'vo' && window.__ttlKeHoach.thieuCongPhap(nv, (id) => vatC(id).loai === 'cong_phap'); // ngồi cũng không đột phá được
@@ -6934,6 +6949,7 @@
           }
         }
       }
+      if (nv.canhGioi === 0 && coLoi()) uuTienPham(ds);
       ds.sort((a, b) => b.diem - a.diem);
       const chuGio = dongGio();
       phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + (vung === 'do' && nv.tieuCanhGioi < 2 && lt.con > 100 ? 'cam: đủ thọ nhưng phải tu nhanh hơn, dồn cho tăng tốc, chưa hạ phẩm' : TEN_VUNG[vung]) + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + (nhacLuat() ? nhacLuat() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
