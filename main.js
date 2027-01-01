@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.42.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.42.3'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1885,8 +1885,8 @@
       if (!coLoi() || !K().evolveBranches || nv.canhGioi < 1 || vungTho() === 'do') return;
       const du = tienRanh(), f = r.nam - tienHoa.nam >= 10 && conTien();
       // so với giá nguyên liệu thật: cấp thấp chỉ vài chục linh thạch
-      if (f && du >= Math.max(60, giaTien(f) * 2)) them(99.3, 'Tấn giai ngự linh', 'thêm sức cho trận thường', tienHoaNL);
-      if (du >= 150 && r.nam - timTrung >= (du >= 1200 ? 25 : 15) && thieuCon()) them(98.3, 'Tìm trứng ngự linh', 'tâm pháp đang mở thêm chỗ cho ngự linh', timTrungNL);
+      if (f && du >= Math.max(60, giaTien(f) * 2)) them(giaTien(f) * 5 <= du ? 99.605 : 99.3, 'Tấn giai ngự linh', 'thêm sức cho trận thường', tienHoaNL);
+      if (du >= 150 && r.nam - timTrung >= (du >= 1200 ? 25 : 15) && thieuCon()) them(du >= 400 && vungTho() === 'xanh' ? 99.604 : 98.3, 'Tìm trứng ngự linh', 'tâm pháp đang mở thêm chỗ cho ngự linh', timTrungNL);
     }
     // Tâm pháp ngự linh đang đặt mở được loại nào thì kiếm trứng loại đó: thêm con ra trận mà không tốn ô kinh mạch
     let timTrung = -99;
@@ -1936,6 +1936,26 @@
       } catch (x) { /* bản game khác */ }
       if (tt.state().error) g.clearError();
       if (lam.length) { const b = loi('familiar/slots').budgetUsage(run().nhanVat, ct); ghi('Ngự linh đi theo: ' + lam.join(', ') + ' (ngự lực ' + b.used + '/' + b.budget + ')'); }
+    }
+    // Ấp trứng, luyện cổ thẳng qua game: không tốn năm nào, có trứng hợp và đủ tiền là làm
+    let namAp = -99;
+    function apNL() {
+      const r = run(), nv0 = r.nhanVat, ct = g.env.content;
+      if (!coLoi() || typeof g.familiarAct !== 'function' || !K().startRitual || !K().ritualMains || r.tran || r.active || (r.nam >= namAp && r.nam - namAp < 1)) return;
+      namAp = r.nam;
+      const trung = Object.keys(nv0.tuiDo).filter((id) => nv0.tuiDo[id] > 0 && ct.items.get(id)?.loai === 'trung_thu');
+      const lam = [];
+      try {
+        for (const id of trung) for (const n of ct.rituals.values()) {
+          if (!(id in K().ritualMains(ct, n)) || K().ritualCost(ct, n, id) > Math.max(0, tienRanh()) / 3) continue;
+          const R = loi('familiar/ritual'), phu = (R.ritualAuxOptions?.(ct, n, id) || []).filter((x) => run().nhanVat.tuiDo[x] > 0 && (ct.items.get(x)?.gia || 0) <= 150).slice(0, 2);
+          let l = null;
+          g.familiarAct((c) => { l = K().startRitual(c, n.id, { main: id, aux: phu }); });
+          if (!l && !tt.state().error) { lam.push(ten(id) + (phu.length ? ' kèm ' + phu.map(ten).join(', ') : '')); break; }
+          if (tt.state().error) g.clearError();
+        }
+      } catch (x) { /* bản game khác */ }
+      if (lam.length) ghi('Ấp ngự linh: ' + lam.join('; '));
     }
     // Mỗi năm cho đội đang theo ăn đồ rẻ trong túi, chừa nguyên liệu tấn giai; cổ trùng ăn đúng dòng thì đàn mới đầy
     function nuoiNL() {
@@ -5396,7 +5416,7 @@
       if (run().viTri === slotSuMon() && bam('Vào tông môn')) return;
       if (dangMuaO() && bam('Vào kinh đô')) return;
       doThuNhap();
-      datNL(); nuoiNL(); chamThan();
+      apNL(); datNL(); nuoiNL(); chamThan();
       const ds0 = phanTich(), con = ds0.filter((o) => run().nam - (nghiViec.get(o.ten) ?? -99) >= 1), ds = con.length ? con : ds0;
       // đang dậm chân thì thôi hỏi, để auto tự gỡ
       const chon = lap > 3 ? ds[0] : await quyetViec(ds);
