@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.41.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.41.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1108,13 +1108,16 @@
         if (n) d += n > 0 ? (vatC(id).loai === 'di_hoa' && !x.fire ? 25 : 2.5) : -2;
       }
       const oan = (b.seeds || []).slice((a.seeds || []).length).filter((s) => /oan|thu|han|truy_na|no_|noi_gian/.test(s.loai || '')).length;
+      // môn quy: thêm tội, thêm án, mất bậc, mất tông đều tính vào lựa chọn
+      const t0 = a.tongMon, t1 = b.tongMon, toi_ = t0 && t1 ? (t1.guilt || 0) - (t0.guilt || 0) + ((t1.hiddenGuilt || 0) - (t0.hiddenGuilt || 0)) * 0.3 : 0;
+      if (t0) d -= t1 ? toi_ * 0.5 + Math.max(0, (t0.capBac || 0) - (t1.capBac || 0)) * 20 + (!t0.trial && t1.trial ? 3 : 0) : 60;
       let mat = 0;
       for (const [id, n] of Object.entries(b.npc || {})) {
         const c = (n.haoCam || 0) - (a.npc?.[id]?.haoCam || 0);
         d += c * 0.1;
         if (c < 0) mat++;
       }
-      return { d: d - oan * 8, hai: oan || mat || thuong > 0 || tamMa > 0 || nghiep > 0 || tho < 0 ? 1 : 0 };
+      return { d: d - oan * 8, hai: oan || mat || toi_ > 0.5 || (t0 && !t1) || thuong > 0 || tamMa > 0 || nghiep > 0 || tho < 0 ? 1 : 0 };
     }
     // Trận trên bản sao: game dự báo được thắng thua trước khi đánh. Không dự báo được thì coi như chưa biết
     function thuaChac(sao) {
@@ -3314,7 +3317,7 @@
       return ds.map((d) => {
         const t = chamTong(d.slot); if (!t || t.phe === 'ma' || t.phe === 'ta' || /ma|ta_/.test((t.phe || ''))) return null;
         const cho = Math.max(d.di, d.tu - r.nam), bac = thiTong(d);
-        return { ...d, cham: t, bac, diem: t.diem * Math.max(0.5, 1 - 0.01 * cho) * (bac === -1 ? 0.3 : bac === -0.5 ? 0.8 : bac > 0 ? 1.05 : 1) };
+        return { ...d, cham: t, bac, diem: t.diem * (t.phai === 'phat' ? 0.95 : 1) * Math.max(0.5, 1 - 0.01 * cho) * (bac === -1 ? 0.3 : bac === -0.5 ? 0.8 : bac > 0 ? 1.05 : 1) };
       }).filter(Boolean).sort((a, b) => b.diem - a.diem);
     }
     const congTong = () => g.gateView?.() || null; // đang đứng ngoài cổng (thành, tông môn)
@@ -3620,6 +3623,8 @@
       g.chooseActivity('ev.chap_su_duong');
       await ngu(900);
       if (await chonChu(/Xin sư phụ tiến cử/)) { ghi('Sư phụ tiến cử lên Chân truyền'); if (!run().active) { g.chooseActivity('ev.chap_su_duong'); await ngu(900); } }
+      // nhiệm vụ tông giao quá sức (đánh địch hơn cảnh giới): đổi miễn phí một lần
+      if (run().tongMon?.duty?.kind === 'bounty' && await chonChu(/Xin đổi nhiệm vụ tông giao/)) ghi('Đổi nhiệm vụ tông giao: ' + (luatTong()?.duty?.name || run().tongMon?.duty?.kind || ''));
       const thang = thuKhaoHach() ? await chonChu(/Xin khảo hạch thăng/) : null;
       if (thang) { ghi(sach(thang.text)); return; } // khảo hạch do vòng chính xử lý tiếp
       if (await chonChu(/Lĩnh bổng lộc/)) ghi('Lĩnh bổng lộc tông môn');
@@ -3638,7 +3643,30 @@
     }
     // Thỉnh giáo sư phụ một năm: tu vi gần bằng bế quan, thêm hảo cảm; thầy tính thực dụng còn trả linh thạch ba năm một lần
     // Án treo khóa hết việc trấn thủ. Hết tội rồi thì về bằng cổng chính để tông xét cho xong (án nhẹ nhất)
-    const canXetAn = () => !!run().tongMon?.trial && toiTong() < 10;
+    // Án còn treo thì tội không giảm theo năm. Thử phiên xét trên bản sao: có lời khai nào giữ được tông, bậc và nhẹ hơn tiền chuộc thì về ngay
+    const canXetAn = () => !!run().tongMon?.trial && (toiTong() < 10 || !!xetTruoc()?.tot);
+    let nhoXet = { khoa: '', kq: null };
+    const chamAn = (a, b) => { const x = a.nhanVat, n = b.nhanVat, t = b.tongMon; return (t ? 1000 + (t.capBac || 0) * 100 : 0) - (b.tran ? 500 : 0) - (n.thuongThe || 0) * 20 - (b.nam - a.nam) * 5 + ((n.congHien || 0) - (x.congHien || 0)) / 25 - (t ? (t.guilt || 0) * 0.5 : 0) - (t?.trial && !b.active ? 30 : 0); };
+    function xetTruoc() {
+      const r = run(), t = r.tongMon; if (!t?.trial || !coLoi()) return null;
+      const khoa = [r.kiep, t.slot, Math.floor(r.nam), Math.ceil(t.guilt || 0), r.nhanVat.congHien].join('|');
+      if (nhoXet.khoa === khoa) return nhoXet.kq;
+      let kq = null;
+      try {
+        let di = 0; try { di = r.viTri === t.slot ? 0 : g.travelYears(t.slot); } catch (x) { di = 0; }
+        const vao = (s) => { s.viTri = t.slot; s.oNoi = t.slot; s.nam += di; delete s.tran; };
+        const mo = (c) => K().startEncounter(c, 'ev.chap_phap_xet_an', t.slot);
+        const ds = trenBanSao(vao, (c, s) => { mo(c); return K().viewEncounter(c, s).choices.filter((x) => x.available !== false && !/bỏ trốn|chống lại|đánh/i.test(x.text)).map((x) => x.index); });
+        for (const i of ds) {
+          const k = trenBanSao(vao, (c, s) => { mo(c); const a = structuredClone(s); K().choose(c, i); return { d: chamAn(a, s), tong: !!s.tongMon, bac: (s.tongMon?.capBac || 0) - (a.tongMon.capBac || 0), nam: s.nam - a.nam, thuong: (s.nhanVat.thuongThe || 0) - (a.nhanVat.thuongThe || 0), ch: (a.nhanVat.congHien || 0) - (s.nhanVat.congHien || 0), toi: s.tongMon?.guilt || 0, nhot: s.active?.waiting?.kind }; });
+          if (!kq || k.d > kq.d) kq = k;
+        }
+        if (kq) kq.tot = kq.tong && kq.bac >= 0 && kq.nam <= 1 && kq.thuong <= 0 && !kq.nhot && kq.ch <= (t.guilt || 0) * giaChuoc();
+      } catch (x) { kq = null; }
+      nhoXet = { khoa, kq }; return kq;
+    }
+    // Chuộc bằng cống hiến chỉ khi phiên xét sẽ nặng, hoặc tội đã gần mức giáng bậc. Không có án treo thì tội tự giảm, khỏi tốn
+    const canChuoc = () => { const t = run().tongMon, n = toiTong(); return !!t && n >= 10 && (n >= 45 || (!!t.trial && !xetTruoc()?.tot)); };
     async function veChiuXet(slot) {
       ghi('Về ' + tt.placeName(slot) + ' chịu xét án cho xong');
       if (g.gateView?.()) g.dismissGate();
@@ -3823,6 +3851,7 @@
     // ---------- Môn quy: tội trong sổ đủ 10 là bị triệu về xét, đủ 90 là trục xuất kèm truy nã ----------
     const luatTong = () => { try { return g.tongMonView?.()?.law || null; } catch (x) { return null; } };
     const toiTong = () => luatTong()?.guilt || 0;
+    const nhacLuat = () => { const l = luatTong(); if (!l) return ''; const ds = [l.guilt > 0 ? 'tội ' + l.guilt + (l.trial ? ', án treo: ' + l.trial.name + ' (về xét mới hết)' : ', đang tự giảm') : '', l.duty ? 'việc giao: ' + l.duty.name + ' ' + Math.round(l.duty.done * 10) / 10 + '/' + Math.round(l.duty.need * 10) / 10 + ', còn ' + Math.round(l.duty.yearsLeft) + ' năm' : ''].filter(Boolean); return ds.length ? 'Môn quy: ' + ds.join('; ') : ''; };
     const giaChuoc = () => { let n = 8; try { g.read((c) => { n = loi('progress/sect_law').redeemPrice(c) || 8; }); } catch (x) { /* bản game khác */ } return n; };
     async function chuocToi() {
       const dau = toiTong(), ch = run().nhanVat.congHien || 0;
@@ -3840,14 +3869,14 @@
       const mo = moChon().filter((c) => !/bỏ trốn|chống lại|đánh/i.test(c.text));
       const cham = (c) => {
         try {
-          const b = thu(run(), c.index), n = b.nhanVat;
-          return (b.tongMon ? 1000 + (b.tongMon.capBac || 0) * 100 : 0) - (b.tran ? 500 : 0) - (n.thuongThe || 0) * 20 - (b.nam - run().nam) * 5 + ((n.congHien || 0) - (run().nhanVat.congHien || 0)) / 50;
+          return chamAn(run(), thu(run(), c.index));
         } catch (x) { return /Nhận tội/.test(c.text) ? 1 : 0; }
       };
       const c = mo.map((x) => ({ x, d: cham(x) })).sort((p, q) => q.d - p.d)[0]?.x;
       if (!c) return dongManPhu();
-      ghi('Chấp pháp xét án: ' + sach(c.text));
-      return chonVa(c);
+      const t0 = Math.ceil(toiTong());
+      await chonVa(c);
+      ghi('Chấp pháp xét án: ' + sach(c.text) + (run().tongMon ? ', tội ' + t0 + ' → ' + Math.ceil(run().tongMon.guilt || 0) : ', bị gạch tên'));
     }
     // ---------- Cống hiến: chọn món đáng đổi rồi cúng dần linh dược dư ----------
     let dichCH = { khoa: '', nam: -99, ds: [] };
@@ -3856,7 +3885,7 @@
       const sm = slotSuMon(), r = run(), nv = r.nhanVat;
       if (!sm || !coLoi() || nv.canhGioi < 1 || typeof K().sectOfferingStatus !== 'function') return [];
       const toi = Math.ceil(toiTong());
-      if (toi >= 10) return [{ ten: 'chuộc ' + toi + ' tội', gia: toi * giaChuoc(), toi: true }];
+      if (canChuoc()) return [{ ten: 'chuộc ' + toi + ' tội', gia: toi * giaChuoc(), toi: true }];
       const khoa = khoaMoc() + '|' + sm + '|' + r.tongMon?.capBac;
       if (dichCH.khoa !== khoa || r.nam - dichCH.nam >= 10) {
         dichCH = { khoa, nam: r.nam, ds: [] };
@@ -4066,7 +4095,7 @@
         them(monDoi && !daCo(monDoi) ? 99.62 : 90, 'Xem Tàng Kinh Các', 'đổi công pháp lộ trình cần', doiCongPhap);
       if (!coThay() && typeof g.masterProfile === 'function' && hoatDongCo('ev.bai_su') && r.nam - (o.su ?? -99) >= 2) them(98.45, 'Bái sư trong tông', 'thầy dạy công pháp, làm hộ pháp lúc đột phá', baiSu);
       const toi = toiTong();
-      if (toi >= 10 && (nv.congHien || 0) >= Math.min(toi, 5) * giaChuoc() && r.nam - (o.chuoc ?? -99) >= 1 && hoatDongCo('ev.chap_phap_duong') && !canQuyen()) them(99.65, 'Chuộc tội trong tông', Math.ceil(toi) + ' tội, để lâu là bị trục xuất', chuocToi);
+      if (canChuoc() && (nv.congHien || 0) >= Math.min(toi, 5) * giaChuoc() && r.nam - (o.chuoc ?? -99) >= 1 && hoatDongCo('ev.chap_phap_duong') && !canQuyen()) them(99.65, 'Chuộc tội trong tông', Math.ceil(toi) + ' tội, để lâu là bị trục xuất', chuocToi);
       if (hoatDongCo('ev.dan_phong')) {
         const p = dpTho();
         if (duocThiPhu() && r.nam - (o.thiPhu ?? -99) >= 5) them(99.63, 'Khảo hạch phù đạo', 'lên bậc thì vẽ phù lãi gấp đôi', thiPhu);
@@ -5144,7 +5173,7 @@
       }
       ds.sort((a, b) => b.diem - a.diem);
       const chuGio = dongGio();
-      phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + (vung === 'do' && nv.tieuCanhGioi < 2 && lt.con > 100 ? 'cam: đủ thọ nhưng phải tu nhanh hơn, dồn cho tăng tốc, chưa hạ phẩm' : TEN_VUNG[vung]) + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
+      phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + (vung === 'do' && nv.tieuCanhGioi < 2 && lt.con > 100 ? 'cam: đủ thọ nhưng phải tu nhanh hơn, dồn cho tăng tốc, chưa hạ phẩm' : TEN_VUNG[vung]) + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + (nhacLuat() ? nhacLuat() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
       return ds;
     }
 
@@ -5219,7 +5248,7 @@ const pt = (x) => Math.round(x * 100) + '%';
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { nhipTu, thuThi, manhLenDeThi, chuong, choChuong, chonNgo, docDL, tangToi, chamTong, thiTong, xepDot, dsDot, oDL, manDL, goiBan, timDL, hopDL, daoLu, gapDL, voiDaoLu, hanNgoai, docGio, dichTien, mongMuon: () => mong, hoaDo, timPhu, lamPhu, vePhu, phuViec: () => phu, chonThang, xemPham, thuAuto, batDanPhu, laSkHoa, loiLayHoa, timHoa, hoaLuyenDuoc, luyenHoa, sucDanh, lapMenh, nuoiMenh, thoDu, timQuyThi, quyThiDich: () => quyThi.dich, truyenTong, timDatHang, datHangDS: () => datHang.ds, goXungKhac, duNam, buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, choNgoi, choDP, nhaRieng, timDongPhu, boDotPha, timCongPhapDP, lapMoc, tiLeTaiMoc, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); icon.remove?.(); } };
+    window.__tuTuLuyen = { nhipTu, thuThi, manhLenDeThi, chuong, choChuong, chonNgo, docDL, xetTruoc, canChuoc, nhacLuat, tangToi, chamTong, thiTong, xepDot, dsDot, oDL, manDL, goiBan, timDL, hopDL, daoLu, gapDL, voiDaoLu, hanNgoai, docGio, dichTien, mongMuon: () => mong, hoaDo, timPhu, lamPhu, vePhu, phuViec: () => phu, chonThang, xemPham, thuAuto, batDanPhu, laSkHoa, loiLayHoa, timHoa, hoaLuyenDuoc, luyenHoa, sucDanh, lapMenh, nuoiMenh, thoDu, timQuyThi, quyThiDich: () => quyThi.dich, truyenTong, timDatHang, datHangDS: () => datHang.ds, goXungKhac, duNam, buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, choNgoi, choDP, nhaRieng, timDongPhu, boDotPha, timCongPhapDP, lapMoc, tiLeTaiMoc, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); icon.remove?.(); } };
   }
 
   (window.tuTienMods ??= []).push({
