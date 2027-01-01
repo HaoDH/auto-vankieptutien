@@ -102,6 +102,18 @@ Auto chơi thử **trọn chuyến** trên bản sao (đi vùng nào, đánh ai,
 - Không bao giờ chọn "ngồi chờ kỳ sau" (mất cả chục năm), không rủ kết minh vì phải chia đôi đồ.
 - Chưa làm: đại bí cảnh Triều Khư, cử đội đi thay (cần bậc Chân truyền).
 
+## Tu vi đầy mà chưa đột phá được (từ 1.44)
+- Chỉ tính đan có nơi bán thật, không chờ món cả vùng không ai bán. Linh thạch dồn vào công pháp cộng tỉ lệ đột phá đúng cảnh giới, rồi mới tới tiền mượn linh mạch. Đủ cả thì xung kích ngay.
+- Chờ phẩm cao có hạn, tính từ lúc tu vi đầy: 30 năm đầu chỉ nhận Thượng trở lên, tới 60 năm nhận Trung, sau đó phẩm nào cũng lên. Thọ sắp cạn thì bỏ hạn chờ.
+- Lúc này không mua đan tu vi, công pháp tăng tốc độ tu hay tiêu cống hiến vào việc khác.
+
+## Đơn của tông (từ 1.44)
+- Bảo khố ra đơn mỗi ba năm, một đơn được khoảng 170 tới 540 cống hiến cùng ngần ấy công tích. Auto đọc đơn kỳ này và kỳ sau, mua sẵn ở tiệm gần rồi về giao.
+- Thi lên Chân truyền mà thua thì dò các chiêu ở Bảo khố, Tàng Kinh Các và tiệm gần bằng chính trận thi; đủ món thắng mới mua.
+
+## Cơ hội hiếm (từ 1.44)
+- Đại bí cảnh Triều Khư, cử đội đi thay (từ Chân truyền, chỉ khi đội trội hẳn), dị bảo (từ Nguyên Anh), giao việc nhờ, nhập thế đời phàm khi kẹt ải đỉnh. Việc nào thử trước được thì chơi thử trên bản sao rồi mới làm.
+
 ## Kinh mạch, ý cảnh, chữa sẹo (từ 1.43)
 Lượt mở ô kinh mạch được dùng ngay khi có. Từ Nguyên Anh tự chọn ý cảnh chính và nhánh theo kết quả trận tâm ma thử. Sẹo đột phá và hỏa độc được chữa trước khi xung kích nếu mua được đan. Nhập thế đời phàm chưa làm.
 
