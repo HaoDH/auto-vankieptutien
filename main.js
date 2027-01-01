@@ -2622,7 +2622,7 @@
           if (o === r.viTri) { if (manDL(id, o).some((x) => chu.test(x))) them(101, 'Mời đạo lữ về động phủ', 'ở chung thì bế quan cùng nhau, nhanh gấp rưỡi', async () => { donDL.nam = run().nam; if (await voiDaoLu(chu)) ghi('Đạo lữ ' + run().npc[id].ten + ' về ở ' + tt.placeName(nha)); if (g.encounterView()?.done) g.closeEncounter(); }); }
           else if (donDL.khoa !== o + '|' + nha + '|' + Math.floor(r.nam)) {
             let xa = 9; try { xa = diDuoc(o) ? g.travelYears(o) : 9; } catch (x) { xa = 9; }
-            if (xa <= 1.5 && manDL(id, o, xa).some((x) => chu.test(x))) return them(100.7, 'Đi đón đạo lữ', tt.placeName(o) + ', về ở động phủ đang ngồi để cùng bế quan', () => di(o, 'đón ' + run().npc[id].ten));
+            if (!tronTu() && xa <= 1.5 && manDL(id, o, xa).some((x) => chu.test(x))) return them(100.7, 'Đi đón đạo lữ', tt.placeName(o) + ', về ở động phủ đang ngồi để cùng bế quan', () => di(o, 'đón ' + run().npc[id].ten));
             donDL.khoa = o + '|' + nha + '|' + Math.floor(r.nam);
           }
         }
