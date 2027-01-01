@@ -4095,12 +4095,12 @@
     // Ở cảnh giới thấp đồ nhặt được là phần lớn gia tài. Nghèo mà túi còn công pháp, pháp khí thừa thì mang đi bán, có tiền mới mua được công pháp tăng tốc và đan
     let banTB = { nam: -99, seed: '' };
     function ungVienBanTB(them) {
-      const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 3 || nv.linhThach > 1500 * nv.canhGioi || (banTB.seed === r.seed && r.nam - banTB.nam < 4)) return;
-      const du = trangBiDu().reduce((t, x) => t + x.gia, 0) * 0.45 + (kiemTien ? 0 : (moRong?.giaDu?.() || 0) * 0.35); if (du < 80 * nv.canhGioi || du < nv.linhThach * 0.25) return;
+      const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 3 || nv.linhThach > 2500 * nv.canhGioi || (banTB.seed === r.seed && r.nam - banTB.nam < 4)) return;
+      const doSan = (moRong?.giaDu?.() || 0) * 0.35, du = trangBiDu().reduce((t, x) => t + x.gia, 0) * 0.45 + (kiemTien && doSan < 900 * nv.canhGioi ? 0 : doSan); if (du < 80 * nv.canhGioi || du < nv.linhThach * 0.25) return;
       const noi = tiemGiau(Math.round(du)), ten_ = (g.placeView()?.hoatDong || []).find((h) => laTiem(h.id));
       const dich = noi || (ten_ ? r.viTri : null); if (!dich) return;
       const di_ = dich === r.viTri ? 0 : g.travelYears(dich); if (di_ > 1.2 || (di_ && !diDuoc(dich))) return;
-      them(99.63, 'Bán công pháp, pháp khí dư', 'chừng ' + Math.round(du) + ' linh thạch, ở ' + tt.placeName(dich), async () => {
+      them(du >= 300 * nv.canhGioi && nv.linhThach < 1000 * nv.canhGioi ? 99.84 : 99.63, 'Bán công pháp, pháp khí dư', 'chừng ' + Math.round(du) + ' linh thạch, ở ' + tt.placeName(dich), async () => {
         banTB = { nam: run().nam - 2, seed: run().seed }; // bị chặn giữa đường thì hai năm sau mới đi lại
         if (run().viTri !== dich) { await di(dich, 'bán công pháp, pháp khí dư'); await ngu(500); }
         if (!run() || run().active || run().tran || run().viTri !== dich) return;
@@ -6872,8 +6872,9 @@
     let kiemTien = false, tienNho = { k: '', x: null };
     function dangKiem() {
       const nv = run().nhanVat; if (!coLoi() || nv.thuongThe > 0 || dayTuVi() || thoCon() < 25 || (ngoiGap() && thoCon() < 40)) return (kiemTien = false);
-      const dich = dichDanPha(), co = vonCo();
-      if (!dich || co >= dich || ngoaiNam > 6) kiemTien = false; else if (co < dich * 0.6 && ngoaiNam < 1.5) kiemTien = true;
+      // Kết Đan: mỗi con săn được còn thêm vài tu vi, tính cả năm không kém ngồi, nên gom luôn cho ải sau
+      const kd = nv.canhGioi === 3, dich = dichDanPha() * (kd && nv.tieuCanhGioi < 2 ? 2 : 1), co = vonCo();
+      if (!dich || co >= dich || ngoaiNam > (kd ? 9 : 6)) kiemTien = false; else if (co < dich * 0.7 && ngoaiNam < 4) kiemTien = true;
       return kiemTien;
     }
     function choSanTien(vet) {
