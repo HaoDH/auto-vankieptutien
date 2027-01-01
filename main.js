@@ -2117,7 +2117,11 @@
       if (matDL.slot === d.slot + d.ten && Math.abs(r.nam - matDL.nam) < 1) return matDL.co;
       const sao = structuredClone(r); let di = d.xa || 0; try { di = g.travelYears(d.slot); } catch (x) { /* giữ số cũ */ }
       sao.nam += di;
-      const co = nguoiO(sao, d.slot).some((x) => (d.id ? x.npcId === d.id : x.name === d.ten));
+      const coO = (k) => nguoiO(sao, k).some((x) => (d.id ? x.npcId === d.id : x.name === d.ten));
+      let co = coO(d.slot);
+      // người dời nhà thì theo nhà mới nếu vẫn gần
+      const nha = d.id && r.npc[d.id]?.home;
+      if (!co && nha && nha !== d.slot) { let xa = 9; try { xa = diDuoc(nha) ? g.travelYears(nha) : 9; } catch (x) { xa = 9; } if (xa <= 1.1 && coO(nha)) { d.slot = nha; d.xa = xa; co = true; ghi('Đạo lữ: ' + d.ten + ' đã dời tới ' + tt.placeName(nha)); luuDL(); } }
       matDL = { nam: r.nam, slot: d.slot + d.ten, co };
       if (!co) { d.vang = (d.vang || 0) + 1; if (d.vang >= 5) { d.mu.push(d.ten); d.id = ''; d.slot = ''; d.quet = -99; ghi('Đạo lữ: ' + d.ten + ' đã đi nơi khác, tìm người khác'); } luuDL(); }
       return co;
@@ -4979,6 +4983,19 @@
         const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/bán phù|phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9), false);
         for (const o of giu) if (/bế quan/i.test(o.ten)) o.diem = Math.max(o.diem, 99.8);
         ds.splice(0, ds.length, ...giu);
+      }
+      // không ngồi tạm ở nơi chậm: có động phủ hoặc tông nhanh hơn hẳn mà đường về bù được thì bỏ hẳn việc ngồi tại chỗ
+      if (coLoi() && nv.canhGioi >= 1 && !ngoiGap()) {
+        const noi = choNgoi();
+        if (noi && noi !== r.viTri && diDuoc(noi) && ds.some((o) => o.ten === 'Bế quan')) {
+          let day = 0, nha = 0, duong = 99;
+          try { day = thuNgoi(r, r.viTri).tv || 0; nha = thuNgoi(r, noi).tv || 0; duong = g.travelYears(noi); } catch (x) { nha = 0; }
+          if (nha * 5 > day * (5 + duong) * 1.03 && thoCon() > duong + 3) {
+            const d = Math.max(...ds.filter((o) => /bế quan/i.test(o.ten)).map((o) => o.diem));
+            for (let i = ds.length - 1; i >= 0; i--) if (/bế quan/i.test(ds[i].ten)) ds.splice(i, 1);
+            ds.push({ diem: d, ten: 'Về ' + tt.placeName(noi) + ' bế quan', lyDo: nha.toFixed(1) + ' tu vi / năm, ở đây chỉ ' + day.toFixed(1), lam: () => di(noi, 'bế quan') });
+          }
+        }
       }
       ds.sort((a, b) => b.diem - a.diem);
       const chuGio = dongGio();
