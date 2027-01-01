@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.42.4'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.42.5'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -659,6 +659,29 @@
       return [h(p.join('|')), h(String(nhan).replace(/\s*(\[| — ).*$/s, ''))];
     },
     // ngự linh: chỉ tấn giai và nuôi huyết mạch; không bao giờ thả, nuốt, đổi. Vùng đỏ để dành linh thạch
+    // Kẻ này chủ động chặn giết mình? Mình gây sự trước thì không tính
+    keChanGiet(run, tagDich = []) {
+      const a = run.active || {}, q = a.waiting?.data?.req;
+      if (!q || q.playerAggressor) return false;
+      return !!(q.selfDefense || q.toTheDeath) || [q.enemyId, q.standIn].some((id) => id && run.npc?.[id]?.aggressorYear !== undefined)
+        || tagDich.includes('sat_thu') || /truy_sat|phuc_kich|sat_thu|bao_thu|nguoi_o_cuop|nguoi_o_tru_ma|chan_duong|chan_giua_may|truy_nang|duoi_giet/.test(a.id || '');
+    },
+    // Giết xong có rước họa chết người không: so bản trước và sau khi giết thử. dinh(theLuc): cảnh giới cao nhất của thế lực đó
+    hoaSauGiet(truoc, sau, dinh = () => undefined) {
+      if (sau.ketThuc) return 'giết là mình cũng chết';
+      const cg = sau.nhanVat.canhGioi;
+      for (const [id, n] of Object.entries(sau.npc || {})) if (n.song && n.avenge?.hunt && !n.avenge.foe && !truoc.npc?.[id]?.avenge?.hunt && n.canhGioi > cg) return 'người báo thù cao hơn mình ' + (n.canhGioi - cg) + ' cảnh giới';
+      for (const [k, o] of Object.entries(sau.thuOan || {})) if (o.muc >= 2 && o.muc > (truoc.thuOan?.[k]?.muc || 0) && dinh(k) > cg) return 'thế lực của hắn có người cao hơn mình và sẽ phái người truy sát';
+      return '';
+    },
+    // ds: các cách xử trí đã chấm { id, d, toi, hoa }. Kẻ chặn giết: kết liễu, trừ khi rước họa chết người hoặc phạm luật tông
+    chonCachXuTri(ds, chanGiet) {
+      const an = ds.filter((x) => !x.hoa), xep = [...(an.length ? an : ds)].sort((a, b) => b.d - a.d);
+      if (!chanGiet) return xep[0];
+      const sach_ = (id) => an.find((x) => x.id === id && !x.toi);
+      const giet = sach_('ket_lieu') || sach_('phe');
+      return giet ? { ...giet, ly: 'hắn chủ động chặn giết' } : xep[0];
+    },
     locNguLinh(ds, vung, linhThach) {
       return ds.filter((t) => {
         if (!/^(Tấn giai · \d|Nạp \d)/.test(t)) return false;
@@ -1366,14 +1389,18 @@
       const ten_ = { tha: 'Tha mạng', ket_lieu: 'Kết liễu', phe: 'Phế tu vi' }, md = { id: CFG.xuTri, ten: ten_[CFG.xuTri] || CFG.xuTri };
       if (!coLoi()) return md;
       try {
-        let ds = [];
+        let ds = []; const KH = window.__ttlKeHoach;
         suaSao(s, (c) => { ds = loi('combat/grudges').availableFoeFates(c).map((x) => ({ id: x.id, ten: x.ten, ly: sach(x.canhBao || '') })); });
         const ta = choTa();
         ds = ds.filter((x) => x.id !== 'thai_bo' || ta).map((x) => {
           const b = suaSao(s, (c) => { K().decideFate(c, x.id); }), n0 = s.nhanVat, n1 = b.nhanVat;
-          return { ...x, d: doChenh(s, b).d - Math.max(0, (n1.nghiep || 0) - (n0.nghiep || 0)) - Math.max(0, (n1.chiSo?.tam_ma || 0) - (n0.chiSo?.tam_ma || 0)) * 2 + (x.id === CFG.xuTri ? 0.5 : 0) };
-        }).sort((a, b) => b.d - a.d);
-        return ds[0] || md;
+          let hoa = ''; suaSao(b, (c) => { hoa = KH.hoaSauGiet(s, b, (k) => loi('combat/grudges').factionTopRealm(c, k)); });
+          return { ...x, hoa, toi: /\+\s*[\d.,]+\s*tội/.test(x.ly), d: doChenh(s, b).d - Math.max(0, (n1.nghiep || 0) - (n0.nghiep || 0)) - Math.max(0, (n1.chiSo?.tam_ma || 0) - (n0.chiSo?.tam_ma || 0)) * 2 + (x.id === CFG.xuTri ? 0.5 : 0) };
+        });
+        const q = s.active?.waiting?.data?.req || {}, chan = KH.keChanGiet(s, [].concat(g.env.content.enemies.get(q.enemyId)?.tag || []));
+        const kq = KH.chonCachXuTri(ds, chan), giet = ds.find((x) => x.id === 'ket_lieu');
+        if (kq && chan && kq.id !== 'ket_lieu' && giet) kq.ly = 'hắn chặn giết nhưng không kết liễu: ' + (giet.hoa || (giet.toi ? 'phạm môn quy' : 'không được phép'));
+        return kq || md;
       } catch (x) { return md; }
     }
     function quaTran(s) { // đánh thử cho xong trận, xử trí như ngoài thật; null: thua hoặc kẹt ở màn phải tự chơi
