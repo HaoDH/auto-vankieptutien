@@ -1328,7 +1328,7 @@
       if (nhaRieng().includes(r.viTri) && r.nam - namDien >= 1) them(99.65, 'Chăm linh điền', 'thu và gieo lại', linhDien);
       if (dong.dich) {
         if (r.viTri === dong.dich) {
-          if ((g.placeView()?.hoatDong || []).some((h) => h.id === 'ev.khai_phu')) them(99.25, 'Khai động phủ', 'ngồi nhanh hơn, có linh điền', khaiPhu);
+          if ((g.placeView()?.hoatDong || []).some((h) => h.id === 'ev.khai_phu')) them(101, 'Khai động phủ', 'ngồi nhanh hơn, có linh điền', khaiPhu);
           else if (g.placeView()) dong.dich = null;
         } else if (diDuoc(dong.dich)) them(99.25, 'Đi khai động phủ', tt.placeName(dong.dich), () => di(dong.dich, 'khai động phủ'));
         else dong.dich = null;
@@ -2003,7 +2003,7 @@
       const nv = run().nhanVat, ra = [];
       for (const [k, n] of Object.entries(nv.tuiDo)) {
         const v = vatC(k);
-        if (!(n > 0) || !(v.gia > 0) || !['linh_duoc', 'nguyen_lieu', 'yeu_tai', 'dan_duoc', 'phu_luc', 'dac_san'].includes(v.loai) || v.dot_pha || v.tu_luyen || canKiem.includes(v.ten) || lieuNL().includes(v.ten)) continue;
+        if (!(n > 0) || !(v.gia > 0) || !['linh_duoc', 'nguyen_lieu', 'yeu_tai', 'dan_duoc', 'phu_luc', 'dac_san', run().npc[id]?.giftLike === 'cong_phap' ? 'cong_phap' : ''].includes(v.loai) || v.dot_pha || v.tu_luyen || canKiem.includes(v.ten) || lieuNL().includes(v.ten)) continue;
         try {
           const len = trenBanSao(null, (c, s) => { const h0 = s.npc[id].haoCam || 0; K().giftTo(c, loc, k, 1); return (s.npc[id].haoCam || 0) - h0; });
           if (len >= 1) ra.push({ k, n, len, loi: len / v.gia });
@@ -2050,7 +2050,13 @@
       d.vang = 0;
       const loc = { kind: 'npc', id: d.id }, npc = () => run().npc[d.id], h0 = npc().haoCam || 0;
       for (let i = 0; i < 4; i++) { const t = npc().haoCam; try { g.talkTo(loc); } catch (x) { break; } if (tt.state().error) { g.clearError(); break; } await ngu(120); if ((npc().haoCam || 0) <= t) break; }
-      const dich = npc().danhPhan === 'quen_biet' || !npc().danhPhan ? 50 : 75;
+      // luận đạo: cách duy nhất vượt mốc 40 khi mới chỉ quen biết (quà và chuyện trò bị chặn ở 40)
+      if ((npc().haoCam || 0) < 75 && !run().active) {
+        let duoc = false; try { g.read((c) => { const q = loi('character/place_social').debateStatus(c, loc); duoc = !!q && !q.blocked; }); } catch (x) { duoc = false; }
+        if (duoc) { const t = npc().haoCam || 0; try { g.debateWith(loc); } catch (x) { /* từ chối */ } await ngu(400); if (tt.state().error) g.clearError(); if ((npc().haoCam || 0) > t) ghi('Luận đạo cùng ' + d.ten + ': hảo cảm +' + (npc().haoCam - t)); }
+      }
+      if (run().active) { luuDL(); return; }
+      const dich = npc().danhPhan === 'quen_biet' || !npc().danhPhan ? 40 : 75;
       if ((npc().haoCam || 0) < dich && run().nhanVat.linhThach >= 150) await muaQua(loc, d.id, dich - (npc().haoCam || 0));
       for (const q of quaTot(loc, d.id)) {
         for (let i = 0; i < Math.min(q.n, 8) && (npc().haoCam || 0) < dich; i++) { const t = npc().haoCam || 0; g.giftTo(loc, q.k, 1); await ngu(150); if (tt.state().error) { g.clearError(); break; } if ((npc().haoCam || 0) <= t) break; }
@@ -2094,8 +2100,13 @@
       // mỗi lần ghé phải đủ quà để tăng được kha khá, trừ lần đầu làm quen và lúc chỉ còn bước ngỏ lời
       const n = d.id && r.npc[d.id], hc = n?.haoCam || 0;
       const can = quaCan(), co = giaQua() + nv.linhThach * 0.7;
+      const ketQuen = d.id && (!n.danhPhan || n.danhPhan === 'quen_biet') && hc >= 40;
+      if (ketQuen && r.nam - d.nam < 3) return; // chờ hết hạn luận đạo
+      // tu vi vẫn là chính: đạo lữ không được ăn quá 6% số năm đã qua của cảnh giới này, cộng 3 năm vốn
+      const so = docGio().bac?.[nv.canhGioi] || {}, tongNam = Object.values(so).reduce((a, b) => a + b, 0);
+      if ((so['đạo lữ'] || 0) > 3 + tongNam * 0.06) return;
       if (d.slot === r.viTri) them(99.7, 'Thăm ' + d.ten, 'hảo cảm ' + hc + ', tới 75 thì kết đạo lữ', gapDL);
-      else if ((!d.id || co >= can || hc >= 72) && (r.nam - xongNgoi < 1.5 || raNgoai || r.nam - d.nam > 12)) them(99.69, 'Đi thăm ' + d.ten, tt.placeName(d.slot) + ': hảo cảm ' + hc + '/75, đạo lữ giúp tu nhanh hơn hẳn', () => di(d.slot, 'thăm ' + d.ten));
+      else if ((!d.id || ketQuen || co >= can || hc >= 72) && (r.nam - xongNgoi < 1.5 || raNgoai || r.nam - d.nam > 12)) them(99.69, 'Đi thăm ' + d.ten, tt.placeName(d.slot) + ': hảo cảm ' + hc + '/75, đạo lữ giúp tu nhanh hơn hẳn', () => di(d.slot, 'thăm ' + d.ten));
     }
     const giaQua = () => Object.entries(run().nhanVat.tuiDo).reduce((t, [k, n]) => t + (['linh_duoc', 'nguyen_lieu', 'yeu_tai', 'dac_san'].includes(vatC(k).loai) && !vatC(k).dot_pha && !canKiem.includes(vatC(k).ten) ? (vatC(k).gia || 0) * n : 0), 0);
     const quaCan = () => [1, 1, 2, 4, 8, 16][docDL().cg || run().nhanVat.canhGioi] * 120; // chừng 12 hảo cảm một lần ghé
