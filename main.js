@@ -4479,7 +4479,7 @@
       }
       const cong = congTong();
       const hd = (cong ? cong.activities || [] : g.placeView()?.hoatDong || []).map((x) => x.id);
-      if (hd.includes('ev.tuyen_do_dai_hoi')) them(r.nhanVat.canhGioi >= 3 ? 99.7 : 99, 'Xin nhập tông', d.ten + ' đang tuyển', () => xinNhapTong('ev.tuyen_do_dai_hoi', d));
+      if (hd.includes('ev.tuyen_do_dai_hoi')) them(99.72, 'Xin nhập tông', d.ten + ' đang tuyển', () => xinNhapTong('ev.tuyen_do_dai_hoi', d));
     }
 
     function ungVienTong(them) {
@@ -7076,7 +7076,7 @@
         }
       }
       const hoi_ = nv.canhGioi >= 1 && dangHoiLL();
-      if (hoi_) { const x = choSan(); if (x) ds.push({ diem: 99.57, ten: 'Săn yêu hồi lịch luyện', lyDo: x.ten + ' ở ' + tt.placeName(x.slot) + ': +' + x.ll.toFixed(1) + ' điểm trong ' + x.nam.toFixed(1) + ' năm', lam: () => diSan(x) }); if (ds.some((o) => /^(Săn yêu hồi|Sự kiện đáng làm|Xem sự kiện)/.test(o.ten) && o.diem >= 90)) for (const o of ds) if (/bế quan/i.test(o.ten)) { o.diem = Math.min(o.diem, 89); o.lyDo = 'đợi hồi lịch luyện đã'; } }
+      if (hoi_) { const x = choSan(); if (x && diDuoc(x.slot) && !dangChoTuyen()) ds.push({ diem: 99.57, ten: 'Săn yêu hồi lịch luyện', lyDo: x.ten + ' ở ' + tt.placeName(x.slot) + ': +' + x.ll.toFixed(1) + ' điểm trong ' + x.nam.toFixed(1) + ' năm', lam: () => diSan(x) }); if (ds.some((o) => /^(Săn yêu hồi|Sự kiện đáng làm|Xem sự kiện)/.test(o.ten) && o.diem >= 90)) for (const o of ds) if (/bế quan/i.test(o.ten)) { o.diem = Math.min(o.diem, 89); o.lyDo = 'đợi hồi lịch luyện đã'; } }
       // hết hạn mức việc ngoài: chỉ giữ việc phục vụ tu luyện, đột phá, rồi về ngồi
       if (coLoi() && nv.canhGioi >= 1 && !raNgoai && !hoi_ && ngoaiNam > hanNgoai() && !(ketBinhCanh() && !ngoiPhaAi()) && !dayTuVi() && !chanBQ0() && ds.some((o) => /bế quan/i.test(o.ten))) {
         const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/bán phù|phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9), false);
