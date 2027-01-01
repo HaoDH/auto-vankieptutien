@@ -93,6 +93,8 @@ Auto không phân biệt chính, ma, tà: tông nào hợp nhất thì vào, và
 
 Thắng trận xong, auto chạy thử từng cách xử trí rồi chọn cách ít hại nhất theo luật của tông đang theo.
 
+Kẻ **chủ động chặn giết** (phục kích, sát thủ, truy sát, báo thù, cướp đường) thì kết liễu luôn, ở tông nào cũng vậy. Hai ngoại lệ: giết hắn sẽ rước về người báo thù hoặc thế lực mạnh hơn mình, hoặc phạm môn quy của tông đang theo.
+
 ## Chơi thử sự kiện tới cuối
 Mỗi sự kiện trong tầm đi, gồm cả thế cục, được chơi thử hết các nhánh trên bản sao, tính cả trận đánh bên trong. Auto chỉ đi khi tổng lợi đáng với thời gian và không mất mạng, rồi tính lại lúc sự kiện mở ra vì kẻ địch có thể khác. Chỉ đi giữa các lần bế quan.
 
