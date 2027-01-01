@@ -2162,7 +2162,7 @@
         const i = keMoc.moc === 'dinh' ? 0 : 1, canM = i ? can.hau : can.dinh, boM = bo && (i ? bo.hau : bo.dinh);
         keMoc.bo = bo && canM !== null && nen[i] <= canM + 0.02 && boM > nen[i] + 0.005 ? bo.manh : null;
         keMoc.gieoD = d;
-        keMoc.thieu = canM !== null ? Math.max(0, canM + 0.02 - (i ? hau : dinh)) : 0;
+        keMoc.thieu = canM !== null ? Math.max(0, canM + (coLoi() ? 0.003 : 0.02) - (i ? hau : dinh)) : 0;
         const pt = (v) => (v === null ? '?' : (v * 100).toFixed(1) + '%');
         ghi('Mốc đột phá: Hậu kỳ gom được ' + pt(hau) + ' / cần ' + pt(can.hau) + '; Đại viên mãn ' + pt(dinh) + ' / cần ' + pt(can.dinh) + ' → '
           + { dinh: 'chờ Đại viên mãn', hau: 'xung kích ngay ở Hậu kỳ', gieo: 'cả hai đều hụt, thử ở Hậu kỳ để đổi số gieo nếu trượt không chết' }[keMoc.moc]
@@ -2176,7 +2176,7 @@
     async function timCongPhapDP() {
       // tu vi đã đầy: linh thạch dồn vào công pháp đột phá trước, tiền mượn linh mạch kiếm lại sau
       const nv = run().nhanVat, von = (coLoi() && tronTu() ? Math.max(vonCo(), nv.linhThach - conNo()) : vonCo()) * 0.95, co = doCo();
-      timDP = { khoa: khoaMoc(), nam: run().nam, lt: vonCo() };
+      timDP = { khoa: khoaMoc(), nam: run().nam, lt: Math.max(200, vonCo(), von) };
       const dpCua = (id) => (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id);
       const hang = await quetTiem((id, gia) => dpCua(id) >= 0.02 && laTrangBi(goc(id)) && !laTa(goc(id)) && (vatC(id).canh_gioi || 0) <= nv.canhGioi && gia <= von && !co.some((y) => goc(y) === goc(id)), Math.min(4, thoCon() / 10));
       const re = new Map();
