@@ -3374,6 +3374,8 @@
         let q = quyNam();
         const han = hanVe();
         if (han !== null) { const du = han - (slotSuMon() ? g.travelYears(slotSuMon()) : 0) - 8; q = q === null ? du : Math.min(q, du); }
+        // không bao giờ ngồi tới hết thọ: chừa 6 năm để xung kích lần cuối, trượt cũng không mất gì hơn
+        if (coLoi() && run().nhanVat.canhGioi >= 1 && run().nhanVat.canhGioi < 5) { const h = Math.max(1, Math.floor(thoCon() - 6)); if (h < 60) q = q === null ? h : Math.min(q, h); }
         // tông giao việc theo kỳ, hạn 5 năm: ngồi 10 năm là bỏ lỡ, mỗi lần 10 tội. Ngồi tới lúc có việc rồi ra làm, trừ khi thọ đã sát
         const tm = run().tongMon;
         if (tm?.capBac >= 2 && coLoi() && !cuoiDoi()) { const h = (tm.duty ? tm.duty.deadline - 1.5 : tm.dutyNext + 1) - run().nam; if (h > 0 && h < 12) q = q === null ? Math.max(1, h) : Math.min(q, Math.max(1, h)); }
@@ -6964,7 +6966,7 @@
         }
       }
       if (nv.canhGioi === 0 && coLoi()) uuTienPham(ds);
-      if (cuoiDoi() && ds.some((o) => /bế quan/i.test(o.ten))) { const giu = ds.filter((o) => VIEC_CUOI.test(o.ten)); ds.splice(0, ds.length, ...giu); }
+      if (cuoiDoi() && ds.some((o) => /bế quan/i.test(o.ten))) { const hoi = !((nv.lichLuyen || 0) > 0.5) && thoCon() > 12, giu = ds.filter((o) => VIEC_CUOI.test(o.ten) || (hoi && /^Sự kiện đáng làm|^Đi một vòng/.test(o.ten))); ds.splice(0, ds.length, ...giu); }
       ds.sort((a, b) => b.diem - a.diem);
       const chuGio = dongGio();
       phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + (vung === 'do' && nv.tieuCanhGioi < 2 && lt.con > 100 ? 'cam: đủ thọ nhưng phải tu nhanh hơn, dồn cho tăng tốc, chưa hạ phẩm' : TEN_VUNG[vung]) + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + (nhacLuat() ? nhacLuat() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
