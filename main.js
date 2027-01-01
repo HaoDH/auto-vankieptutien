@@ -3274,7 +3274,7 @@
     function thiTong(d, sua) {
       const r = run(), nv = r.nhanVat, khoa = [r.seed, r.kiep, d.slot, Math.floor(d.tu), nv.canhGioi, nv.tieuCanhGioi].join('|');
       if (!sua && nhoThi.has(khoa)) return nhoThi.get(khoa);
-      const vao = (s) => { s.viTri = d.slot; s.oNoi = d.slot; s.nam = Math.max(s.nam, d.tu + 0.05); delete s.tran; sua?.(s); };
+      const vao = (s) => { s.viTri = d.slot; s.oNoi = d.slot; s.nam = Math.max(s.nam, d.tu + 0.05); delete s.tran; const w = s.theGioi || (s.theGioi = {}); if (!(w.dangDien ||= []).some((x) => x.id === 'world.tong_mon_tuyen_do' && x.slot === d.slot && x.denNam > s.nam)) w.dangDien.push({ id: 'world.tong_mon_tuyen_do', slot: d.slot, tuNam: d.tu, denNam: d.tu + 1, daBiet: true }); sua?.(s); };
       const mo = (c) => { K().startEncounter(c, 'ev.tuyen_do_dai_hoi', d.slot); };
       let kq = null;
       try {
