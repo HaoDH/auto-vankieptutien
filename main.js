@@ -3833,7 +3833,7 @@
         // phàm nhân ưu tiên lên Luyện Khí: chỉ dự đại hội ở gần
         .filter((d) => r.nhanVat.canhGioi > 0 || d.di <= 2);
     }
-    const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
+    const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 4 && typeof g.tongMonView === 'function' && !g.tongMonView();
     let nhoDot = null;
     function dotDich() {
       const k = run().nam + '|' + run().viTri + '|' + JSON.stringify(nhoTong()) + CFG.tongMon + conVaoTong() + '|' + chanDi.size;
@@ -4566,7 +4566,7 @@
         // quá hạn vắng mặt là bị xóa tên: về trước khi hết hạn
         const han = hanVe();
         if (han !== null && !conMu(slot) && !g.travelBlockReason(slot) && han <= g.travelYears(slot) + 8) {
-          them(99.5, 'Về tông ' + tt.placeName(slot), 'còn ' + han.toFixed(1) + ' năm là bị xóa tên', () => di(slot, 'giữ tên trong tông'));
+          them(102, 'Về tông ' + tt.placeName(slot), 'còn ' + han.toFixed(1) + ' năm là bị xóa tên', () => di(slot, 'giữ tên trong tông'));
           return;
         }
         if (khoe && r.nam - (o.ve ?? -99) >= (gom || viecGiao() ? 0.5 : viecDan() ? 1 : canXetAn() || cungDu ? 2 : canQuyen() || duDoi() ? 3 : 8) && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) <= 3)
