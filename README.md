@@ -141,6 +141,12 @@ Họ hay chết vì đột phá hỏng hoặc hết thọ. Auto tặng đan đ�
 - Vô Nhai Uyên (mở sau 250 năm): hạ thủ quan mỗi bốn tầng được điểm luân hồi. Auto đánh thử cả chặng trên bản sao, chỉ xuống tới thủ quan chắc qua rồi trồi lên.
 - Hóa Thần là đỉnh hiện nay của game. Tu vi đầy hoặc thọ còn dưới 70 năm thì auto đổi kinh mạch sang bộ để đánh, mua thêm pháp khí nếu xuống sâu hơn. Trùng kết ở đỉnh chỉ làm khi tính ra điểm đời cao hơn.
 
+## Điểm luân hồi, dị bảo, thi nghề (từ 1.46.3)
+- Khi chấm lựa chọn, auto tính cả điểm luân hồi: chuyện xưa mới 3 điểm, dị bảo mới vào Bảo lục 5 điểm, thành tựu chưa có theo điểm của nó. Ở Hóa Thần phần này nặng nhất vì ngồi trăm năm chỉ thêm vài điểm. Không tính tiếng xấu và cách chết.
+- Dị bảo nằm cố định ở 17 nơi. Auto ghé một lần để bắt đầu tính năm chờ, rồi vài năm lại đi thử trên bản sao, nơi nào chắc hiện mới tới.
+- Thi nghề ở phường thị bằng linh thạch: thử từng lối, chắc đỗ mới thi.
+- Bản thử cho thế giới trôi một nhịp sau mỗi bước như game thật, nên đoán đúng hơn việc tới nơi sự kiện còn hay hết.
+
 ## Hoạt động nuôi dưỡng (từ 1.46)
 - Dưỡng hỏa: mua mồi cùng hệ với dị hỏa, đốt khi hỏa độc thấp.
 - Bản mệnh pháp bảo: nền thấp thì đổi món phẩm cao hơn khi đủ cảnh giới và linh thạch (kết bản mệnh mới tốn thọ).
