@@ -2091,6 +2091,20 @@
     function manDL(id, k, sau = 0) {
       try { return trenBanSao((s) => { s.viTri = k; s.oNoi = k; s.nam += sau; delete s.tran; }, (c, s) => { loi('encounter/consort_place').visitConsort(c, id); return K().viewEncounter(c, s).choices.filter((x) => x.available !== false).map((x) => sach(x.text)); }); } catch (x) { return []; }
     }
+    // chọn câu này thì tội trong tông có tăng không (chùa cấm song tu): thử trên bản sao, nhớ theo tông
+    const nhoToi = new Map();
+    function tangToi(id, k, chu) {
+      const t = run().tongMon; if (!t) return false;
+      const khoa = [run().kiep, t.slot, chu.source].join('|');
+      if (!nhoToi.has(khoa)) {
+        let n = null;
+        try { n = trenBanSao((s) => { s.viTri = k; s.oNoi = k; delete s.tran; }, (c, s) => { const t0 = s.tongMon.guilt || 0; loi('encounter/consort_place').visitConsort(c, id); const x = K().viewEncounter(c, s).choices.find((y) => y.available !== false && chu.test(sach(y.text))); if (!x) return null; K().choose(c, x.index); return (s.tongMon?.guilt || 0) - t0; }); } catch (x) { n = null; }
+        if (n === null) return false;
+        nhoToi.set(khoa, n > 3);
+        if (n > 3) ghi('Đạo lữ: trong tông này "' + chu.source.replace('^', '') + '" là phạm giới (+' + Math.round(n) + ' tội), bỏ qua');
+      }
+      return nhoToi.get(khoa);
+    }
     async function voiDaoLu(chu) {
       const id = daoLu(); if (!id || run().nam - dlLoi < 3) return false;
       if (oDL(id) !== run().viTri) return false; // không có mặt thì thôi, không tính là hỏng
@@ -2145,7 +2159,7 @@
             donDL.khoa = o + '|' + nha + '|' + Math.floor(r.nam);
           }
         }
-        if (o === r.viTri && (nv.dualYear === undefined || r.nam - nv.dualYear >= 5) && !ketBinhCanh() && !dayTuVi() && r.nam - dlLoi >= 3 && anToan(r.viTri)) them(99.71, 'Song tu một năm', 'được 5% tu vi cả tiểu cảnh giới', async () => { const t = run().nhanVat.tuVi; if (await voiDaoLu(/^Song tu một năm/)) ghi('Song tu một năm: tu vi +' + Math.round(run().nhanVat.tuVi - t)); if (g.encounterView()?.done) g.closeEncounter(); });
+        if (o === r.viTri && !tangToi(id, o, /^Song tu một năm/) && (nv.dualYear === undefined || r.nam - nv.dualYear >= 5) && !ketBinhCanh() && !dayTuVi() && r.nam - dlLoi >= 3 && anToan(r.viTri)) them(99.71, 'Song tu một năm', 'được 5% tu vi cả tiểu cảnh giới', async () => { const t = run().nhanVat.tuVi; if (await voiDaoLu(/^Song tu một năm/)) ghi('Song tu một năm: tu vi +' + Math.round(run().nhanVat.tuVi - t)); if (g.encounterView()?.done) g.closeEncounter(); });
         return;
       }
       const d = docDL();
@@ -5205,7 +5219,7 @@ const pt = (x) => Math.round(x * 100) + '%';
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { nhipTu, thuThi, manhLenDeThi, chuong, choChuong, chonNgo, docDL, chamTong, thiTong, xepDot, dsDot, oDL, manDL, goiBan, timDL, hopDL, daoLu, gapDL, voiDaoLu, hanNgoai, docGio, dichTien, mongMuon: () => mong, hoaDo, timPhu, lamPhu, vePhu, phuViec: () => phu, chonThang, xemPham, thuAuto, batDanPhu, laSkHoa, loiLayHoa, timHoa, hoaLuyenDuoc, luyenHoa, sucDanh, lapMenh, nuoiMenh, thoDu, timQuyThi, quyThiDich: () => quyThi.dich, truyenTong, timDatHang, datHangDS: () => datHang.ds, goXungKhac, duNam, buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, choNgoi, choDP, nhaRieng, timDongPhu, boDotPha, timCongPhapDP, lapMoc, tiLeTaiMoc, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); icon.remove?.(); } };
+    window.__tuTuLuyen = { nhipTu, thuThi, manhLenDeThi, chuong, choChuong, chonNgo, docDL, tangToi, chamTong, thiTong, xepDot, dsDot, oDL, manDL, goiBan, timDL, hopDL, daoLu, gapDL, voiDaoLu, hanNgoai, docGio, dichTien, mongMuon: () => mong, hoaDo, timPhu, lamPhu, vePhu, phuViec: () => phu, chonThang, xemPham, thuAuto, batDanPhu, laSkHoa, loiLayHoa, timHoa, hoaLuyenDuoc, luyenHoa, sucDanh, lapMenh, nuoiMenh, thoDu, timQuyThi, quyThiDich: () => quyThi.dich, truyenTong, timDatHang, datHangDS: () => datHang.ds, goXungKhac, duNam, buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, choNgoi, choDP, nhaRieng, timDongPhu, boDotPha, timCongPhapDP, lapMoc, tiLeTaiMoc, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); icon.remove?.(); } };
   }
 
   (window.tuTienMods ??= []).push({
