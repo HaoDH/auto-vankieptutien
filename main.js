@@ -3246,9 +3246,9 @@
       const day = ds.filter((x) => !x.bo && x.slot === r.viTri);
       const tiem = day.length && (g.placeView()?.hoatDong || []).find((h) => laTiem(h.id) && /phuong_thi/.test(h.id));
       if (day.length && g.placeView() && !tiem) { for (const x of day) { x.bo = true; if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); } }
-      if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => x.don || x.tui || (x.dp && tronTu())) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
+      if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => x.don || x.tui || (x.do && coLoi()) || (x.dp && tronTu())) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
       const xa = ds.filter((x) => !x.bo && x.slot !== r.viTri && diDuoc(x.slot)).sort((a, b) => (b.don || b.dp || b.tui ? 1 : 0) - (a.don || a.dp || a.tui ? 1 : 0) || g.travelYears(a.slot) - g.travelYears(b.slot))[0];
-      if (xa) them(xa.don || xa.tui || (xa.dp && tronTu()) ? 99.685 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
+      if (xa) them(xa.don || xa.tui || (xa.dp && tronTu()) ? 99.685 : xa.do && coLoi() ? 99.603 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
     }
     const laThuoc = (v, loai, nv) => v.loai === 'dan_duoc' && (v.canh_gioi ?? 0) <= nv.canhGioi
       && Array.isArray(v.dung) && v.dung.some((e) => (loai === 'heal' ? e.heal > 0 : e.tam_ma < 0));
