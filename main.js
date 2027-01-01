@@ -3280,7 +3280,7 @@
       try {
         const ds = trenBanSao(vao, (c, s) => { mo(c); return K().viewEncounter(c, s).choices.filter((x) => x.available !== false && CACH_NHAP.some((m) => m.test(x.text))).map((x) => x.index); });
         kq = ds.length ? -1 : null;
-        for (const i of ds) kq = Math.max(kq, trenBanSao(vao, (c, s) => { mo(c); K().choose(c, i); return s.tongMon ? s.tongMon.capBac ?? 0 : -1; }));
+        for (const i of ds) kq = Math.max(kq, trenBanSao(vao, (c, s) => { mo(c); K().choose(c, i); if (s.tongMon) return s.tongMon.capBac ?? 0; const v = s.active && K().viewEncounter(c, s); return s.active && (s.active.waiting || (v && !v.done && v.choices?.length)) ? -0.5 : -1; })); // -0,5: còn bước sau, chưa rõ đậu hay trượt
       } catch (x) { kq = null; }
       if (!sua) nhoThi.set(khoa, kq);
       return kq;
@@ -3291,7 +3291,7 @@
       return ds.map((d) => {
         const t = chamTong(d.slot); if (!t || t.phe === 'ma' || t.phe === 'ta' || /ma|ta_/.test((t.phe || ''))) return null;
         const cho = Math.max(d.di, d.tu - r.nam), bac = thiTong(d);
-        return { ...d, cham: t, bac, diem: t.diem * Math.max(0.5, 1 - 0.01 * cho) * (bac === -1 ? 0.3 : bac > 0 ? 1.05 : 1) };
+        return { ...d, cham: t, bac, diem: t.diem * Math.max(0.5, 1 - 0.01 * cho) * (bac === -1 ? 0.3 : bac === -0.5 ? 0.8 : bac > 0 ? 1.05 : 1) };
       }).filter(Boolean).sort((a, b) => b.diem - a.diem);
     }
     const congTong = () => g.gateView?.() || null; // đang đứng ngoài cổng (thành, tông môn)
@@ -3331,7 +3331,7 @@
         .filter((d) => (!chi || d.ten === chi) && !(o.mu || []).includes(d.ten) && !(o.bo || []).includes(khoaDot(d)) && !conMu(d.slot) && !g.travelBlockReason(d.slot))
         .map((d) => ({ ...d, di: d.slot === r.viTri ? 0 : g.travelYears(d.slot) }))
         // phàm nhân ưu tiên lên Luyện Khí: chỉ dự đại hội ở gần
-        .filter((d) => r.nhanVat.canhGioi > 0 || d.di <= 1.5);
+        .filter((d) => r.nhanVat.canhGioi > 0 || d.di <= 2);
     }
     const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && typeof g.tongMonView === 'function' && !g.tongMonView();
     let nhoDot = null;

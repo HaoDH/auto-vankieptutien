@@ -16,6 +16,8 @@ Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh buil
 Bật "Hỏi AI khi khó" rồi "AI quyết mọi lựa chọn" (bật sẵn): AI chọn phương án trong sự kiện, chọn tông môn (hoặc khuyên chưa vào), và chọn việc làm tiếp theo. AI chỉ được chọn trong các phương án an toàn; việc gấp (đột phá, chữa thương), đánh trận và đốt thọ vẫn theo luật của auto.
 
 ## Vào tông môn theo lịch tuyển đồ
+Từ 1.41.1 auto tự chấm từng tông sắp tuyển: tốc độ ngồi trong tông nhân với bộ công pháp Tàng Kinh Các xếp được trên kinh mạch của chính nhân vật, trừ điểm năm phải chờ, rồi thi thử trên bản sao. Bỏ tông ma, tà. Điểm sát nhau (dưới 6%) mới hỏi AI. Xuất thân đã ở sẵn trong tông thì giữ nguyên, auto không tự rời tông.
+
 Vào được từ Phàm Nhân đến Kết Đan. Auto đọc lịch đại hội của từng tông, chọn đợt còn kịp đường (tông hợp nhất, hoặc để AI chọn), trong lúc đợi vẫn đi làm sự kiện nếu đi và về kịp, sát ngày thì bế quan từng năm hoặc ngồi đợi và chạy thử để chọn cửa thi. Bảng hiện dòng nhắc "Tuyển đồ: ...".
 
 ## Vùng ưu tiên theo thọ
@@ -65,7 +67,7 @@ Chỉ làm khi đang thiếu tiền cho một món cụ thể và số năm bỏ
 Kẹt ải đủ lâu thì nhân vật sinh tâm chướng, mỗi cảnh giới một lần. Auto đọc loại chướng và tìm cách giải (tha địch, nhận thua, sang nước mới, tới sự kiện game gợi ý). Giải được thì bình cảnh tự mở, khỏi ngồi mài.
 
 ## Đạo lữ
-Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, tặng quà, luận đạo (cách vượt mốc hảo cảm 40), kết bằng hữu, tỏ lòng rồi kết đạo lữ để cùng bế quan. Chỉ đi thăm giữa hai lần bế quan và có trần thời gian riêng. Đoạn từ tỏ lòng trở đi chưa chạy hết trong game thật. Tắt bằng `daoLu: false` trong CFG.
+Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, tặng quà, luận đạo (cách vượt mốc hảo cảm 40), kết bằng hữu, tỏ lòng rồi kết đạo lữ để cùng bế quan. Chỉ đi thăm giữa hai lần bế quan và có trần thời gian riêng. Kết đạo lữ xong thì đón về đúng động phủ đang ngồi, vì tốc độ ×1,5 chỉ có khi ở cùng chỗ. Người quen đủ 50 hảo cảm đứng ngay đó thì kết bằng hữu; gặp trận boss dự báo thua mà có bạn thì thắng, auto gọi họ tới (phần gọi bạn chưa gặp trong game thật). Tắt bằng `daoLu: false` trong CFG.
 
 ## Khảo hạch thăng bậc
 Đánh thử thấy thua thì auto thử xếp kinh mạch để đánh, rồi thử từng pháp khí bán quanh đó bằng chính trận thi. Có món đủ thắng thì mua hoặc gom tiền; không có thì lo tu vi trước, chừng 12 năm sau tính lại.
