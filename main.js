@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.44.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.44.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1907,7 +1907,11 @@
       for (let i = 0; i < lan; i++) { const t = xepTot(ids, i ? 2 : 1); if (!tot || t.diem > tot.diem) tot = t; await ngu(0); }
       return tot;
     }
-    const xepDo = new Set();
+    // nhớ qua cả lần tải lại trang, theo từng kiếp
+    const xepDo = new Set(), khoaXD = () => run().seed + '|' + run().kiep;
+    let xdKhoa = '';
+    const docXD = () => { const k = khoaXD(); if (xdKhoa !== k) { xdKhoa = k; xepDo.clear(); try { const o = JSON.parse(localStorage.getItem('ttl_xepdo') || 'null'); if (o?.k === k) o.ds.forEach((x) => xepDo.add(x)); } catch (e) { /* chưa có */ } } return xepDo; };
+    const ghiXD = () => { try { localStorage.setItem('ttl_xepdo', JSON.stringify({ k: khoaXD(), ds: [...xepDo] })); } catch (e) { /* bỏ qua */ } };
     // đặt thật: chỉ tháo món đổi chỗ, giữ nguyên phần trùng
     async function datKinhMach(moi) {
       const cu = manh().map((m) => ({ ...m })), giong = (a, b) => a.item === b.item && a.x === b.x && a.y === b.y && (a.xoay || 0) === (b.xoay || 0);
@@ -1916,7 +1920,8 @@
       for (const m of moi) if (!manh().some((x) => giong(x, m))) { g.placePiece(m); loiGame(); await ngu(40); }
       const du = moi.every((m) => manh().some((x) => giong(x, m)));
       // xếp dở (túi đầy, game từ chối): món chưa đặt được không phải đồ thừa, cấm bán tới khi xếp lại trọn vẹn
-      if (du) xepDo.clear(); else for (const m of [...cu, ...moi]) xepDo.add(m.item);
+      docXD(); if (du) xepDo.clear(); else for (const m of [...cu, ...moi]) xepDo.add(m.item);
+      ghiXD();
       return du;
     }
     // Công pháp, pháp khí đáng mua: món nào thêm vào bộ hiện có thì tăng điểm nhiều nhất trên mỗi linh thạch
@@ -3808,7 +3813,7 @@
       if (coLoi() && nv.canhGioi >= 1) Object.keys(nv.tuiDo).filter((id) => laTrangBi(id) && vatC(id).chieu).sort((a, b) => (vatC(b).chieu.uy || 0) * conHieuLuc(b) - (vatC(a).chieu.uy || 0) * conHieuLuc(a)).slice(0, 4).forEach((id) => dangXep.add(id));
       for (const id of Object.keys(nv.tuiDo)) {
         // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
-        if (dangXep.has(id) || xepDo.has(id) || (run().tongMon?.capBac === thi.bac && thi.giu?.includes(ten(id))) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
+        if (dangXep.has(id) || docXD().has(id) || (run().tongMon?.capBac === thi.bac && thi.giu?.includes(ten(id))) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
         if (!laTrangBi(id) || dangGom(id) || canKiem.includes(ten(id)) || (nv.canhGioi >= 1 && (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id) >= (nv.tieuCanhGioi >= 2 ? 0.005 : 0.02))) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
         const gia = g.shopSellQuote(id, 1);
         if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
