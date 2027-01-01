@@ -6959,7 +6959,9 @@
             for (const t of ds) { const v = (t.drops || []).reduce((a, d) => a + (giaTen.get(d) || 0), 0); if (v > 0) ung.push({ n, goc0, t, v, r: v / (n.di / 2 + 0.3) }); }
           } catch (e) { /* nơi lạ */ }
         }
-        const nguong = Math.max(35 * (r.nhanVat.canhGioi - 1), 3 * (nguongHai() || 0));
+        let ngoi_ = 99; try { ngoi_ = tvNgoi(r, choNgoi() || r.viTri) || 99; } catch (e) { ngoi_ = 99; }
+        // một năm săn phải mua được lượng đan bằng ít nhất ba năm ngồi, không thì ngồi lời hơn
+        const nguong = Math.max(70 * (r.nhanVat.canhGioi - 1), 3 * (nguongHai() || 0));
         for (const u of ung.sort((a, b) => b.r - a.r)) {
           if (Date.now() - t0 > 2400) break;
           let s = u.goc0, so = 0;
@@ -6968,7 +6970,7 @@
           let thu_ = (s.nhanVat.linhThach - r.nhanVat.linhThach); for (const [id, m] of Object.entries(s.nhanVat.tuiDo)) thu_ += Math.max(0, m - (r.nhanVat.tuiDo[id] || 0)) * gia(id) * 0.38;
           const nam = Math.max(0.05, s.nam - r.nam), moi = thu_ / nam, tv = ((s.nhanVat.tieuCanhGioi > r.nhanVat.tieuCanhGioi ? 0 : s.nhanVat.tuVi - r.nhanVat.tuVi) + ((s.nhanVat.binhCanh || 0) - (r.nhanVat.binhCanh || 0)) * 10) / nam, loi_ = tv + moi / (thieuTien ? 4 * (r.nhanVat.canhGioi - 1) : 25 * (r.nhanVat.canhGioi - 1));
           if (vet) vet.push([tt.placeName(u.n.slot), u.t.ten, so, Math.round(thu_), +nam.toFixed(2), +tv.toFixed(1)]);
-          if ((moi >= nguong || tv > 0) && (!x || loi_ > x.loi)) x = { slot: u.n.slot, di: u.n.di, id: u.t.id, ten: u.t.ten, so, thu: thu_, nam, moi, tv, loi: loi_, tien: true };
+          if ((moi >= nguong || tv >= ngoi_ * 1.15) && (!x || loi_ > x.loi)) x = { slot: u.n.slot, di: u.n.di, id: u.t.id, ten: u.t.ten, so, thu: thu_, nam, moi, tv, loi: loi_, tien: true };
         }
       }
       tienNho = { k, x }; return x;
