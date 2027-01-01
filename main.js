@@ -1774,7 +1774,7 @@
           try {
             if (k !== r.viTri && !diDuoc(k, true)) continue;
             const di = k === r.viTri ? 0 : g.travelYears(k), nc = r.noiChon?.[k], cho = nc?.relicWaitSince?.[e.id];
-            XX(nc?.suKien || []).includes(e.id) || Object.values(r.nodes || {}).some((n) => n.slot === k && n.encounter === e.id), chac = typeof cho === 'number' && r.nam + di >= cho + (B.RELIC_WAIT_GUARANTEE || 300) || (cho !== undefined && k !== r.viTri && di <= 1.5 && hienDB(k, e.id));
+            const san = (nc?.suKien || []).includes(e.id) || Object.values(r.nodes || {}).some((n) => n.slot === k && n.encounter === e.id), chac = typeof cho === 'number' && r.nam + di >= cho + (B.RELIC_WAIT_GUARANTEE || 300) || (cho !== undefined && k !== r.viTri && di <= 1.5 && hienDB(k, e.id));
             // chưa từng ghé thì game chưa tính năm chờ: gần thì ghé một lần để bắt đầu tính
             if (!(san || chac ? di <= 6 : cho === undefined && !daGheDB.has(r.seed + k) && di <= (nv.canhGioi >= 5 ? 1.5 : 0.5) && thoCon() > 60)) continue;
             const t = choiThu(e.id, k, di); if (!t || (san && t.d < 2.5)) continue; // không qua nổi, có hại hoặc chẳng được gì
