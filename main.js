@@ -3076,7 +3076,7 @@
       if (nv.canhGioi < 1) return;
       const can = canDanDP() ? danCanMua() : nv.linhThach >= 200 ? danTu() : [];
       if (can.length && vonCo() >= 90 && (r.nam - timDan.nam >= (canDanDP() ? 3 : 10) || vonCo() >= timDan.lt * 1.2 + 100)) them(99.5, 'Tìm chỗ bán đan', 'quét tiệm trong tầm', timNoiBanDan);
-      { const d = donTong(); if (timDan.ds.some((x) => x.don && x.ten !== d?.ten)) { timDan.ds = timDan.ds.filter((x) => !x.don || x.ten === d?.ten); timDon = -99; } } // đơn đã giao hoặc đã đổi
+      if (timDan.ds.some((x) => x.don)) timDan.ds = timDan.ds.filter((x) => !x.don || (x.ky >= kyDon() && soCo(x.ten) < x.so)); // đã mua đủ hoặc đơn đã qua kỳ
       const ds = conMua();
       for (const x of ds) if (x.slot === r.viTri && x.vao !== undefined && !run().active) { x.bo = true; if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); }
       timDan.ds = timDan.ds.filter((x) => !x.bo);
@@ -4738,22 +4738,38 @@
       return [...new Set([...canKiem, ...(du && !d.pha && !d.toi && !d.tho ? [d.ten] : [])])].filter((t) => !daCo(t));
     };
     // Đơn của tông ở Bảo khố: một đơn được vài trăm cống hiến lẫn công tích, bằng mấy chục năm làm nhiệm vụ lẻ
-    let timDon = -99;
-    const donTong = () => { const t = run().tongMon; if (!t?.order || t.orderTerm === t.order.term || !coLoi() || t.trial) return null; const id = t.order.id, co = run().nhanVat.tuiDo[id] || 0; return { id, ten: ten(id), so: t.order.qty, co, thieu: Math.max(0, t.order.qty - co), giao: t.duty?.kind === 'order' }; };
+    let timDon = -99, donHong = -1;
+    // Mỗi kỳ ba năm một đơn, tính theo kỳ: đọc được đơn kỳ này lẫn kỳ sau, nên kịp mua sẵn. Đơn ghi trong sổ có thể là của kỳ đã qua
+    const kyDon = () => Math.floor(run().nam / (loi('balance/sect')?.SECT_ORDER_TERM_YEARS || 3));
+    let nhoDon = { k: '', o: null };
+    function donKy(lech = 0) {
+      const t = run().tongMon, F = loi('progress/sect'), nam = loi('balance/sect')?.SECT_ORDER_TERM_YEARS || 3;
+      if (!t || !coLoi() || t.trial || typeof F?.sectOrder !== 'function') return null;
+      const ky = kyDon() + lech, k = [run().seed, run().kiep, t.slot, ky, t.orderTerm, run().nhanVat.canhGioi].join('|');
+      if (nhoDon.k !== k) { let o = null; try { o = trenBanSao((s) => { if (lech) s.nam = ky * nam + 0.1; if (s.tongMon.order?.term !== ky) delete s.tongMon.order; }, (c) => F.sectOrder(c)); } catch (x) { o = null; } nhoDon = { k, o: o && o.id ? { id: o.id, qty: o.qty || o.so || 1 } : null }; }
+      const o = nhoDon.o; if (!o || t.orderTerm === ky) return null;
+      const co = run().nhanVat.tuiDo[o.id] || 0;
+      return { id: o.id, ten: ten(o.id), so: o.qty, co, thieu: Math.max(0, o.qty - co), giao: t.duty?.kind === 'order', ky, con: lech ? 99 : (ky + 1) * nam - run().nam, tu: ky * nam };
+    }
+    const donTong = () => donKy(0);
     async function timHangDon() {
-      const d = donTong(); timDon = run().nam; if (!d) return;
-      const h = (await quetTiem([d.ten], 2.5)).filter((x) => (x.con ?? 99) >= d.thieu).sort((a, b) => a.di * 60 + a.gia * d.thieu - b.di * 60 - b.gia * d.thieu)[0];
-      // một cống hiến quyên bằng bốn linh thạch, lại thêm công tích: trả tới gấp ba giá gốc vẫn lời
-      const phi = h && h.gia * d.thieu, dang = h && phi <= tienRanh() * 0.6 && phi <= (vatC(d.id).gia || 0) * d.thieu * 3;
-      if (!dang) return ghi('Đơn của tông (' + d.ten + ' ×' + d.so + '): ' + (h ? 'chưa đủ tiền mua' : 'quanh đây chưa bán'));
-      if (!timDan.ds.some((y) => y.ten === d.ten)) timDan.ds.push({ ten: d.ten, so: d.so, slot: h.slot, do: true, don: true });
-      ghi('Đơn của tông: đi mua ' + d.ten + ' ×' + d.thieu + ' ở ' + tt.placeName(h.slot) + ' (' + Math.round(phi) + ' linh thạch)');
+      timDon = kyDon(); const nk = [];
+      for (const d of [donKy(0), donKy(1)]) {
+        if (!d || !d.thieu) continue;
+        // một cống hiến quyên bằng bốn linh thạch, lại thêm công tích: trả tới gấp ba giá gốc vẫn lời
+        const h = (await quetTiem([d.ten], 2.5)).filter((x) => (x.con ?? 99) >= d.thieu && x.di * 2 + 0.15 < d.con).sort((a, b) => a.di * 60 + a.gia * d.thieu - b.di * 60 - b.gia * d.thieu)[0];
+        const phi = h && h.gia * d.thieu;
+        if (!h || phi > tienRanh() * 0.6 || phi > (vatC(d.id).gia || 0) * d.thieu * 3) { nk.push(d.ten + ' ×' + d.so + (h ? ' chưa đủ tiền' : ' quanh đây chưa bán')); continue; }
+        timDan.ds = timDan.ds.filter((y) => y.ten !== d.ten); timDan.ds.push({ ten: d.ten, so: d.so, slot: h.slot, do: true, don: true, ky: d.ky });
+        return ghi('Đơn của tông' + (d.con === 99 ? ' kỳ sau' : '') + ': đi mua ' + d.ten + ' ×' + d.thieu + ' ở ' + tt.placeName(h.slot) + ' (' + Math.round(phi) + ' linh thạch)');
+      }
+      if (nk.length) ghi('Đơn của tông: ' + nk.join('; '));
     }
     async function giaoDon() {
       const truoc = run().tongMon.congTich || 0, ch = run().nhanVat.congHien || 0;
       g.chooseActivity('ev.bao_kho'); await ngu(900);
       const ok = await chonChu(/^Đơn của tông/);
-      if (ok) ghi('Giao đơn của tông: cống hiến +' + Math.round((run().nhanVat.congHien || 0) - ch) + ', công tích +' + Math.round((run().tongMon?.congTich || 0) - truoc)); else timDon = run().nam + 5;
+      if (ok) ghi('Giao đơn của tông: cống hiến +' + Math.round((run().nhanVat.congHien || 0) - ch) + ', công tích +' + Math.round((run().tongMon?.congTich || 0) - truoc)); else ghi('Đơn của tông: Bảo khố chưa nhận');
       if (run().active) await roiManTong();
     }
     // Bảo khố của tông thường bán trứng cổ trùng, trứng thú vài chục cống hiến, rẻ và sẵn hơn tiệm
@@ -4786,10 +4802,10 @@
       const o = nhoTong(), khoe = !nv.thuongThe, gom = gomBac();
       const cungDu = !gom && nv.canhGioi >= 3 && tranCung() > 0 && tongCung() >= tranCung() * 0.8;
       const don = donTong();
-      if (don && !don.thieu) {
-        if (r.viTri === slot && hoatDongCo('ev.bao_kho')) them(99.68, 'Giao đơn của tông', don.ten + ' ×' + don.so, giaoDon);
-        else if (r.viTri !== slot && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) <= 3) them(99.66, 'Về tông giao đơn', don.ten + ' ×' + don.so, () => di(slot, 'giao đơn của tông'));
-      } else if (don && nv.canhGioi >= 2 && (gom || don.giao || viecDan()) && r.nam - timDon >= 3 && !timDan.ds.some((y) => y.ten === don.ten)) them(99.67, 'Tìm hàng cho đơn của tông', don.ten + ' ×' + don.so, timHangDon);
+      if (don && !don.thieu && donHong !== don.ky) {
+        if (r.viTri === slot && hoatDongCo('ev.bao_kho')) them(99.68, 'Giao đơn của tông', don.ten + ' ×' + don.so, async () => { donHong = don.ky; await giaoDon(); });
+        else if (r.viTri !== slot && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) < don.con) them(99.692, 'Về tông giao đơn', don.ten + ' ×' + don.so, () => di(slot, 'giao đơn của tông'));
+      } else if (coLoi() && nv.canhGioi >= 2 && (gom || don?.giao || viecDan() || dichCongHien()?.dot) && timDon !== kyDon() && !timDan.ds.some((y) => y.don) && (don?.thieu || donKy(1)?.thieu)) them(99.67, 'Tìm hàng cho đơn của tông', 'kỳ này và kỳ sau', timHangDon);
       if (r.viTri !== slot) {
         // quá hạn vắng mặt là bị xóa tên: về trước khi hết hạn
         const han = hanVe();
