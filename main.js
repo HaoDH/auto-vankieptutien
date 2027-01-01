@@ -2085,7 +2085,9 @@
     async function voiDaoLu(chu) {
       const id = daoLu(); if (!id || run().nam - dlLoi < 3) return false;
       if (oDL(id) !== run().viTri) return false; // không có mặt thì thôi, không tính là hỏng
-      try { g.visitConsort(id); } catch (x) { dlLoi = run().nam; return false; }
+      // bảng của nơi này chưa mở thì game không coi đạo lữ là đang có mặt
+      if (!(g.placeView()?.consorts || []).includes(id)) { try { g.reopenPlace(); } catch (x) { /* đã mở */ } await ngu(500); if (tt.state().error) g.clearError(); }
+      try { g.visitConsort(id); } catch (x) { dlLoi = run().nam; ghi('Chưa gặp được đạo lữ: ' + x.message); return false; }
       await ngu(600);
       if (tt.state().error || !run().active) { g.clearError(); dlLoi = run().nam; return false; }
       const c = (g.encounterView()?.choices || []).filter((x) => x.available !== false && chu.test(sach(x.text))).pop();
