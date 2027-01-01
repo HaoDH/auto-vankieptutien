@@ -1586,12 +1586,24 @@
     const ten_BC = (id) => sach(CT().encounters.get(id)?.ten || 'của tông');
     async function quaCuaBC() { const c = (g.encounterView()?.choices || []).find((x) => x.available && !/^(Không|Rời|Thôi|Quay)/.test(sach(x.text))); if (c) { g.choose(c.index); await ngu(900); } }
     // bí cảnh trên bản đồ: chỉ nơi gần, đúng lúc cửa mở, chơi thử thấy lời hơn hẳn số năm đi đường
+    // các cửa gần đang mở (tính theo lúc tới nơi), nhớ theo nửa năm và chỗ đứng
+    let nhoCuaBC = { k: '', ds: [] }, cacBC = { k: '', ds: [] }, cuaDaThu = '';
+    function cuaGan() {
+      const r = run(), k = [r.seed, r.kiep, r.viTri, Math.floor(r.nam * 2)].join('|');
+      if (nhoCuaBC.k === k) return nhoCuaBC.ds;
+      try {
+        const W = loi('world/places'), m = r.seed + '|' + r.kiep;
+        if (cacBC.k !== m) cacBC = { k: m, ds: docBC(r, (c) => c.world.slots.map((x) => x.id)).filter((x) => tt.placeKind(x) === 'noi.bi_canh') };
+        nhoCuaBC = { k, ds: cacBC.ds.filter((x) => diDuoc(x)).map((x) => ({ k: x, di: x === r.viTri ? 0 : g.travelYears(x) })).filter((x) => x.di <= 1.2)
+          .map((x) => ({ ...x, w: docBC(r, (c) => W.secretRealmWindow(c, r, x.k, r.nam + x.di)) })).filter((x) => x.w?.open).sort((a, b) => a.di - b.di) };
+      } catch (e) { nhoCuaBC = { k, ds: [] }; }
+      return nhoCuaBC.ds;
+    }
+    const khoaCua = () => cuaGan().map((x) => x.k + ':' + x.w.cycle).join(',');
     async function quetBC() {
-      const r = run(), W = loi('world/places'), ra = [];
-      const ds = docBC(r, (c) => c.world.slots.map((x) => x.id)).filter((k) => tt.placeKind(k) === 'noi.bi_canh' && diDuoc(k))
-        .map((k) => ({ k, di: k === r.viTri ? 0 : g.travelYears(k) })).filter((x) => x.di <= 1.2).sort((a, b) => a.di - b.di);
-      for (const x of ds) {
-        const w = docBC(r, (c) => W.secretRealmWindow(c, r, x.k, r.nam + x.di)); if (!w?.open || ra.length >= 3) continue;
+      const r = run(), ra = [];
+      for (const x of cuaGan()) {
+        if (ra.length >= 3) break;
         try {
           let s = structuredClone(r); delete s.active; delete s.tran; s.viTri = x.k; s.nam += x.di; s.nhanVat.tuoi += x.di;
           const ma = docBC(s, (c) => K().placeActivities(c, x.k).filter((a) => !a.lockedReason && CT().encounters.get(a.id)?.kind === 'bi_canh').map((a) => a.id))[0]; if (!ma) continue;
@@ -1606,7 +1618,7 @@
     }
     let hangBC = null, namBC = -99;
     async function timBC() {
-      namBC = run().nam; hangBC = await quetBC();
+      namBC = run().nam; cuaDaThu = khoaCua(); hangBC = await quetBC();
       ghi(hangBC ? 'Bí cảnh đáng đi: ' + ten_BC(hangBC.ma) + ' ở ' + tt.placeName(hangBC.k) + ' (' + hangBC.duoc + ')' : 'Bí cảnh quanh đây: chưa có chuyến nào đáng đi');
       if (hangBC) hangBC.nam = run().nam;
     }
@@ -1630,7 +1642,7 @@
         else if (diDuoc(r.tongMon.slot) && g.travelYears(r.tongMon.slot) <= Math.min(1.5, w.closesAt - r.nam - 0.2)) them(99.62, 'Về tông vào bí cảnh', 'cửa còn mở ' + (w.closesAt - r.nam).toFixed(1) + ' năm', () => di(r.tongMon.slot, 'bí cảnh của tông'));
       }
       if (hangBC && r.nam - hangBC.nam < 2) them(99.578, 'Đi bí cảnh ' + ten_BC(hangBC.ma), hangBC.duoc, diBCXa);
-      else if (r.nam - namBC >= 5) them(99.64, 'Dò bí cảnh quanh đây', 'chơi thử trên bản sao', timBC);
+      else if (khoaCua() && khoaCua() !== cuaDaThu && r.nam - namBC >= 0.5) them(99.64, 'Dò bí cảnh quanh đây', 'chơi thử trên bản sao', timBC);
     }
     // đang ở trong bí cảnh: đi đúng nước mà bản thử đã chọn
     async function buocBC() {
