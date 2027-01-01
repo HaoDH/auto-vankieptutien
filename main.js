@@ -6055,6 +6055,8 @@
       // linh căn đủ bậc thì canh tháng là ra Hoàn Mỹ, khỏi chờ đan nâng phẩm
       const choPham = giuPhamDuoc() && nv.tieuCanhGioi === 3 && keHoach?.thieu.some((x) => x.dot_pha.pham) && !dp?.gradeOdds?.some((x) => x.grade === 'hoan_my' && x.chance > 0);
       let hoan = window.__ttlKeHoach.hoanDotPha(nv, dp, loTrinh()?.con ?? Infinity);
+      // tâm ma trừ tỉ lệ đã tính trong mốc rồi: mốc báo đủ (hoặc đáng chủ động trượt) thì không hoãn để chữa tâm ma nữa
+      if (hoan === 'tam_ma' && coLoi() && tronTu() && keMoc?.khoa === khoaMoc() && (keMoc.truot > 0 || (keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0)))) hoan = null;
       if (!hoan) hoanTu = null;
       else if (r.nam - (hoanTu ??= r.nam) > 30) hoan = null; // chữa mãi không khỏi thì cứ đánh
       const quy = quyThoi();
