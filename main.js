@@ -678,7 +678,7 @@
       }
     }
 
-    return { giaDu: () => doDu().reduce((a, d) => a + d.gia, 0), doDu, conO, vutRac, troChuyen, ungVien, banDoDu, muaDoCan, doThamDo, sonTrang, haiThuoc, nho };
+    return { giaDu: () => doDu().reduce((a, d) => a + d.gia, 0), doDu, conO, vutRac, troChuyen, ungVien, banDoDu, muaDoCan, doThamDo, sonTrang, haiThuoc, lamSuKien, nho };
   };
 
   // ===== Kế hoạch theo mục tiêu: đại đột phá đạt phẩm cao nhất =====
@@ -4221,7 +4221,7 @@
         // phàm nhân ưu tiên lên Luyện Khí: chỉ dự đại hội ở gần
         .filter((d) => r.nhanVat.canhGioi > 0 || d.di <= 2);
     }
-    const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 4 && typeof g.tongMonView === 'function' && !g.tongMonView();
+    const conVaoTong = () => CFG.tuVaoTong && run().nhanVat.canhGioi <= 4 + (coLoi() && (!run().lostSect || run().nam - run().lostSect.year > 60) ? 1 : 0) && typeof g.tongMonView === 'function' && !g.tongMonView();
     let nhoDot = null;
     function dotDich() {
       const k = run().nam + '|' + run().viTri + '|' + JSON.stringify(nhoTong()) + CFG.tongMon + conVaoTong() + '|' + chanDi.size;
@@ -5727,6 +5727,45 @@
       if (thanMua.khoa === r.kiep + '|' + r.nhanVat.canhGioi && r.nam - thanMua.nam < 12) return;
       if (nguoiThan().slice(0, 6).some(([, n]) => (n.canhGioi < 6 && n.tieuCanhGioi >= 2 && !(n.breakAid?.canhGioi === n.canhGioi + 1)) || thoThan(n) < 60)) them(99.615, 'Tìm đan cho người thân', 'có người sắp đột phá hoặc sắp hết thọ', muaChoThan);
     }
+    // --- ô Tình trạng của game: thư triệu giữ núi, việc tông gửi thư, sư môn đã mất
+    let ttNho = { khoa: '', ds: [] }, tamDM = -99;
+    const docTinh = (f) => { let x = null; try { g.read((c) => { x = f(c) ?? null; }); } catch (e) { x = null; } return x; };
+    const thuTrieu = () => (run().sectCall ? docTinh((c) => loi('combat/sectDefense').sectCallInfo(c)) : null);
+    const viecTongThu = () => (run().tongMon ? docTinh((c) => loi('progress/sect_incident').letterInfo(c)) : null);
+    // tông bị vây: chơi thử mọi việc giữ núi trên bản sao (kể cả trận đánh), chỉ nhận việc qua được
+    function viecGiuNui(t) {
+      const di_ = t.slot === run().viTri ? 0 : g.travelYears(t.slot), k = ['giu', t.slot, Math.floor(run().nam * 4), run().nhanVat.thuongThe || 0].join('|');
+      if (ttNho.khoa === k) return ttNho.ds;
+      let ids = []; try { ids = trenBanSao((s) => { s.viTri = t.slot; s.nam += di_; delete s.tran; }, (c) => K().placeActivities(c, t.slot).filter((a) => !a.lockedReason && /vay|giu_nui|siege|^ev\.vs_/.test(a.id)).map((a) => a.id)); } catch (x) { ids = []; }
+      const ds = []; for (const id of ids) { if (/trai_quan_vay|su_gia_ben_vay|demand_board/.test(id)) continue; try { const q = choiThu(id, t.slot, di_, 20); if (q) ds.push({ ...q, ten: sach(CT().encounters.get(id)?.ten || id) }); } catch (x) { /* việc lạ */ } }
+      ttNho = { khoa: k, ds: ds.sort((a, b) => b.d - a.d) }; return ttNho.ds;
+    }
+    function ungVienTinh(them) {
+      const r = run(); if (!coLoi()) return;
+      const t = thuTrieu();
+      if (t && !t.fought && !r.nhanVat.thuongThe && !tronTu() && diDuocHoacDay(t.slot) && (t.slot === r.viTri ? 0 : g.travelYears(t.slot)) < t.yearsLeft) {
+        const x = viecGiuNui(t)[0];
+        if (x && moRong?.lamSuKien) them(99.72, 'Về giữ núi', t.sect + ' bị ' + t.foe + ' vây, còn ' + t.yearsLeft.toFixed(1) + ' năm: ' + x.ten, () => { ghi('Thư triệu giữ núi: ' + t.sect + ' bị ' + t.foe + ' vây, về ' + x.ten); return moRong.lamSuKien(x); });
+      }
+      const v = viecTongThu(), sm = v ? slotSuMon() : null;
+      if (v && sm && typeof g.openSectLetter === 'function' && diDuocHoacDay(sm) && (sm === r.viTri ? 0 : g.travelYears(sm)) < v.years) {
+        let q = null; try { q = nhoThuTong.khoa === v.id + Math.floor(r.nam * 2) ? nhoThuTong.q : choiThu(v.id, sm, sm === r.viTri ? 0 : g.travelYears(sm), 20); nhoThuTong = { khoa: v.id + Math.floor(r.nam * 2), q }; } catch (x) { q = null; }
+        if (q && q.d > 0) them(99.66, 'Việc tông gửi thư', sach(CT().encounters.get(v.id)?.ten || v.id) + ': ' + q.duoc, () => (sm === r.viTri ? moThuTong() : di(sm, 'việc tông gửi thư')));
+      }
+      // sư môn đã mất: quanh núi cũ có đồng môn sống sót, gặp thì có di vật và biết kẻ thủ ác
+      const m = r.lostSect;
+      if (m && m.stage === 0 && m.news && !r.tongMon && !tronTu() && r.nam - tamDM >= 6) {
+        const L = loi('character/lost_sect'); let cho = null;
+        try {
+          if (r.nam >= m.year + L.findAfter({ run: r }, m.sect, m.year)) for (const n of oGan(1.5).filter((x) => /noi\.(thon|tran|thanh|kinh_do|phuong_thi)/.test(tt.placeKind(x.slot) || '')).slice(0, 60)) if (trenBanSao((s) => { s.viTri = n.slot; }, (c) => L.nearOldHome(c, m.sect))) { cho = n; break; }
+        } catch (x) { cho = null; }
+        if (cho && cho.slot !== r.viTri) them(99.61, 'Tìm đồng môn còn sống', 'quanh núi cũ của tông đã mất', () => { tamDM = run().nam; return di(cho.slot, 'tìm đồng môn còn sống'); });
+        else if (!cho) tamDM = r.nam;
+      }
+    }
+    let nhoThuTong = { khoa: '', q: null };
+    const diDuocHoacDay = (k) => k === run().viTri || diDuoc(k);
+    async function moThuTong() { g.openSectLetter(); await ngu(500); if (tt.state().error) { g.clearError(); ghi('Việc tông gửi thư: không mở được'); } }
     // --- trận tụ linh: linh khí lúc bế quan +1 bậc nếu trận cùng cảnh giới, kém một bậc còn nửa, kém ba bậc là vô dụng.
     // Đặt ở động phủ của mình thì dùng mãi, chỉ tốn linh thạch nuôi trận; bày ngoài trời thì ngồi một lần là vỡ
     let tranTL = { khoa: '', nam: -99, dat: null };
@@ -6317,6 +6356,7 @@
       ungVienTran(them);
       ungVienCS(them);
       ungVienThan(them);
+      ungVienTinh(them);
       if (coLoi()) { if (nv.canhGioi >= 1 && quaTB() && !tronTu()) them(99.55, 'Tìm công pháp', 'tăng tốc độ tu, quét tiệm trong tầm', timCongPhap); }
       else if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), vung = vungTho(lt), gap = vung === 'do' || (!!lt && lt.du < 15);
