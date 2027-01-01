@@ -5,7 +5,7 @@
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
   window.__ttlGiu = new Set(); // món mua để dùng ngay, đừng đem bán
-  window.__ttlBan = '1.46.5'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.46.6'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1052,11 +1052,11 @@
     let moRong = null;
     const oBuon = panel.querySelector('.ttl-buon');
     if (oBuon) oBuon.onchange = () => { CFG.buonBan = oBuon.checked; };
-    // bốn ô bật sẵn: Tự vào tông môn, Hỏi AI khi khó, AI quyết mọi lựa chọn, Tự học. Máy từng tắt thì bật lại đúng một lần, sau đó tôn trọng lựa chọn của người chơi
+    // bốn ô bật sẵn: Tự vào tông môn, Hỏi AI khi khó, AI quyết mọi lựa chọn, Tự học. Mỗi lần mở game đều bật lại; bỏ tick chỉ có hiệu lực tới khi tải lại trang
     try {
-      if (localStorage.getItem('ttl_bat_san') !== '1') {
+      if (!window.__ttlBatSan) {
         const sua = (k, them) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), ...them }));
-        sua('ttl_tong_cfg', { bat: true }); sua('ttl_ai', { bat: true, quyet: true }); localStorage.setItem('ttl_hoc_bat', '1'); localStorage.setItem('ttl_bat_san', '1');
+        sua('ttl_tong_cfg', { bat: true }); sua('ttl_ai', { bat: true, quyet: true }); localStorage.setItem('ttl_hoc_bat', '1'); window.__ttlBatSan = true;
       }
     } catch (e) { /* trình duyệt chặn bộ nhớ: dùng mặc định */ }
     try { const o = JSON.parse(localStorage.getItem('ttl_tong_cfg') || '{}'); if ('bat' in o) CFG.tuVaoTong = o.bat; if (o.ten) CFG.tongMon = o.ten; } catch (e) { /* mặc định */ }

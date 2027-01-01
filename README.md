@@ -189,6 +189,7 @@ Từ Luyện Khí trở lên, mỗi lần lên tầng auto so số năm thọ c�
 - Từ 1.46.5: thọ còn lại chỉ vừa đủ ngồi tới viên mãn thì bỏ hết sự kiện, chỉ ngồi tu, uống đan, tìm đồ tăng thọ và đột phá. Có đan phá ải đúng lúc kẹt thì uống ngay. Bế quan dừng đúng kỳ tông giao việc để khỏi bị ghi tội.
 - Từ 1.46.5: tới Kết Đan, khi nghèo thì mang công pháp, pháp khí nhặt được mà không dùng (kể cả bản trùng) đi bán. Vẫn giữ món đang xếp, bốn vũ khí mạnh nhất và món đột phá.
 - Từ 1.46.5: thọ đã vơi mà tỉ lệ hiện tại vượt số đã gieo (chắc đậu) thì đột phá ngay, không chờ đầy tu vi hay phá bình cảnh. Cố ý trượt để đổi số gieo tối đa hai lần mỗi tiểu cảnh giới, chỉ khi số kế qua được.
+- Từ 1.46.6: bốn ô "Tự vào tông môn", "Hỏi AI khi khó", "AI quyết mọi lựa chọn", "Tự học" luôn bật mỗi lần mở game; bỏ tick chỉ có hiệu lực tới khi tải lại trang.
 - Từ 1.46.5: ở Luyện Khí và Trúc Cơ, lịch luyện sắp cạn thì đi săn đích danh loài yêu thú chắc thắng (đánh thử trước trên bản sao, mỗi chỗ tối đa 3 con) cho đủ vài năm ngồi rồi mới về bế quan; mỗi lần bế quan dừng quanh lúc cạn lịch luyện. Kẹt bình cảnh cũng vậy, và lúc thọ sắp cạn vẫn đi tra, mua đan phá ải. Đang ở đại hội tuyển đồ đã mở thì xin nhập tông trước mọi việc thường.
 - Từ 1.46.5: đi vì việc gì thì tới nơi làm việc đó trước; một chuyến lặp hai lần chưa xong thì bỏ 30 năm. Đại hội tuyển đồ thi thử thấy trượt thì không đi.
 - Phàm nhân ưu tiên lên Luyện Khí sớm nhất: Luyện Khí không chấm phẩm, thọ từ 70 lên 120. Đủ chỗ thì ngồi ngay, đại hội tuyển đồ chỉ dự khi cách dưới nửa năm.
