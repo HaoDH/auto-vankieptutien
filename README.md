@@ -111,6 +111,12 @@ Auto chơi thử **trọn chuyến** trên bản sao (đi vùng nào, đánh ai,
 - Bảo khố ra đơn mỗi ba năm, một đơn được khoảng 170 tới 540 cống hiến cùng ngần ấy công tích. Auto đọc đơn kỳ này và kỳ sau, mua sẵn ở tiệm gần rồi về giao.
 - Thi lên Chân truyền mà thua thì dò các chiêu ở Bảo khố, Tàng Kinh Các và tiệm gần bằng chính trận thi; đủ món thắng mới mua.
 
+## Túi đồ (từ 1.45)
+- Còn 8 ô trở xuống thì tìm mua túi, nhẫn trữ vật rộng hơn (không quá ba phần mười linh thạch), có là đeo ngay. Loại tiệm không bày thì thử đặt hàng.
+- Bán món hết dùng: đan phá ải, đan đột phá của cảnh giới đã qua, túi và dụng cụ kém món đang đeo, phương đã học, nguyên liệu không có công thức nào dùng. Còn 6 ô trở xuống thì bỏ thêm đan chữa thương nhẹ bị trùng, trận bàn kém.
+- Xem vốn của từng tiệm trong tầm rồi mới đi bán, vì tiệm nhỏ nhanh hết tiền. Bán xong túi vẫn đầy thì vứt món hết dùng rẻ nhất.
+- Không đụng tới: món đang khóa, đồ đang đeo, đan còn dùng được, hàng của đơn tông và bốn vũ khí mạnh nhất.
+
 ## Cơ hội hiếm (từ 1.44)
 - Đại bí cảnh Triều Khư, cử đội đi thay (từ Chân truyền, chỉ khi đội trội hẳn), dị bảo (từ Nguyên Anh), giao việc nhờ, nhập thế đời phàm khi kẹt ải đỉnh. Việc nào thử trước được thì chơi thử trên bản sao rồi mới làm.
 
