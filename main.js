@@ -4781,8 +4781,12 @@
       if (run().active) await xuLyDaiBi();
     }
     // đổi đúng món lộ trình và đột phá đang cần
+    // tu vi đầy mà mới là Nội môn: cống hiến để dành đổi chiêu thi lên Chân truyền, rồi tới đan đột phá; đừng tiêu vào thứ khác
+    const danhChoThi = () => coLoi() && tronTu() && run().tongMon?.capBac === 2 && !khongCanDan();
     const canDoi = () => {
+      if (danhChoThi()) return [];
       const d = dichCongHien();
+      if (coLoi() && tronTu() && d?.dot && (run().nhanVat.congHien || 0) < d.gia) return []; // đang gom cho đan đột phá
       return [...new Set([...(d?.pha || d?.tho || d?.dot ? [d.ten] : []), ...canMua()])].filter((t) => !daCo(t));
     };
     async function doiCua(id, noi, khoa) {
