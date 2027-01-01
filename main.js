@@ -5298,6 +5298,16 @@
     let datHang = { nam: -99, ds: [] };
     const daDat = (id) => (run().orders || []).some((d) => goc(d.itemId) === id && d.found !== false);
     // món muốn đặt -> mỗi món đáng bao nhiêu năm (đan tu dài hạn quy ra số năm tiết kiệm được)
+    // công pháp tu nhanh đúng cảnh giới đáng đặt: xếp thử từng quyển, nhường máy giữa các lần kẻo game khựng
+    let muonToc = { nam: -99, ds: [] };
+    async function tinhMuonToc() {
+      const nv = run().nhanVat; if (!coLoi() || nv.canhGioi < 3 || tronTu() || nv.linhThach < 20000 || run().nam - muonToc.nam < 15) return;
+      const toi = nv.linhThach * 0.4, canNam = quyThoi()?.toiThieu || 0, coRoi = new Set([...doCo(), ...Object.keys(nv.tuiDo)].map(goc)), ra = []; muonToc = { nam: run().nam, ds: [] };
+      const nen = xepTot(doCo(), 2); await ngu(0);
+      const ung = [...CT().items.values()].filter((v) => v.loai === 'cong_phap' && v.canh_gioi === nv.canhGioi && (v.bi_dong?.toc_do || 0) >= 0.4 && !kieng(v.id) && !coRoi.has(v.id) && !v.tag?.includes('di_bao') && (v.gia || 0) * 1.3 <= toi).sort((a, b) => b.bi_dong.toc_do - a.bi_dong.toc_do).slice(0, 10);
+      for (const v of ung) { const t = xepTot([...doCo(), v.id], 1), loi_ = (t.toc - nen.toc) / (1 + nen.toc) * Math.min(300, canNam); await ngu(20); if (loi_ >= 6) ra.push([v.id, loi_]); }
+      muonToc.ds = ra;
+    }
     function muonDat() {
       const nv = run().nhanVat, ra = new Map(), co = (id) => (nv.tuiDo[id] || 0) > 0 || daDat(id);
       const con = quyThoi(), canNam = con?.toiThieu || 0;
@@ -5313,10 +5323,7 @@
           const d = v.dot_pha, t = d?.ti_le && !d.pham && d.canh_gioi === nv.canhGioi + 1 ? d.ti_le : laTrangBi(v.id) && !kieng(v.id) && (v.canh_gioi || 0) <= nv.canhGioi ? (v.bi_dong?.dot_pha || 0) * conHieuLuc(v.id) : 0;
           if (t >= 0.025) ra.set(v.id, 15 + t * 1000);
         }
-        if (!tronTu() && nv.linhThach >= 20000) {
-          const nen = xepTot(doCo(), 2), ung = [...CT().items.values()].filter((v) => v.loai === 'cong_phap' && v.canh_gioi === nv.canhGioi && (v.bi_dong?.toc_do || 0) >= 0.4 && !kieng(v.id) && !coRoi.has(v.id) && !co(v.id) && !v.tag?.includes('di_bao') && (v.gia || 0) * 1.3 <= toi).sort((a, b) => b.bi_dong.toc_do - a.bi_dong.toc_do).slice(0, 12);
-          for (const v of ung) { const t = xepTot([...doCo(), v.id], 1), loi_ = (t.toc - nen.toc) / (1 + nen.toc) * Math.min(300, canNam); if (loi_ >= 6) ra.set(v.id, Math.max(ra.get(v.id) || 0, loi_)); }
-        }
+        for (const [id, loi_] of muonToc.ds) if (!coRoi.has(id) && !co(id) && !tronTu()) ra.set(id, Math.max(ra.get(id) || 0, loi_));
       }
       const thieu = new Set(coLoi() ? lieuThieu() : lieuNL().filter((t) => !daCo(t)));
       for (const v of thieu.size ? CT().items.values() : []) if (thieu.has(v.ten) && (v.gia || 0) <= 400 && !daDat(v.id)) ra.set(v.id, 6);
@@ -5354,6 +5361,7 @@
     }
     async function timDatHang() {
       datHang = { nam: run().nam, ds: [] };
+      await tinhMuonToc();
       const OA = loi('encounter/shop/orderActions'), OD = loi('encounter/shop/order'), muon = muonDat(), cho = [];
       if (!OA?.shopOrderOptions || !muon.size) return;
       const o = oGan(2.5).filter((x) => /noi\.(tran|thanh|kinh_do|phuong_thi)/.test(tt.placeKind(x.slot) || ''));
@@ -5538,7 +5546,7 @@
     // --- dị hỏa ---
     const coHoa = () => !!run().nhanVat.fire?.refined;
     // Dưỡng hỏa: đốt đồ cùng hệ cho dị hỏa lên bậc. Hỏa độc trừ tỉ lệ đột phá nên chỉ nuôi khi độc còn thấp và chưa tới tầng cuối
-    const nuoiDuocHoa = () => { const nv = run().nhanVat, f = nv.fire; if (!coLoi() || !f?.refined || typeof g.fireFeedList !== 'function' || nv.tieuCanhGioi === 3 || (nv.fireToxin || 0) >= 4 || nv.thuongThe) return false; let tran = nv.canhGioi; try { const it = vatC(f.id); tran = loi('character/fire').fireTierCap(nv.canhGioi, (it.he || []).length); } catch (x) { /* ước theo cảnh giới */ } return (f.tier || 1) < tran; };
+    const nuoiDuocHoa = () => { const nv = run().nhanVat, f = nv.fire; if (!coLoi() || !f?.refined || typeof g.fireFeedList !== 'function' || (nv.tieuCanhGioi === 3 && nv.tuVi > K().cultivationNeeded(nv.canhGioi, 3) * 0.6) || (nv.fireToxin || 0) >= 4 || nv.thuongThe) return false; let tran = nv.canhGioi; try { const it = vatC(f.id); tran = loi('character/fire').fireTierCap(nv.canhGioi, (it.he || []).length); } catch (x) { /* ước theo cảnh giới */ } return (f.tier || 1) < tran; };
     let namHoa = -99, namMuaHoa = -99;
     function lamLua(a) {
       const w = () => run().active?.waiting?.kind; if (run().active) return false;
