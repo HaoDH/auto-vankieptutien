@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.42.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.42.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1977,6 +1977,18 @@
       if (tt.state().error) g.clearError();
     }
     const dayTuVi = () => { const nv = run().nhanVat; return nv.tuVi >= (K().cultivationNeeded(nv.canhGioi, nv.tieuCanhGioi) || 0) - 1e-6 && !ketBinhCanh(); };
+    // tầng cuối đã đầy tu vi, không còn bình cảnh: ngồi thêm không được gì, chỉ mất thọ
+    const tronTu = () => coLoi() && run().nhanVat.canhGioi >= 1 && run().nhanVat.tieuCanhGioi === 3 && dayTuVi();
+    // tầng cuối không có bình cảnh: số năm vừa đủ đầy tu vi; null khi ngồi bao lâu cũng có ích
+    const namVuaDu = () => {
+      try {
+        const nv = run().nhanVat;
+        if (!coLoi() || nv.canhGioi < 1 || nv.tieuCanhGioi !== 3) return null;
+        const can = K().cultivationNeeded(nv.canhGioi, 3), sao = structuredClone(nv), v = nhipTu().tv;
+        sao.tuVi = can;
+        return v > 0 && !K().atBottleneck(sao) ? Math.max(1, Math.ceil((can - nv.tuVi) / v * 1.05)) : null;
+      } catch (x) { return null; }
+    };
     const somDuoc = () => keMoc?.khoa === khoaMoc() && keMoc.moc !== 'dinh';
 
     // ---------- Giám sát tiến độ và sổ bài học ----------
@@ -2668,7 +2680,10 @@
         const co = await tichDanTu();
         // đan Nguyên Anh kéo cả trăm năm trong một lần ngồi: chọn mốc dài nhất còn trong hạn đan, hạn vắng tông và nửa số thọ còn lại
         const dai = co >= 50 && [100, 50].find((n) => n <= co && (q === null || q >= n) && thoCon() > n * 1.6 && nut(n + ' năm'));
-        if (((q !== null && q < 5) || thoCon() < 6) && bam('1 năm')) bao = ' 1 năm';
+        const vua = namVuaDu();
+        if (vua !== null && vua < 10 && (q === null || q >= vua) && await datNam(vua)) bao = ' ' + vua + ' năm (vừa đủ đầy tu vi)';
+        else if (((q !== null && q < 5) || thoCon() < 6 || (vua !== null && vua <= 2)) && bam('1 năm')) bao = ' 1 năm';
+        else if (vua !== null && vua < 10 && bam('5 năm')) bao = ' 5 năm';
         else if (dai && bam(dai + ' năm')) bao = ' ' + dai + ' năm';
         else if (co && (q === null || q >= 10) && bam('10 năm')) bao = ' 10 năm';
         else if (!nut('5 năm') && q !== null && q >= 1 && q < 10 && await datNam(Math.floor(q))) bao = ' ' + Math.floor(q) + ' năm';
@@ -5122,7 +5137,7 @@
           if (sm && sm !== r.viTri && diDuoc(sm)) them(100.45, 'Về ' + tt.placeName(sm) + ' đột phá', 'đã đủ mọi thứ', () => di(sm, 'đột phá'));
           else if (!sm || sm === r.viTri) them(100.45, 'Đột phá', 'đã đủ mọi thứ', () => bam('Đột phá'));
         } else if (conMua().length) { /* mua xong đã */ }
-        else if (sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3) them(99, 'Về ' + tt.placeName(sm) + ' đột phá', 'ở đó tỉ lệ cao nhất', () => di(sm, 'đột phá'));
+        else if (sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3) them(tronTu() && keMoc?.khoa === khoaMoc() && !(keMoc.thieu > 0) ? 99.9 : 99, 'Về ' + tt.placeName(sm) + ' đột phá', 'ở đó tỉ lệ cao nhất', () => di(sm, 'đột phá'));
         else them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
       }
       if ((nv.tieuCanhGioi !== 3 || coLoi()) && (r.nam - namXep >= 3 || coLoi()) && !giuDanh && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
@@ -5298,6 +5313,7 @@
       // sát ngày đại hội: không bế quan lố
       const q = quyNam();
       if (q !== null && q < 1) for (const o of ds) if (o.ten === 'Bế quan') o.diem = Math.min(o.diem, 4);
+      if (tronTu()) for (const o of ds) if (/bế quan$/i.test(o.ten)) o.diem = Math.min(o.diem, 60);
       // thọ gấp: bỏ việc đi xa tốn năm mà không thêm tu vi
       if (vung === 'do') for (let i = ds.length - 1; i >= 0; i--) if (/^Đi (bán đồ quý|buôn)/.test(ds[i].ten)) ds.splice(i, 1);
       if ((vung === 'do' || r.nam < epTu) && nv.canhGioi > 0 && ll > 0.3 && !ketBinhCanh() && (q === null || q >= 1) && ds.some((o) => o.ten === 'Bế quan')) ds.splice(0, ds.length, ...window.__ttlKeHoach.locVungDo(ds, r.nam - xongNgoi < 1));
