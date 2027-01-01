@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.42.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.42.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1492,9 +1492,15 @@
     }
     // bản nhân vật chỉ để tính: coi mọi món đã thuần thục, có sẵn các món trong danh sách
     let epCG = 0, epCan = null; // tính hộ cho cảnh giới, linh căn khác (chấm tông môn)
+    // đổi linh căn đơn hệ thì ô kinh mạch cũng đổi màu theo hệ mới, không thì hệ nào chấm cũng ra như nhau
+    function doiHe(nv, can) {
+      const cu = nv.linhCan?.he?.[0], moi = can.he?.[0];
+      if (cu && moi && cu !== moi && nv.kinhMach?.mau) nv.kinhMach.mau = nv.kinhMach.mau.map((m) => (m === cu ? moi : m === moi ? cu : m));
+      nv.linhCan = can;
+    }
     function nvThu(ids) {
       const nv = structuredClone(run().nhanVat);
-      if (epCG) { nv.canhGioi = epCG; nv.tieuCanhGioi = 1; if (epCan) nv.linhCan = epCan; }
+      if (epCG) { nv.canhGioi = epCG; nv.tieuCanhGioi = 1; if (epCan) doiHe(nv, epCan); }
       nv.kinhMach.mastery = {}; nv.kinhMach.manh = [];
       for (const id of ids) nv.tuiDo[id] = Math.max(1, nv.tuiDo[id] || 0);
       return nv;
@@ -3449,7 +3455,7 @@
         let ngoi = 0, sach_ = [], f = {};
         trenBanSao((s) => {
           s.viTri = k; s.oNoi = k; delete s.tran; const nv = s.nhanVat;
-          Object.assign(nv, { canhGioi: cg, tieuCanhGioi: 1, tuVi: 1, binhCanh: 0, congHien: 1e6, linhThach: 1e6, thuongThe: 0, lichLuyen: 20 }); if (can) nv.linhCan = can;
+          Object.assign(nv, { canhGioi: cg, tieuCanhGioi: 1, tuVi: 1, binhCanh: 0, congHien: 1e6, linhThach: 1e6, thuongThe: 0, lichLuyen: 20 }); if (can) doiHe(nv, can);
           nv.kinhMach.manh = [];
           s.tongMon = { slot: k, capBac: 2, congTich: 5000, namVao: s.nam - 20, namVe: s.nam, namBongLoc: s.nam }; s.flags = { ...s.flags, mon_phai: k };
         }, (c, s) => {
@@ -4028,7 +4034,7 @@
         const ds = new Map();
         trenBanSao(() => {}, (c) => { for (const x of loi('progress/sect_law').sectCodeView(c)) { const o = ds.get(x.name); if (!o || x.weight > o.weight) ds.set(x.name, x); } });
         const rieng = [...ds.values()].filter((x) => x.group > 0).sort((a, b) => b.weight - a.weight);
-        ghi('Nội quy ' + tt.placeName(run().tongMon.slot) + ' (' + ({ ma: 'ma đạo', ta: 'tà phái' }[phe()] || 'chính đạo') + '): ' + rieng.map((x) => x.name + ' +' + x.weight + (x.always ? '' : ' nếu có người thấy')).join(', ') + '. Từ 10 tội là bị xét án');
+        ghi('Nội quy ' + tt.placeName(run().tongMon.slot) + ' (' + ({ ma: 'ma đạo', ta: 'tà phái', trung_lap: 'trung lập' }[phe()] || 'chính đạo') + '): ' + rieng.map((x) => x.name + ' +' + x.weight + (x.always ? '' : ' nếu có người thấy')).join(', ') + '. Từ 10 tội là bị xét án');
       } catch (x) { /* bản game khác */ }
     }
     const nhacLuat = () => { const l = luatTong(); if (!l) return ''; const ds = [l.guilt > 0 ? 'tội ' + l.guilt + (l.trial ? ', án treo: ' + l.trial.name + ' (về xét mới hết)' : ', đang tự giảm') : '', l.duty ? 'việc giao: ' + l.duty.name + ' ' + Math.round(l.duty.done * 10) / 10 + '/' + Math.round(l.duty.need * 10) / 10 + ', còn ' + Math.round(l.duty.yearsLeft) + ' năm' : ''].filter(Boolean); return ds.length ? 'Môn quy: ' + ds.join('; ') : ''; };
