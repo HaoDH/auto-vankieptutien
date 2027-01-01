@@ -1840,6 +1840,7 @@
     let gio = null;
     const nhomViec = (t) => (/bế quan|song tu|phá ải/i.test(t) && !/^(Đi|Về)/.test(t) ? 'tu' : /đột phá|xung kích/i.test(t) ? 'đột phá' : /phù/i.test(t) ? 'phù' : /hái|linh điền|ổ thuốc/i.test(t) ? 'hái thuốc' : /sự kiện|chướng/i.test(t) ? 'sự kiện' : /thăm|đạo lữ/i.test(t) ? 'đạo lữ' : /tông|sư phụ|bổng lộc|nhiệm vụ|Bảo khố|Tàng Kinh/i.test(t) ? 'tông môn' : /mua|bán|tiệm|đặt hàng/i.test(t) ? 'mua bán' : /^(Đi|Về|Sang)/.test(t) ? 'đi đường' : 'khác');
     const docGio = () => { const k = run().seed + '|' + run().kiep; if (gio?.khoa !== k) { try { gio = JSON.parse(localStorage.getItem('ttl_gio')); } catch (x) { gio = null; } if (gio?.khoa !== k) gio = { khoa: k, bac: {} }; } return gio; };
+    let raNgoai = false; const daDao = new Map();
     let ngoaiNam = 0; // số năm làm việc ngoài kể từ lần ngồi gần nhất
     function tinhGio(ten, nam) {
       const o = (docGio().bac[run().nhanVat.canhGioi] ||= {}), k = nhomViec(ten); o[k] = Math.round(((o[k] || 0) + nam) * 100) / 100;
@@ -4823,9 +4824,20 @@
       // thọ gấp: bỏ việc đi xa tốn năm mà không thêm tu vi
       if (vung === 'do') for (let i = ds.length - 1; i >= 0; i--) if (/^Đi (bán đồ quý|buôn)/.test(ds[i].ten)) ds.splice(i, 1);
       if ((vung === 'do' || r.nam < epTu) && nv.canhGioi > 0 && ll > 0.3 && !ketBinhCanh() && (q === null || q >= 1) && ds.some((o) => o.ten === 'Bế quan')) ds.splice(0, ds.length, ...window.__ttlKeHoach.locVungDo(ds, r.nam - xongNgoi < 1));
+      // Từ Kết Đan một điểm lịch luyện nuôi được nhiều năm ngồi: cạn thì ra ngoài vài năm lời hơn ngồi nửa tốc độ
+      if (coLoi() && nv.canhGioi >= 1) {
+        const moi = nhipTu().moi, du = (nv.lichLuyen || 0) * moi;
+        if (moi < 3 || du >= 12 || ngoaiNam > 4 || thoCon() < 15) raNgoai = false; else if (du < 2) raNgoai = true;
+        if (raNgoai) {
+          for (let i = ds.length - 1; i >= 0; i--) if (/^(Làm nhiệm vụ tông|Thỉnh giáo)/.test(ds[i].ten)) ds.splice(i, 1);
+          for (const o of ds) if (/bế quan/i.test(o.ten)) { o.diem = Math.min(o.diem, 40); o.lyDo = 'đợi hồi lịch luyện đã'; }
+          const cho = oGan(1.2).filter((x) => x.di >= 0.25 && anToan(x.slot) && run().nam - (daDao.get(x.slot) ?? -99) >= 6).sort((a, b) => b.di - a.di)[0];
+          if (cho) ds.push({ diem: 60, ten: 'Đi một vòng hồi lịch luyện', lyDo: 'một điểm nuôi ' + moi.toFixed(0) + ' năm ngồi đủ tốc độ', lam: () => { daDao.set(cho.slot, run().nam); return di(cho.slot, 'hồi lịch luyện'); } });
+        }
+      }
       // hết hạn mức việc ngoài: chỉ giữ việc phục vụ tu luyện, đột phá, rồi về ngồi
-      if (coLoi() && nv.canhGioi >= 1 && ngoaiNam > hanNgoai() && !(ketBinhCanh() && !ngoiPhaAi()) && !dayTuVi() && !chanBQ0() && ds.some((o) => /bế quan/i.test(o.ten))) {
-        const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/phù bán|hái|thăm dò|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9), false);
+      if (coLoi() && nv.canhGioi >= 1 && !raNgoai && ngoaiNam > hanNgoai() && !(ketBinhCanh() && !ngoiPhaAi()) && !dayTuVi() && !chanBQ0() && ds.some((o) => /bế quan/i.test(o.ten))) {
+        const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9), false);
         for (const o of giu) if (/bế quan/i.test(o.ten)) o.diem = Math.max(o.diem, 99.8);
         ds.splice(0, ds.length, ...giu);
       }
@@ -4866,7 +4878,8 @@
       if (!chon) return hoacDung('không còn việc nào nên làm');
       // trong lúc chờ AI, người chơi đã tự làm việc khác hoặc đã bấm Dừng
       if (chon !== ds[0] && (!dangChay || run().nam !== r.nam || run().active)) return;
-      viecTruoc ||= { ten: chon.ten, cc: cuaCai(), nam: run().nam, r: CFG.hoc.bat ? structuredClone(run()) : null };
+      // việc trước không tốn năm nào: thay luôn, kẻo năm của việc này bị tính cho việc trước
+      if (!viecTruoc || run().nam - viecTruoc.nam <= 0.05) viecTruoc = { ten: chon.ten, cc: cuaCai(), nam: run().nam, r: CFG.hoc.bat ? structuredClone(run()) : null };
       await chon.lam();
     }
 
