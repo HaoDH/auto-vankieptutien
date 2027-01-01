@@ -4741,13 +4741,13 @@
     let timDon = -99, donHong = -1;
     // Mỗi kỳ ba năm một đơn, tính theo kỳ: đọc được đơn kỳ này lẫn kỳ sau, nên kịp mua sẵn. Đơn ghi trong sổ có thể là của kỳ đã qua
     const kyDon = () => Math.floor(run().nam / (loi('balance/sect')?.SECT_ORDER_TERM_YEARS || 3));
-    let nhoDon = { k: '', o: null };
+    const nhoDon = new Map();
     function donKy(lech = 0) {
       const t = run().tongMon, F = loi('progress/sect'), nam = loi('balance/sect')?.SECT_ORDER_TERM_YEARS || 3;
       if (!t || !coLoi() || t.trial || typeof F?.sectOrder !== 'function') return null;
       const ky = kyDon() + lech, k = [run().seed, run().kiep, t.slot, ky, t.orderTerm, run().nhanVat.canhGioi].join('|');
-      if (nhoDon.k !== k) { let o = null; try { o = trenBanSao((s) => { if (lech) s.nam = ky * nam + 0.1; if (s.tongMon.order?.term !== ky) delete s.tongMon.order; }, (c) => F.sectOrder(c)); } catch (x) { o = null; } nhoDon = { k, o: o && o.id ? { id: o.id, qty: o.qty || o.so || 1 } : null }; }
-      const o = nhoDon.o; if (!o || t.orderTerm === ky) return null;
+      if (!nhoDon.has(k)) { if (nhoDon.size > 20) nhoDon.clear(); let o = null; try { o = trenBanSao((s) => { if (lech) s.nam = ky * nam + 0.1; if (s.tongMon.order?.term !== ky) delete s.tongMon.order; }, (c) => F.sectOrder(c)); } catch (x) { o = null; } nhoDon.set(k, o && o.id ? { id: o.id, qty: o.qty || 1 } : null); }
+      const o = nhoDon.get(k); if (!o || t.orderTerm === ky) return null;
       const co = run().nhanVat.tuiDo[o.id] || 0;
       return { id: o.id, ten: ten(o.id), so: o.qty, co, thieu: Math.max(0, o.qty - co), giao: t.duty?.kind === 'order', ky, con: lech ? 99 : (ky + 1) * nam - run().nam, tu: ky * nam };
     }
