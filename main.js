@@ -3299,12 +3299,20 @@
 
     const thoCon = () => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi; } catch (x) { return 99; } };
     let xongNgoi = -99, dangNgoi = false, cungDL = false;
-    // Từ Nguyên Anh hộp bế quan không có nút 1, 5 năm: kéo thanh thời gian (mỗi nấc một tháng), đọc lại nhãn cho chắc
+    // Từ Nguyên Anh hộp bế quan không có nút 1, 5 năm: kéo thanh thời gian. Nguyên Anh mỗi nấc một tháng, Hóa Thần hai tháng nên phải đọc nhãn ở nấc cuối mà suy ra
     const thanhNam = () => { try { return [...document.querySelectorAll('input[type=range]')].find((i) => !i.closest('#ttl-panel') && !i.closest('[class*=vkx]') && Number(i.max) >= 100 && Number(i.step || 1) === 1 && i.getClientRects().length); } catch (x) { return null; } };
+    const nhanNam = () => Number((/^([\d.,]+) năm$/.exec(sach(thanhNam()?.getAttribute('aria-valuetext'))) || [])[1]?.replace(',', '.')) || 0;
+    async function namToiDa() {
+      const t = thanhNam(); if (!t) return 0;
+      if (t.value !== t.max) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, t.max); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); await ngu(250); }
+      return nhanNam() || Number(t.max) / 12;
+    }
     async function datNam(n) {
       const t = thanhNam(); if (!t || n < 1) return false;
+      const nac = await namToiDa() / Number(t.max);
+      if (!(nac > 0) || n > nac * Number(t.max)) return false;
       const dat = (v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, String(v)); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); };
-      const cu = t.value; dat(n * 12); await ngu(250);
+      const cu = t.value; dat(Math.round(n / nac)); await ngu(250);
       const nhan = (t.parentElement?.parentElement?.innerText || '') + ' ' + (t.getAttribute('aria-valuetext') || '');
       if (new RegExp('(^|[^\\d.,])' + n + ' năm').test(nhan)) return true;
       dat(cu); await ngu(150); return false;
@@ -3347,6 +3355,11 @@
         else if (dai && bam(dai + ' năm')) bao = ' ' + dai + ' năm';
         else if (co && (q === null || q >= 10) && bam('10 năm')) bao = ' 10 năm';
         else if (!nut('5 năm') && q !== null && q >= 1 && q < 10 && await datNam(Math.floor(q))) bao = ' ' + Math.floor(q) + ' năm';
+        else if (!nut('5 năm') && !nut('10 năm') && thanhNam()) {
+          // Hóa Thần trở lên chỉ còn mốc 20 năm: ngồi tới hạn gần nhất (hàng đặt, sư môn, đầy tu vi), không thì hết thanh
+          const toi = await namToiDa(), n = Math.floor(Math.min(toi, q ?? Infinity, vua ?? Infinity));
+          bao = ' ' + (n >= 1 && n < toi && await datNam(n) ? n : await namToiDa()) + ' năm';
+        }
         else if (!bam('5 năm') && bam('10 năm')) bao = ' 10 năm';
       }
       await ngu(250);
@@ -5576,19 +5589,21 @@
       const r = run(); if (!nuoiDuocHoa() || r.active || r.tran || r.realmTrip || (r.nam >= namHoa && r.nam - namHoa < 1)) return;
       namHoa = r.nam;
       const giu = new Set([...lieuNL(), ...[0, 1].map((l) => donKy(l)?.ten).filter(Boolean)]), f0 = r.nhanVat.fire.tier || 1, e0 = r.nhanVat.fire.exp || 0; let an = [];
-      for (const x of (g.fireFeedList() || []).filter((y) => y.exp > 0 && !giu.has(ten(y.id)) && (vatC(y.id).gia || 0) / y.exp <= Math.max(12, r.nhanVat.linhThach / 2500)).sort((a, b) => (vatC(a.id).gia || 0) / a.exp - (vatC(b.id).gia || 0) / b.exp).slice(0, 4)) {
+      for (const x of (g.fireFeedList() || []).filter((y) => y.exp > 0 && !giu.has(ten(y.id)) && (vatC(y.id).gia || 0) / y.exp <= tranMoi()).sort((a, b) => (vatC(a.id).gia || 0) / a.exp - (vatC(b.id).gia || 0) / b.exp).slice(0, 4)) {
         if (!nuoiDuocHoa()) break;
         const so = Math.min(x.count, Math.max(1, Math.ceil((4 - (run().nhanVat.fireToxin || 0)) / Math.max(0.01, x.toxin || 0.25))));
         if (lamLua({ action: 'feed', id: x.id, count: so })) an.push(ten(x.id) + ' ×' + so); else break;
       }
       const f = run().nhanVat.fire; if (an.length && (f.tier !== f0 || f.exp !== e0)) ghi('Dưỡng hỏa: đốt ' + an.join(', ') + ', dị hỏa bậc ' + f.tier + ' (kinh nghiệm ' + Math.round(f.exp) + ')');
     }
+    // giá tối đa cho mỗi điểm kinh nghiệm lửa, theo túi tiền
+    const tranMoi = () => Math.min(70, Math.max(16, run().nhanVat.linhThach / 1200));
     async function muaMoiLua() {
       namMuaHoa = run().nam; const nv = run().nhanVat, he = loi('character/fire')?.fireItemElements?.(vatC(nv.fire.id)) || vatC(nv.fire.id).he || [], F = loi('progress/fire'), bac = loi('character/fire')?.fireGradeOf?.(vatC(nv.fire.id)) ?? vatC(nv.fire.id).pham_cap ?? 4;
-      const exp = (v) => { try { return F.fireFeedExp(v.pham_cap || 0, bac); } catch (x) { return 0; } }, von = tienRanh() * 0.06;
-      const h = (await quetTiem((id, gia) => { const v = vatC(id); return ['yeu_tai', 'linh_duoc', 'nguyen_lieu'].includes(v.loai) && !v.gate_herb && (v.he || []).some((x) => he.includes(x)) && bac - (v.pham_cap || 0) <= 2 && exp(v) > 0 && gia / exp(v) <= 16; }, 1.2)).sort((a, b) => a.gia / exp(vatC(a.id)) + a.di * 6 - b.gia / exp(vatC(b.id)) - b.di * 6)[0];
-      const so = h ? Math.min(h.con ?? 9, Math.floor(von / h.gia), 12) : 0;
-      if (so < 3) return ghi('Dưỡng hỏa: quanh đây chưa có mồi lửa hợp hệ mà rẻ');
+      const exp = (v) => { try { return F.fireFeedExp(v.pham_cap || 0, bac); } catch (x) { return 0; } }, von = tienRanh() * 0.08;
+      const h = (await quetTiem((id, gia) => { const v = vatC(id); return ['yeu_tai', 'linh_duoc', 'nguyen_lieu'].includes(v.loai) && !v.gate_herb && (v.he || []).some((x) => he.includes(x)) && exp(v) > 0 && gia / exp(v) <= tranMoi(); }, nv.canhGioi >= 5 ? 3 : 1.5)).sort((a, b) => a.gia / exp(vatC(a.id)) + a.di * 6 - b.gia / exp(vatC(b.id)) - b.di * 6)[0];
+      const so = h ? Math.min(h.con ?? 9, Math.floor(von / h.gia), 24) : 0;
+      if (!h || so * exp(vatC(h.id)) < 6) return ghi('Dưỡng hỏa: quanh đây chưa có mồi lửa hợp hệ mà rẻ');
       timDan.ds = timDan.ds.filter((x) => x.ten !== h.ten); timDan.ds.push({ ten: h.ten, so, slot: h.slot, do: true });
       ghi('Dưỡng hỏa: đi mua ' + h.ten + ' ×' + so + ' ở ' + tt.placeName(h.slot) + ' (' + Math.round(h.gia * so) + ' linh thạch)');
     }
