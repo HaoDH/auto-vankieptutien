@@ -4113,7 +4113,7 @@
     }
     async function muaBan(e) {
       moRong?.banDoDu();
-      moRong?.muaDoCan();
+      if (!(coLoi() && ketBinhCanh() && danCanMua().length)) moRong?.muaDoCan(); // đang kẹt ải: để tiền cho đan phá ải
       await banTrangBi();
       const hang = (g.encounterView()?.choices || []).map((c) => ({ c, chu: sach(c.text) })).filter((x) => x.chu.startsWith('Mua '));
       tiemDaGhe.set(run().viTri, hang.map((x) => x.chu.slice(4).split(' (')[0]));
