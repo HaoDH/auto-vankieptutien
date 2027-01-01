@@ -1052,12 +1052,19 @@
     let moRong = null;
     const oBuon = panel.querySelector('.ttl-buon');
     if (oBuon) oBuon.onchange = () => { CFG.buonBan = oBuon.checked; };
+    // bốn ô bật sẵn: Tự vào tông môn, Hỏi AI khi khó, AI quyết mọi lựa chọn, Tự học. Máy từng tắt thì bật lại đúng một lần, sau đó tôn trọng lựa chọn của người chơi
+    try {
+      if (localStorage.getItem('ttl_bat_san') !== '1') {
+        const sua = (k, them) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), ...them }));
+        sua('ttl_tong_cfg', { bat: true }); sua('ttl_ai', { bat: true, quyet: true }); localStorage.setItem('ttl_hoc_bat', '1'); localStorage.setItem('ttl_bat_san', '1');
+      }
+    } catch (e) { /* trình duyệt chặn bộ nhớ: dùng mặc định */ }
     try { const o = JSON.parse(localStorage.getItem('ttl_tong_cfg') || '{}'); if ('bat' in o) CFG.tuVaoTong = o.bat; if (o.ten) CFG.tongMon = o.ten; } catch (e) { /* mặc định */ }
     const oTong = panel.querySelector('.ttl-tong'), oTen = panel.querySelector('.ttl-tten');
     const luuTong = () => { CFG.tuVaoTong = oTong.checked; CFG.tongMon = oTen.value; try { localStorage.setItem('ttl_tong_cfg', JSON.stringify({ bat: oTong.checked, ten: oTen.value })); } catch (e) { /* bỏ qua */ } };
     if (oTong && oTen) { oTen.onkeydown = (e) => e.stopPropagation(); // gõ tên không kích phím tắt của game
       oTong.checked = CFG.tuVaoTong; oTen.value = CFG.tongMon; oTong.onchange = oTen.onchange = luuTong; }
-    CFG.ai = { bat: false, quyet: true, key: '', model: 'deepseek-flash', url: 'https://api.deepseek.com/chat/completions' };
+    CFG.ai = { bat: true, quyet: true, key: '', model: 'deepseek-flash', url: 'https://api.deepseek.com/chat/completions' };
     try { const o = JSON.parse(localStorage.getItem('ttl_ai') || '{}'); for (const k of ['bat', 'quyet', 'key', 'model']) if (k in o) CFG.ai[k] = o[k]; } catch (e) { /* mặc định */ }
     const oAI = panel.querySelector('.ttl-ai'), oKey = panel.querySelector('.ttl-aikey'), oModel = panel.querySelector('.ttl-aimodel'), oDem = panel.querySelector('.ttl-aidem'), oQuyet = panel.querySelector('.ttl-aiquyet');
     const luuAI = () => {

@@ -13,7 +13,7 @@ Cấu hình → Mods → bấm vào Tự Tu Luyện → **Kiểm bản mới**, 
 Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh build.sh`, commit và push.
 
 ## AI quyết mọi lựa chọn
-Bật "Hỏi AI khi khó" rồi "AI quyết mọi lựa chọn" (bật sẵn): AI chọn phương án trong sự kiện, chọn tông môn (hoặc khuyên chưa vào), và chọn việc làm tiếp theo. AI chỉ được chọn trong các phương án an toàn; việc gấp (đột phá, chữa thương), đánh trận và đốt thọ vẫn theo luật của auto.
+"Hỏi AI khi khó" và "AI quyết mọi lựa chọn" bật sẵn từ 1.46.5, cùng "Tự vào tông môn" và "Tự học": AI chọn phương án trong sự kiện, chọn tông môn (hoặc khuyên chưa vào), và chọn việc làm tiếp theo. AI chỉ được chọn trong các phương án an toàn; việc gấp (đột phá, chữa thương), đánh trận và đốt thọ vẫn theo luật của auto.
 
 ## Vào tông môn theo lịch tuyển đồ
 Từ 1.41.1 auto tự chấm từng tông sắp tuyển: tốc độ ngồi trong tông nhân với bộ công pháp Tàng Kinh Các xếp được trên kinh mạch của chính nhân vật, trừ điểm năm phải chờ, rồi thi thử trên bản sao. Không phân biệt chính, ma, tà (từ 1.42). Điểm sát nhau (dưới 6%) mới hỏi AI. Xuất thân đã ở sẵn trong tông thì giữ nguyên, auto không tự rời tông.
@@ -172,7 +172,7 @@ Bảng hiện phần trăm số năm đã dùng ở cảnh giới này cho từn
 - Chưa tự câu cá, nên Ao linh ngư chỉ được dùng khi túi đã có cá.
 - Tự vào tông môn (bật sẵn, tắt được trên bảng): khi còn Phàm Nhân hoặc Luyện Khí, lấy tông mod Trợ Lý xếp đầu trong 8 năm đường, hoặc tông bạn ghi tên. Vào rồi thì tự lĩnh bổng lộc, xin thăng bậc khi đủ, làm điện nhiệm vụ, đổi công pháp lộ trình cần ở Tàng Kinh Các, bế quan trên linh mạch.
 - Trong tông: bái sư khi chưa có thầy, dự đại bỉ khi dự báo thắng, đổi đan và đan phương đang cần ở Bảo khố, Đan phòng.
-- Hỏi AI khi khó (tắt sẵn): nhập DeepSeek API key trên bảng. Chỉ hỏi khi hai phương án sát điểm hoặc không chạy thử được, AI chỉ chọn trong các phương án an toàn; bảng hiện số lần gọi, token và tiền ước tính. Key lưu trong trình duyệt ở trang game, mod khác có thể đọc được: dùng key riêng, nạp ít tiền.
+- Hỏi AI khi khó (từ 1.46.5 bật sẵn, chưa có key thì không gọi AI và không tốn tiền): nhập DeepSeek API key trên bảng. Chỉ hỏi khi hai phương án sát điểm hoặc không chạy thử được, AI chỉ chọn trong các phương án an toàn; bảng hiện số lần gọi, token và tiền ước tính. Key lưu trong trình duyệt ở trang game, mod khác có thể đọc được: dùng key riêng, nạp ít tiền.
 - Tự học (bật sẵn): một mạng neural nhỏ học từ kết quả thật sau mỗi lựa chọn và từ ý AI. Chỉ tự quyết khi có ít nhất 300 mẫu và đoán trùng AI từ 70% trong các câu hỏi mới gần đây; thỉnh thoảng vẫn hỏi AI để đối chiếu. Dữ liệu giữ qua các kiếp, nút Xuất dữ liệu học để lưu ra file.
 - Nên sao lưu save trước khi để mod tự chạy.
 
