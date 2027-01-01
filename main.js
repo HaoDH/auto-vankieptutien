@@ -1470,7 +1470,8 @@
       for (const [id, n] of Object.entries(t.bag?.vat || {})) b.nhanVat.tuiDo[id] = (b.nhanVat.tuiDo[id] || 0) + n;
       return b;
     }
-    const docBC = (s, f) => { let v = null; suaSao(s, (c) => { v = f(c); }); return v; };
+    // chỉ đọc nên không chép nhân vật: một chuyến đọc đường cả trăm lần, chép mỗi lần là hết bộ nhớ
+    const docBC = (s, f) => { const o = loi('kernel/context').openCtx(g.env, s, tt.state().meta); try { return f(o.ctx); } finally { o.close(); } };
     const xemBC = (s) => docBC(s, (c) => loi('realm_trip/view').realmTripView(c));
     const lamBC = (s, a) => suaSao(s, (c) => { loi('realm_trip/trip').realmAct(c, a); });
     const diBC = (s, id) => suaSao(s, (c) => { loi('realm_trip/trip').moveInRealm(c, id); });
@@ -1536,9 +1537,10 @@
       return { a: 'escape' };
     }
     // Chơi thử trọn một chuyến từ lúc đã vào. Trả về kết cục, điểm, số bước
-    function thuChuyenBC(s0, goc = s0, buocMax = 90) {
+    async function thuChuyenBC(s0, goc = s0, buocMax = 90) {
       let s = s0, n = 0; const bo = new Set(), nk = [];
       while (s.realmTrip && n++ < buocMax) {
+        await ngu(0); // nhường cho trình duyệt dọn bộ nhớ
         if (s.active || s.tran) { s = giaiBC(s); if (!s) return { hong: 'kẹt màn lạ', nk }; if (s.ketThuc) return { hong: 'mất mạng', nk }; continue; }
         const x = nuocBC(s, bo); if (!x) break;
         nk.push((x.a || 'đi ' + x.di) + '@' + s.realmTrip.day);
