@@ -4065,6 +4065,7 @@
       const dich = noi || (ten_ ? r.viTri : null); if (!dich) return;
       const di_ = dich === r.viTri ? 0 : g.travelYears(dich); if (di_ > 1.2 || (di_ && !diDuoc(dich))) return;
       them(99.63, 'Bán công pháp, pháp khí dư', 'chừng ' + Math.round(du) + ' linh thạch, ở ' + tt.placeName(dich), async () => {
+        banTB = { nam: run().nam - 2, seed: run().seed }; // bị chặn giữa đường thì hai năm sau mới đi lại
         if (run().viTri !== dich) { await di(dich, 'bán công pháp, pháp khí dư'); await ngu(500); }
         if (!run() || run().active || run().tran || run().viTri !== dich) return;
         banTB = { nam: run().nam, seed: run().seed };
