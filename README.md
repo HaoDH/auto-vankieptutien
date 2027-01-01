@@ -16,7 +16,7 @@ Sửa `main.js`, tăng `version` trong `main.js` và `mod.yaml`, chạy `sh buil
 Bật "Hỏi AI khi khó" rồi "AI quyết mọi lựa chọn" (bật sẵn): AI chọn phương án trong sự kiện, chọn tông môn (hoặc khuyên chưa vào), và chọn việc làm tiếp theo. AI chỉ được chọn trong các phương án an toàn; việc gấp (đột phá, chữa thương), đánh trận và đốt thọ vẫn theo luật của auto.
 
 ## Vào tông môn theo lịch tuyển đồ
-Từ 1.41.1 auto tự chấm từng tông sắp tuyển: tốc độ ngồi trong tông nhân với bộ công pháp Tàng Kinh Các xếp được trên kinh mạch của chính nhân vật, trừ điểm năm phải chờ, rồi thi thử trên bản sao. Bỏ tông ma, tà. Điểm sát nhau (dưới 6%) mới hỏi AI. Xuất thân đã ở sẵn trong tông thì giữ nguyên, auto không tự rời tông.
+Từ 1.41.1 auto tự chấm từng tông sắp tuyển: tốc độ ngồi trong tông nhân với bộ công pháp Tàng Kinh Các xếp được trên kinh mạch của chính nhân vật, trừ điểm năm phải chờ, rồi thi thử trên bản sao. Không phân biệt chính, ma, tà (từ 1.42). Điểm sát nhau (dưới 6%) mới hỏi AI. Xuất thân đã ở sẵn trong tông thì giữ nguyên, auto không tự rời tông.
 
 Vào được từ Phàm Nhân đến Kết Đan. Auto đọc lịch đại hội của từng tông, chọn đợt còn kịp đường (tông hợp nhất, hoặc để AI chọn), trong lúc đợi vẫn đi làm sự kiện nếu đi và về kịp, sát ngày thì bế quan từng năm hoặc ngồi đợi và chạy thử để chọn cửa thi. Bảng hiện dòng nhắc "Tuyển đồ: ...".
 
@@ -39,7 +39,9 @@ Từ 1.41 số năm cần được cộng đủ mọi tầng còn lại, trừ p
 - Quyết định của AI được lưu (300 cái gần nhất) và xuất cùng dữ liệu học.
 
 ## Ngự linh
-Con đang tùy thân: cân việc tấn giai, nâng huyết mạch (AI quyết nếu bật). Không bao giờ tự thả, nuốt hay đổi con. Phần này chưa thử trọn vẹn trong game.
+Con đang tùy thân: cân việc tấn giai, nâng huyết mạch (AI quyết nếu bật). Không tự thả hay nuốt con nào. Mua trứng cổ và tấn giai chưa gặp dịp thử trọn vẹn trong game.
+
+Từ 1.42, auto làm thẳng qua game thay vì bấm giao diện: có trứng là ấp, con mạnh hơn thì thay con đang theo, chỗ ngự lực còn lại cho thú và cổ trùng (khi kinh mạch có tâm pháp mở loại đó), mỗi năm cho ăn đồ rẻ trong túi. Tấn giai và mua trứng xét theo giá thật, không còn chờ đủ 1.200 linh thạch.
 
 ## Góp kinh nghiệm cho người khác
 1. Bấm "Xuất dữ liệu học" trong khung auto.
@@ -71,6 +73,28 @@ Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, 
 
 ## Khảo hạch thăng bậc
 Đánh thử thấy thua thì auto thử xếp kinh mạch để đánh, rồi thử từng pháp khí bán quanh đó bằng chính trận thi. Có món đủ thắng thì mua hoặc gom tiền; không có thì lo tu vi trước, chừng 12 năm sau tính lại.
+
+## Môn quy và xét án
+Mỗi lỗi cộng tội trạng; từ 10 trở lên là bị gọi ra xét án, càng cao hình phạt càng nặng, từ 70 là trục xuất. Tội giảm dần theo năm, lên Kết Đan và Nguyên Anh thì giảm chậm hơn nhiều, còn **đang treo án thì không giảm**. Vì vậy auto chạy thử phiên xét trên bản sao và đi dự sớm nếu kết quả tốt: biện bạch thành công thì giảm nửa tội, không tốn gì. Chỉ chuộc bằng cống hiến khi tội từ 45 hoặc xét án dự báo xấu.
+
+Auto trừ điểm nặng những lựa chọn sinh tội, làm mất bậc hay mất tông, đổi nhiệm vụ truy nã không hợp khi còn lượt miễn phí, và không tự rời tông. Bảng hiện dòng "Môn quy: …" khi đang có tội. Chưa tự làm: nhiệm vụ giao đơn ở Bảo khố.
+
+### Nội quy theo từng nhóm tông
+Auto không phân biệt chính, ma, tà: tông nào hợp nhất thì vào, vào rồi thì theo luật tông đó. Lúc nhập tông, nhật ký ghi nội quy riêng của tông.
+
+| Nhóm | Điều cấm riêng | Auto làm gì |
+|---|---|---|
+| Mọi tông | hại đồng môn (rất nặng), bỏ nhiệm vụ, trốn xét án, giao du yêu tộc thù địch, trộm đồ của tông | không chọn nhánh hại đồng môn, lo nhiệm vụ trước hạn, về xét án sớm |
+| Chính đạo, trung lập | giết oan, cướp, lộ tà công, thải bổ | không đặt tà công lên kinh mạch: lộ ma khí trong tông chính là bị đuổi ngay, không qua xét án |
+| Phái Phật (chính) | thêm: kết đạo lữ, song tu | chỉ kết duyên khi tội trong tông còn thấp |
+| Đại tông phái Kiếm | thêm: thải bổ phạt nặng hơn | không thải bổ |
+| Ma đạo | tha kẻ địch, bỏ chạy khi đang làm việc cho tông, bỏ chạy trước tu sĩ chính đạo | không mặc định tha mạng nữa |
+| Tà phái | tha kẻ biết mặt, làm lộ hành tung | như trên; tà công chỉ dùng trong chừng mực ít lộ ma khí |
+
+Thắng trận xong, auto chạy thử từng cách xử trí rồi chọn cách ít hại nhất theo luật của tông đang theo.
+
+## Chơi thử sự kiện tới cuối
+Mỗi sự kiện trong tầm đi, gồm cả thế cục, được chơi thử hết các nhánh trên bản sao, tính cả trận đánh bên trong. Auto chỉ đi khi tổng lợi đáng với thời gian và không mất mạng, rồi tính lại lúc sự kiện mở ra vì kẻ địch có thể khác. Chỉ đi giữa các lần bế quan.
 
 ## Sổ thời gian
 Bảng hiện phần trăm số năm đã dùng ở cảnh giới này cho từng nhóm việc. Nút Xuất dữ liệu học kèm sổ này và nhật ký.
