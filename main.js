@@ -5840,6 +5840,61 @@
         } catch (e) { /* lò lạ */ }
       }
     }
+    // --- Vô Nhai Uyên: bốn tầng một thủ quan, hạ lần đầu trong kiếp được điểm luân hồi và đồ quý. Chỉ trồi lên được ở tầng thủ quan, thua giữa chừng thì trọng thương hoặc chết
+    // nên đánh thử cả chặng trên bản sao (trận gieo sẵn theo tuần và tầng), chỉ xuống tới thủ quan chắc qua được
+    const VUC = 'slot.vo_nhai_uyen';
+    let vucNho = { khoa: '', x: null }, vucNam = -99;
+    const cdVuc = (thuoc) => ({ ...(loi('combat/playerAutomation').DEFAULT_COMBAT_AUTOMATION || {}), usePills: thuoc, useTalismans: thuoc });
+    function thuVuc(thuoc) {
+      const W = loi('tower/climb'), A = loi('combat/playerAutomation'), B = loi('combat/battle'), ct = CT(), cd = cdVuc(thuoc);
+      return trenBanSao((s) => { s.viTri = VUC; delete s.tran; }, (c, s) => {
+        if (!s.tower?.active && W.enterTower(c, g.towerWeekNow())) return null;
+        let an = 0; const nam0 = s.nam, th0 = s.nhanVat.thuongThe || 0;
+        for (let i = 0; i < 90; i++) {
+          delete s.active; const tang = s.tower?.active?.floor; if (!tang || W.startTowerFight(c)) break;
+          const t = s.tran; if (!t.daGiaoChien) B.performAction(t, ct, { loai: 'giao_chien' });
+          for (let j = 0; j < 1200 && !t.ketThuc; j++) { const a = A.nextAutomatedAction(t, ct, cd) || { loai: 'ket_luot' }; if (B.performAction(t, ct, a) && B.performAction(t, ct, { loai: 'ket_luot' })) break; }
+          if (t.ketThuc !== 'thang') break;
+          W.finishTowerFight(c); if (s.ketThuc || !s.tower?.active || (s.nhanVat.thuongThe || 0) > th0 + 1) break;
+          if (tang % 4 === 0) an = tang;
+        }
+        return { tang: an, nam: s.nam - nam0, thuoc };
+      });
+    }
+    function xemVuc() {
+      const r = run(), nv = r.nhanVat, W = loi('tower/climb');
+      if (!coLoi() || nv.canhGioi < 4 || nv.thuongThe || typeof g.towerFight !== 'function' || !W?.towerOpen?.(r)) return null;
+      let tuan = 0; try { tuan = g.towerWeekNow(); } catch (x) { return null; }
+      const khoa = [r.seed, r.kiep, nv.canhGioi, nv.tieuCanhGioi, tuan, Math.floor(r.nam / 15), r.tower?.active?.floor || 0].join('|');
+      if (vucNho.khoa !== khoa) {
+        let x = null; for (const thuoc of [false, true]) { try { const q = thuVuc(thuoc); if (q && q.tang > (x?.tang || 0)) x = q; } catch (e) { /* bản game khác */ } }
+        vucNho = { khoa, x };
+      }
+      return vucNho.x && vucNho.x.tang > (r.towerBestGate || 0) ? vucNho.x : null;
+    }
+    async function danhVuc() {
+      const A = loi('combat/playerAutomation'), cd = cdVuc(!!vucNho.x?.thuoc), ct = CT();
+      for (let j = 0; j < 1200 && dangChay && run().tran?.req?.tower && !run().tran.ketThuc; j++) {
+        const t = run().tran, a = t.daGiaoChien ? A.nextAutomatedAction(structuredClone(t), ct, cd) || { loai: 'ket_luot' } : { loai: 'giao_chien' };
+        g.combatAction(a); if (tt.state().error) { g.clearError(); g.combatAction({ loai: 'ket_luot' }); if (tt.state().error) { g.clearError(); break; } }
+        if (j % 6 === 5) await ngu(0);
+      }
+      const kt = run().tran?.ketThuc; if (!kt) return hoacDung('trận ở Vô Nhai Uyên không đánh tiếp được');
+      const tang = run().tran.req.tower.floor; g.endCombat(); await ngu(200); if (tt.state().error) g.clearError();
+      if (kt !== 'thang') ghi('Vô Nhai Uyên: thua ở tầng ' + tang); else if (tang % 4 === 0) ghi('Vô Nhai Uyên: hạ thủ quan tầng ' + tang);
+    }
+    async function buocVuc() {
+      const x = xemVuc(), tang = run().tower.active.floor;
+      if (x && tang <= x.tang) { g.towerFight(); await ngu(150); if (tt.state().error) { g.clearError(); vucNho = { ...vucNho, x: null }; } return; }
+      g.towerRetreat(); await ngu(200); if (tt.state().error) { g.clearError(); if (x === null) { g.towerFight(); await ngu(150); if (tt.state().error) g.clearError(); } return; }
+      vucNam = run().nam; ghi('Vô Nhai Uyên: trồi lên, sâu nhất tầng ' + (run().towerBestGate || tang - 1));
+    }
+    function ungVienVuc(them) {
+      const r = run(); if (r.nam - vucNam < 8 || (r.nhanVat.canhGioi === 4 && tronTu())) return;
+      const x = xemVuc(); if (!x) return;
+      if (r.viTri !== VUC) { let ok = false; try { ok = diDuoc(VUC) && g.travelYears(VUC) <= 4; } catch (e) { ok = false; } if (ok) them(99.74, 'Tới Vô Nhai Uyên', 'đánh thử thấy chắc tới thủ quan tầng ' + x.tang, () => di(VUC, 'Vô Nhai Uyên')); return; }
+      them(99.75, 'Xuống Vô Nhai Uyên', 'chắc tới thủ quan tầng ' + x.tang, async () => { ghi('Xuống Vô Nhai Uyên: đánh thử thấy chắc tới thủ quan tầng ' + x.tang); g.towerFight(); await ngu(200); if (tt.state().error) { ghi('Vô Nhai Uyên: ' + sach(tt.state().error?.message || '').slice(0, 80)); g.clearError(); vucNam = run().nam; } });
+    }
     // --- ô Tình trạng của game: thư triệu giữ núi, việc tông gửi thư, sư môn đã mất
     let ttNho = { khoa: '', ds: [] }, tamDM = -99;
     const docTinh = (f) => { let x = null; try { g.read((c) => { x = f(c) ?? null; }); } catch (e) { x = null; } return x; };
@@ -5897,7 +5952,16 @@
         if (x) {
           const tv = thuNgoi(r, choNgoi() || r.viTri).tv || 0; let can = 0; for (let i = 0; i < 4; i++) can += K().cultivationNeeded(nv.canhGioi, i);
           x.nam = tv > 0 ? can / tv : Infinity; noi = 'chơi thử ra phẩm ' + TEN_HANG[x.h] + ', tu lại chừng ' + Math.round(x.nam) + ' năm, thọ còn ' + Math.round(x.con);
-          if (x.con < x.nam * 1.25 + 15 + nv.canhGioi * 5) { noi += ': không đủ thọ, bỏ'; x = null; }
+          if (nv.canhGioi === 5) {
+            // đỉnh nhân giới: không còn ải nào để lên, chỉ còn so điểm luân hồi. Kết lại rồi tu lại được bao nhiêu hay bấy nhiêu
+            if (xemVuc()) x = null; // còn đang mạnh thì leo Vô Nhai Uyên trước đã
+            else {
+              const nam = Math.max(0, x.con - 15); let tvDu = nam * tv * 1.3, tang = 0; while (tang < 3 && tvDu >= K().cultivationNeeded(5, tang)) { tvDu -= K().cultivationNeeded(5, tang); tang++; }
+              const diem = (f) => { const s = structuredClone(r); f(s.nhanVat); return K().computeLifeScore(s, tt.state().meta, CT()).tong; };
+              const a = diem(() => {}), b = diem((n) => { n.phamChat[5] = hang[x.h]; n.tieuCanhGioi = tang; n.tuVi = 0; });
+              noi += ': điểm luân hồi ' + a + ' → ' + b; if (b <= a + 4) { noi += ', không lời, bỏ'; x = null; }
+            }
+          } else if (x.con < x.nam * 1.25 + 15 + nv.canhGioi * 5) { noi += ': không đủ thọ, bỏ'; x = null; }
         } else noi = 'chơi thử không lên được phẩm hoặc tẩu hỏa, bỏ';
       } catch (e) { x = null; }
       const b = nv.canhGioi + noi.replace(/\d+/g, '#'); if (noi && trungK.bao !== b) ghi('Trùng kết: ' + noi);
@@ -6532,6 +6596,7 @@
       ungVienThan(them);
       ungVienTinh(them);
       ungVienDay(them);
+      ungVienVuc(them);
       ungVienThue(them);
       ungVienRen(them);
       { const tk = xemTrungKet(); if (tk) them(100.6, 'Trùng kết', 'lên phẩm ' + TEN_HANG[tk.h], () => lamTrungKet(tk)); const od = !tk && vatOnDuong(); if (od) them(99.71, 'Ôn dưỡng bằng ' + ten(od.id), 'nâng phẩm một bậc, tốn ' + od.nam + ' năm', () => { g.useItem(od.id); if (tt.state().error) g.clearError(); else ghi('Ôn dưỡng: dùng ' + ten(od.id) + ', phẩm ' + run().nhanVat.phamChat?.[run().nhanVat.canhGioi]); }); }
@@ -6778,7 +6843,9 @@
 
       if (!r.tran) tranCham = false;
       if (r.mortalLife && coLoi() && !r.tran) return r.active ? chonPham() : buocPham();
+      if (coLoi() && r.tran?.req?.tower) return danhVuc();
       if (r.active) return xuLySuKien();
+      if (coLoi() && r.tower?.active && !r.tran) return buocVuc();
       if (r.realmTrip && coLoi()) return buocBC();
       if (bam('Tiếp tục')) return;
       const phi = nut('Nộp lệ phí');
