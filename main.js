@@ -2511,6 +2511,7 @@
     function giamSat() {
       const r = run(), nv = r.nhanVat, khoa = [r.seed, r.kiep, nv.canhGioi].join('|');
       if (nv.canhGioi < 1) return;
+      if (tronTu()) { moc10 = null; epTu = -99; return; } // tu vi đã đầy thì không tăng được nữa, không phải phí thọ
       const tong = tongTuVi(nv);
       if (moc10?.khoa !== khoa) { moc10 = { khoa, nam: r.nam, tong, viec: {} }; return; }
       if (r.nam - moc10.nam < 10) return;
@@ -3103,6 +3104,7 @@
 
     // tích đan tu luyện đang có vào ô bế quan
     async function tichDanTu() {
+      if (coLoi() && tronTu()) return; // tu vi đã đầy: uống đan tu vào là phí
       const nv = run().nhanVat;
       const ten_ = Object.keys(nv.tuiDo || {}).filter((id) => nv.tuiDo[id] > 0).map((id) => g.env.content?.items?.get(id.split('~')[0]))
         .filter((x) => x?.tu_luyen && (x.tu_luyen.canh_gioi ?? nv.canhGioi) === nv.canhGioi).map((x) => x.ten);
@@ -3155,6 +3157,8 @@
         // hàng đặt quá hạn 10 năm không lấy là mất cọc: chỉ ngồi mốc nào xong vẫn còn kịp đi lấy
         const hanDon = Math.min(Infinity, ...(run().orders || []).filter((d) => d.found !== false && d.deposit + d.rest >= 1000).map((d) => d.readyYear + 6.5 - run().nam)); // chừa 3,5 năm phòng bị truy sát, chặn đường
         if (hanDon < Infinity) q = q === null ? hanDon : Math.min(q, hanDon);
+        // đã có sẵn hàng cho đơn kỳ sau của tông: đừng ngồi quá kỳ ấy
+        const dsau = nvDon() ? donKy(1) : null; if (dsau && !dsau.thieu) { const c = Math.max(1, dsau.tu + 0.5 - run().nam); q = q === null ? c : Math.min(q, c); }
         if (hanDon < 10 && !nut('5 năm') && !nut('1 năm') && !(hanDon >= 1 && thanhNam())) { xongNgoi = run().nam; bam('Thôi'); ghi('Chưa bế quan dài: chờ lấy hàng đặt kẻo quá hạn'); return false; }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = await tichDanTu();
@@ -4235,6 +4239,25 @@
     }
     // Thi thua thì tìm cách mạnh lên: xếp lại kinh mạch để đánh, rồi tới món trong tiệm, thử từng món bằng chính trận thi
     let thi = { khoa: '', nam: -99, lt: 0, tien: 0, ten: '', xepLai: false };
+    async function leoThi(ids0, them, dau, han = 9000) {
+      let ids = [...ids0], tot = dau; const t0 = Date.now(), het = () => Date.now() - t0 > han;
+      for (let v = 0; v < 6 && !tot.k.thang && !het(); v++) {
+        let hon = null;
+        for (const bo of [...new Set(tot.b.map((m) => m.item))]) {
+          for (const h of [1, 3]) {
+            if (het()) break;
+            heDanh = h; let b, k;
+            try { b = xepTot(ids.filter((x) => x !== bo), 1).manh; k = thuThi(b, them); } catch (x) { k = null; } finally { heDanh = 0; }
+            if (k && k.diem > (hon || tot).k.diem + 0.005) hon = { b, k, bo };
+            await ngu(0); if (k?.thang) break;
+          }
+          if (hon?.k.thang) break;
+        }
+        if (!hon) break;
+        tot = { b: hon.b, k: hon.k }; ids = ids.filter((x) => x !== hon.bo);
+      }
+      return tot;
+    }
     async function manhLenDeThi() {
       const r = run(), nv = r.nhanVat, khoa = [r.seed, r.kiep, nv.canhGioi, nv.tieuCanhGioi, r.tongMon?.capBac].join('|'), co = doCo();
       if (thi.khoa === khoa && r.nam - thi.nam < 12 && nv.linhThach < Math.max(thi.tien || Infinity, thi.lt * 1.3)) return null;
@@ -4249,6 +4272,9 @@
         const nay = await thuBo(co, [], [0.5, 1, 2, 4]);
         if (!nay) return null;
         if (nay.k.thang) { ghi('Khảo hạch: xếp kinh mạch để đánh thì thắng'); return nay.b; }
+        // dò tiếp: bớt từng món rồi xếp lại, lấy chính trận thi làm thước đo
+        const leo = await leoThi(co, [], nay);
+        if (leo.k.thang) { ghi('Khảo hạch: dò bộ kinh mạch khác thì thắng'); return leo.b; }
         const tien = nv.linhThach * 0.9, tran = Math.max(tien, 1500 * nv.canhGioi), hang = new Map();
         for (const x of await quetTiem((id, gia) => laTrangBi(goc(id)) && !laTa(goc(id)) && !!vatC(id).chieu && (vatC(id).canh_gioi || 0) <= nv.canhGioi && gia <= tran && !co.some((y) => goc(y) === goc(id)), 1.5)) if (!(hang.get(goc(x.id))?.gia <= x.gia)) hang.set(goc(x.id), x);
         const suc = (x) => (vatC(x.id).chieu.uy || 0) * conHieuLuc(x.id);
@@ -4752,6 +4778,7 @@
       return { id: o.id, ten: ten(o.id), so: o.qty, co, thieu: Math.max(0, o.qty - co), giao: t.duty?.kind === 'order', ky, con: lech ? 99 : (ky + 1) * nam - run().nam, tu: ky * nam };
     }
     const donTong = () => donKy(0);
+    const nvDon = () => coLoi() && run().nhanVat.canhGioi >= 2 && !!(gomBac() || dichCongHien()?.dot);
     async function timHangDon() {
       timDon = kyDon(); const nk = [];
       for (const d of [donKy(0), donKy(1)]) {
