@@ -5736,7 +5736,7 @@
     function viecGiuNui(t) {
       const di_ = t.slot === run().viTri ? 0 : g.travelYears(t.slot), k = ['giu', t.slot, Math.floor(run().nam * 4), run().nhanVat.thuongThe || 0].join('|');
       if (ttNho.khoa === k) return ttNho.ds;
-      let ids = []; try { ids = trenBanSao((s) => { s.viTri = t.slot; s.nam += di_; delete s.tran; }, (c) => K().placeActivities(c, t.slot).filter((a) => !a.lockedReason && /vay|giu_nui|siege|^ev\.vs_/.test(a.id)).map((a) => a.id)); } catch (x) { ids = []; }
+      let ids = []; try { ids = trenBanSao((s) => { s.viTri = t.slot; s.nam += di_; delete s.tran; }, (c) => K().placeActivities(c, t.slot).filter((a) => !a.lockedReason && /giu_nui|^ev\.vs_/.test(a.id)).map((a) => a.id)); } catch (x) { ids = []; }
       const ds = []; for (const id of ids) { if (/trai_quan_vay|su_gia_ben_vay|demand_board/.test(id)) continue; try { const q = choiThu(id, t.slot, di_, 20); if (q) ds.push({ ...q, ten: sach(CT().encounters.get(id)?.ten || id) }); } catch (x) { /* việc lạ */ } }
       ttNho = { khoa: k, ds: ds.sort((a, b) => b.d - a.d) }; return ttNho.ds;
     }
