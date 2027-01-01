@@ -3248,7 +3248,7 @@
       if (day.length && g.placeView() && !tiem) { for (const x of day) { x.bo = true; if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); } }
       if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => x.don || x.tui || (x.do && coLoi()) || (x.dp && tronTu())) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
       const xa = ds.filter((x) => !x.bo && x.slot !== r.viTri && diDuoc(x.slot)).sort((a, b) => (b.don || b.dp || b.tui ? 1 : 0) - (a.don || a.dp || a.tui ? 1 : 0) || g.travelYears(a.slot) - g.travelYears(b.slot))[0];
-      if (xa) them(xa.don || xa.tui || (xa.dp && tronTu()) ? 99.685 : xa.do && coLoi() ? 99.603 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
+      if (xa) them(xa.don || xa.tui || (xa.dp && tronTu()) ? 99.685 : xa.do && coLoi() ? 99.662 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
     }
     const laThuoc = (v, loai, nv) => v.loai === 'dan_duoc' && (v.canh_gioi ?? 0) <= nv.canhGioi
       && Array.isArray(v.dung) && v.dung.some((e) => (loai === 'heal' ? e.heal > 0 : e.tam_ma < 0));
@@ -3965,13 +3965,15 @@
       const dangXep = new Set(nv.kinhMach.manh.map((m) => m.item));
       // xếp để tu thì vũ khí mạnh nằm trong túi: giữ bốn món đánh mạnh nhất cho khảo hạch, tâm ma, bị chặn đường
       if (coLoi() && nv.canhGioi >= 1) Object.keys(nv.tuiDo).filter((id) => laTrangBi(id) && vatC(id).chieu).sort((a, b) => (vatC(b).chieu.uy || 0) * conHieuLuc(b) - (vatC(a).chieu.uy || 0) * conHieuLuc(a)).slice(0, 4).forEach((id) => dangXep.add(id));
+      const ban = []; let thu_ = 0, hong = 0;
       for (const id of Object.keys(nv.tuiDo)) {
         // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
         if (dangXep.has(id) || docXD().has(id) || (run().tongMon?.capBac === thi.bac && thi.giu?.includes(ten(id))) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
         if (!laTrangBi(id) || dangGom(id) || canKiem.includes(ten(id)) || (nv.canhGioi >= 1 && (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id) >= (nv.tieuCanhGioi >= 2 ? 0.005 : 0.02))) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
         const gia = g.shopSellQuote(id, 1);
-        if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
+        if (gia > 0) { g.shopSell(id, 1); if (tt.state().error) { g.clearError(); hong++; if (hong >= 3) break; continue; } ban.push(ten(id)); thu_ += gia; await ngu(60); }
       }
+      if (ban.length) ghi('Bán ' + ban.join(', ') + ' được ' + Math.round(thu_) + ' linh thạch');
     }
     async function muaBan(e) {
       moRong?.banDoDu();
@@ -5770,7 +5772,7 @@
         } else if (nv.canhGioi >= 2 && !nv.thuongThe && !hoaTui().length && r.nam - sanHoa.nam >= 1 && Object.values(r.nodes).some((n) => n.encounter && laSkHoa(n.encounter))) them(99.67, 'Xem dị hỏa gần đây', 'thử trước từng cách lấy', timHoa);
         if (hoaTui().length && !nv.thuongThe && r.nam - namLuyenHoa >= 3 && anToan(r.viTri)) { const id = hoaLuyenDuoc(); if (id) them(99.66, 'Luyện hóa dị hỏa', ten(id) + ', thử trước thấy thắng', () => luyenHoa(id)); else namLuyenHoa = r.nam; }
       }
-      if (nuoiDuocHoa() && tienRanh() >= 3000 * nv.canhGioi && !chiThieuTien() && r.nam - namMuaHoa >= 8 && !(g.fireFeedList() || []).length) them(99.605, 'Tìm mồi dưỡng hỏa', 'dị hỏa bậc ' + (nv.fire.tier || 1), muaMoiLua);
+      if (nuoiDuocHoa() && tienRanh() >= 3000 * nv.canhGioi && !chiThieuTien() && r.nam - namMuaHoa >= 8 && !(g.fireFeedList() || []).length) them(99.66, 'Tìm mồi dưỡng hỏa', 'dị hỏa bậc ' + (nv.fire.tier || 1), muaMoiLua);
       if (menhMua) {
         const co = (g.placeView()?.hoatDong || []).map((x) => x.id).find((x) => laTiem(x));
         if (nv.natal || r.nam - menhMua.nam > 3) menhMua = null;
@@ -5778,8 +5780,8 @@
         else if (co) them(99.665, 'Mua pháp khí bản mệnh', ten(menhMua.id), () => muaMenh(co));
       }
       if (CFG.nuoiBanMenh && !menhMua && NV()?.refineNatalAct && nv.canhGioi >= 2 && !nv.thuongThe && anToan(r.viTri) && !(giuDanh && giuDanh === khoaMoc())) {
-        if (!nv.natal) { if (r.nam - menh.nam >= 10 && thoDu() >= 15) them(menhGiu && nv.tuiDo[menhGiu] > 0 ? 99.6 : 99.51, 'Luyện bản mệnh pháp bảo', 'tăng sức đánh lâu dài', lapMenh); }
-        else if (r.nam - menh.namNuoi >= 5) them(99.606, 'Nuôi bản mệnh pháp bảo', 'khắc văn, nâng phẩm', nuoiMenh);
+        if (!nv.natal) { if (r.nam - menh.nam >= 10 && thoDu() >= 15) them(coLoi() ? 99.82 : 99.51, 'Luyện bản mệnh pháp bảo', 'tăng sức đánh lâu dài', lapMenh); }
+        else if (r.nam - menh.namNuoi >= 5) them(99.81, 'Nuôi bản mệnh pháp bảo', 'khắc văn, nâng phẩm', nuoiMenh);
       }
     }
     // có còn đáng giữ đại đột phá để chờ phẩm cao không
