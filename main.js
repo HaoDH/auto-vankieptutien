@@ -633,7 +633,7 @@
     },
     // Vùng đỏ: chỉ giữ việc tăng tu vi, thọ, tỉ lệ đột phá; bế quan đứng trên việc vặt
     locVungDo(ds, moiNgoi) {
-      const giu = /^(Bế quan|Chuẩn bị|Đi khai|Khai động phủ|Tìm nơi khai|Chăm linh điền|Tìm công pháp|Tấn giai|Uống|Dùng|Xếp|Đột phá|Tính mốc|Tìm chỗ bán|Vào tiệm|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp|Làm nhiệm vụ tông|Lĩnh bổng lộc|Tìm công pháp|Xem Tàng Kinh Các|Xem Bảo khố|Quyên linh thạch|Thỉnh giáo|Chuộc tội|Bái sư|Trò chuyện với sư phụ|Cúng nạp|Tìm trứng ngự linh|Tìm đồ tăng thọ|Trấn thủ|Bán đồ trả tiền|Đi bán đồ trả tiền|Xem dị hỏa|Đi lấy dị hỏa|Lấy dị hỏa|Luyện hóa dị hỏa|Song tu|Mời đạo lữ|Tìm người kết|Thăm |Đi thăm|Đi giải|Giải tâm|Sang nước mới|Chọn điều|Khảo hạch|Luyện bản mệnh|Mua pháp khí|Nuôi bản mệnh|Tìm chỗ đặt hàng|Tìm quỷ thị|Đi quỷ thị|Đổi hàng quỷ thị|Đi đặt hàng|Đặt hàng|Đi lấy hàng đặt|Lấy hàng đặt|Luyện đan bán|Đi bán đan|Vào tiệm bán đan|Khảo hạch đan đạo|Luyện đan kéo thọ|Mua nguyên liệu kéo thọ|Xem Đan phòng|Ấp \/ luyện|Cho ngự linh đi theo|Thăm dò|Xem sự kiện|Đi hái thuốc|Hái thuốc|Đi bán bớt đồ)/;
+      const giu = /^(Bế quan|Chuẩn bị|Đi một vòng|Đi khai|Khai động phủ|Tìm nơi khai|Chăm linh điền|Tìm công pháp|Tấn giai|Uống|Dùng|Xếp|Đột phá|Tính mốc|Tìm chỗ bán|Vào tiệm|Qua cổng|Mở bảng|Đi dự tuyển|Xin nhập|Về |Đi bế quan|Đi mua|Ngồi đợi|Chọn đợt|Đi tìm công pháp|Làm nhiệm vụ tông|Lĩnh bổng lộc|Tìm công pháp|Xem Tàng Kinh Các|Xem Bảo khố|Quyên linh thạch|Thỉnh giáo|Chuộc tội|Bái sư|Trò chuyện với sư phụ|Cúng nạp|Tìm trứng ngự linh|Tìm đồ tăng thọ|Trấn thủ|Bán đồ trả tiền|Đi bán đồ trả tiền|Xem dị hỏa|Đi lấy dị hỏa|Lấy dị hỏa|Luyện hóa dị hỏa|Song tu|Mời đạo lữ|Tìm người kết|Thăm |Đi thăm|Đi giải|Giải tâm|Sang nước mới|Chọn điều|Khảo hạch|Luyện bản mệnh|Mua pháp khí|Nuôi bản mệnh|Tìm chỗ đặt hàng|Tìm quỷ thị|Đi quỷ thị|Đổi hàng quỷ thị|Đi đặt hàng|Đặt hàng|Đi lấy hàng đặt|Lấy hàng đặt|Luyện đan bán|Đi bán đan|Vào tiệm bán đan|Khảo hạch đan đạo|Luyện đan kéo thọ|Mua nguyên liệu kéo thọ|Xem Đan phòng|Ấp \/ luyện|Cho ngự linh đi theo|Thăm dò|Xem sự kiện|Đi hái thuốc|Hái thuốc|Đi bán bớt đồ)/;
       const ra = ds.filter((o) => giu.test(o.ten) || (/sự kiện/i.test(o.ten) && /tu vi|lịch luyện|thọ|đột phá|đan|quả|linh thạch|quyết|công|kinh/i.test(o.lyDo)));
       for (const o of ra) if (o.ten === 'Bế quan') o.diem = moiNgoi ? 50 : Math.max(o.diem, 95);
       return ra;
@@ -2121,7 +2121,7 @@
       let co = coO(d.slot);
       // người dời nhà thì theo nhà mới nếu vẫn gần
       const nha = d.id && r.npc[d.id]?.home;
-      if (!co && nha && nha !== d.slot) { let xa = 9; try { xa = diDuoc(nha) ? g.travelYears(nha) : 9; } catch (x) { xa = 9; } if (xa <= 1.1 && coO(nha)) { d.slot = nha; d.xa = xa; co = true; ghi('Đạo lữ: ' + d.ten + ' đã dời tới ' + tt.placeName(nha)); luuDL(); } }
+      if (!co && nha && nha !== d.slot && /noi\.(thon|tran|thanh|kinh_do|phuong_thi|tong_mon)/.test(tt.placeKind(nha) || '') && anToan(nha)) { let xa = 9; try { xa = diDuoc(nha) ? g.travelYears(nha) : 9; } catch (x) { xa = 9; } if (xa <= 1.1 && coO(nha)) { d.slot = nha; d.xa = xa; co = true; ghi('Đạo lữ: ' + d.ten + ' đã dời tới ' + tt.placeName(nha)); luuDL(); } }
       matDL = { nam: r.nam, slot: d.slot + d.ten, co };
       if (!co) { d.vang = (d.vang || 0) + 1; if (d.vang >= 5) { d.mu.push(d.ten); d.id = ''; d.slot = ''; d.quet = -99; ghi('Đạo lữ: ' + d.ten + ' đã đi nơi khác, tìm người khác'); } luuDL(); }
       return co;
