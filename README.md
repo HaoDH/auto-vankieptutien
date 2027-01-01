@@ -188,6 +188,8 @@ Từ Luyện Khí trở lên, mỗi lần lên tầng auto so số năm thọ c�
 - Sinh ở vùng nguy hiểm, mọi nơi quanh đó đều là tử địa nên không bế quan được: auto tìm cả bản đồ rồi đi tới nơi gần ngồi được.
 - Từ 1.46.5: thọ còn lại chỉ vừa đủ ngồi tới viên mãn thì bỏ hết sự kiện, chỉ ngồi tu, uống đan, tìm đồ tăng thọ và đột phá. Có đan phá ải đúng lúc kẹt thì uống ngay. Bế quan dừng đúng kỳ tông giao việc để khỏi bị ghi tội.
 - Từ 1.46.5: tới Kết Đan, khi nghèo thì mang công pháp, pháp khí nhặt được mà không dùng (kể cả bản trùng) đi bán. Vẫn giữ món đang xếp, bốn vũ khí mạnh nhất và món đột phá.
+- Từ 1.46.5: thọ đã vơi mà tỉ lệ hiện tại vượt số đã gieo (chắc đậu) thì đột phá ngay, không chờ đầy tu vi hay phá bình cảnh. Cố ý trượt để đổi số gieo tối đa hai lần mỗi tiểu cảnh giới, chỉ khi số kế qua được.
+- Từ 1.46.5: đi vì việc gì thì tới nơi làm việc đó trước; một chuyến lặp hai lần chưa xong thì bỏ 30 năm. Đại hội tuyển đồ thi thử thấy trượt thì không đi.
 - Phàm nhân ưu tiên lên Luyện Khí sớm nhất: Luyện Khí không chấm phẩm, thọ từ 70 lên 120. Đủ chỗ thì ngồi ngay, đại hội tuyển đồ chỉ dự khi cách dưới nửa năm.
 Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện chỉ còn lựa chọn liều, auto để AI chọn (cần bật "AI quyết mọi lựa chọn"), không tự rời tông. Chỉ đốt thọ (huyết độn) khi dự báo đánh là chết và không còn lối thoát nào khác. Lựa chọn từng dẫn vào trận thua được nhớ lại để né. Đấu giá quá giá trần thì bỏ lô. Auto chỉ dừng khi kiếp kết thúc, game báo lỗi, hoặc không còn cách nào đi tiếp.
 
