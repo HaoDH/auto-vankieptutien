@@ -117,6 +117,27 @@ Auto chơi thử **trọn chuyến** trên bản sao (đi vùng nào, đánh ai,
 - Xem vốn của từng tiệm trong tầm rồi mới đi bán, vì tiệm nhỏ nhanh hết tiền. Bán xong túi vẫn đầy thì vứt món hết dùng rẻ nhất.
 - Không đụng tới: món đang khóa, đồ đang đeo, đan còn dùng được, hàng của đơn tông và bốn vũ khí mạnh nhất.
 
+## Trận tụ linh và thời gian bế quan (từ 1.46)
+- Trận tụ linh cho linh khí lúc bế quan thêm một bậc khi phẩm trận hợp cảnh giới, phẩm thấp hơn thì kém dần, thấp hơn từ ba phẩm là vô dụng. Auto ưu tiên đặt ở động phủ của mình (dùng mãi, góp sẵn quỹ nuôi trận), không có động phủ mới bày lúc ngồi (ngồi một lần là vỡ). Tiệm không bày thì đặt hàng, tiệm nhận tới phẩm 5.
+- Từ Hóa Thần hộp bế quan không còn mốc 5, 10 năm: auto kéo thanh thời gian theo hạn lấy hàng, hạn sư môn, năm đủ đầy tu vi, và mỗi lượt không quá 20 tới 60 năm.
+
+## Chỉ số nền (từ 1.46)
+Ngộ tính tăng thẳng tốc độ tu (10 điểm chừng 6%) nên được tính nặng nhất. Auto uống thử trên bản sao để biết viên kế còn được bao nhiêu (dược kháng), rồi mua, đặt hàng đan và chọn lối đi trong sự kiện có tăng chỉ số. Đan đổi màu ô kinh mạch thì bỏ qua.
+
+## Người thân và đạo lữ (từ 1.46)
+Họ hay chết vì đột phá hỏng hoặc hết thọ. Auto tặng đan đột phá đúng cảnh giới kế (người nhận giữ viên tốt nhất tới lần xung kích), đan kéo thọ khi còn ít năm, đan tu vi và pháp khí dư. Món mình còn cần thì không đem tặng; túi không có thì mua trong giới hạn túi tiền.
+
+## Ô Tình trạng (từ 1.46)
+Đọc thư triệu giữ núi, thư việc tông và "sư môn đã mất". Việc nào cũng chơi thử trên bản sao trước, không qua được thì không nhận.
+
+## Hoạt động nuôi dưỡng (từ 1.46)
+- Dưỡng hỏa: mua mồi cùng hệ với dị hỏa, đốt khi hỏa độc thấp.
+- Bản mệnh pháp bảo: nền thấp thì đổi món phẩm cao hơn khi đủ cảnh giới và linh thạch (kết bản mệnh mới tốn thọ).
+- Ngự linh: đủ liệu thì tấn giai, chọn ngộ chiêu. Cổ trùng: đổi tâm pháp trung ở Tàng Kinh Các rồi đổi trứng bằng cống hiến.
+
+## Đột phá khó (từ 1.46)
+Số gieo của lần xung kích có thể rất cao. Auto đặt mua đan, công pháp đột phá; khi chơi thử thấy trượt mà không chết và số kế dễ hơn hẳn thì chủ động trượt một lần (mất 20% tu vi, bị trừ tỉ lệ). Mốc đã báo đủ tỉ lệ thì xung kích ngay, không hoãn để chữa tâm ma.
+
 ## Cơ hội hiếm (từ 1.44)
 - Đại bí cảnh Triều Khư, cử đội đi thay (từ Chân truyền, chỉ khi đội trội hẳn), dị bảo (từ Nguyên Anh), giao việc nhờ, nhập thế đời phàm khi kẹt ải đỉnh. Việc nào thử trước được thì chơi thử trên bản sao rồi mới làm.
 
