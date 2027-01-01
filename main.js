@@ -2999,7 +2999,7 @@
         else if (w.slot === r.viTri) them(99.594, 'Vào tiệm mua bán phù', ten(w.p.ra), lamPhu);
         else if (diDuoc(w.slot)) them(99.593, 'Đi mua bán phù', tt.placeName(w.slot), () => di(w.slot, 'mua bán phù'));
         else phu.viec = null;
-      } else if (r.nam - phu.nam >= 8) them(99.592, 'Tìm chỗ vẽ phù bán', 'gom tiền mua ' + dich.ten + ' (còn thiếu ' + Math.round(dich.thieu) + ')', timPhu);
+      } else if (r.nam - phu.nam >= (chiThieuTien() ? 1 : 8)) them(chiThieuTien() ? 99.65 : 99.592, 'Tìm chỗ vẽ phù bán', 'gom tiền mua ' + dich.ten + ' (còn thiếu ' + Math.round(dich.thieu) + ')', timPhu);
     }
     let timDan = { nam: -99, lt: 0, ds: [] };
     const conThieuDo = (x) => (x.so > 1 || lieuNL().includes(x.ten) ? soCo(x.ten) < x.so : !daCo(x.ten));
