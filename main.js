@@ -2354,11 +2354,30 @@
     const khoaTr = () => [run().seed, run().kiep, run().nhanVat.canhGioi, run().nhanVat.tieuCanhGioi].join('|');
     const soTr = () => { try { const o = JSON.parse(localStorage.getItem('ttl_truot') || 'null'); return o?.k === khoaTr() ? o.n : 0; } catch (x) { return 0; } };
     const ghiTr = () => { try { localStorage.setItem('ttl_truot', JSON.stringify({ k: khoaTr(), n: soTr() + 1 })); } catch (x) { /* đầy */ } if (keMoc) keMoc.khoa = ''; };
+    // Chơi thử từng lần trượt trên bản sao: mỗi lần xung kích game rút nhiều số, lại thêm sẹo, di chứng, tâm ma tùy cảnh giới, nên số kế và tỉ lệ sau khi trượt phải đọc từ bản sao chứ không đoán được.
+    // Trả về [{ can, ti, nam, rot }] sau lần trượt thứ 1, 2, 3; gặp lần chết thì dừng
+    const docSua = (s0, sua, f) => { const s = structuredClone(s0); sua(s); return docBC(s, f); };
+    let ctNho = { k: '', ds: [] };
+    function chuoiTruot(tieu) {
+      const r = run(), cg = r.nhanVat.canhGioi, goc0 = tieu === 3 ? keMoc?.dinh : keMoc?.hau, k = [khoaMoc(), soTr(), tieu, r.viTri, Math.floor(r.nam), goc0].join('|'); if (ctNho.k === k) return ctNho.ds;
+      const ds = [], tam0 = r.nhanVat.chiSo?.tam_ma || 0;
+      const nen = (s0) => docSua(s0, (s) => { const n = s.nhanVat; delete s.active; delete s.tran; n.tieuCanhGioi = tieu; n.tuVi = K().cultivationNeeded(cg, tieu); n.binhCanh = K().bottleneckThreshold(n) || 0; n.thuongThe = 0; n.chiSo.tam_ma = tam0; }, (c) => (K().chuanBiDotPha(c).nguon || []).reduce((t, x) => t + (/tối thiểu|tối đa/i.test(x.ten) ? 0 : x.gt), 0));
+      try {
+        let s = structuredClone(r); delete s.active; delete s.tran; const f0 = nen(s), n0 = r.nam;
+        if (goc0 > 0) for (let i = 0; i < 3; i++) {
+          s.nhanVat.tieuCanhGioi = tieu; s.nhanVat.thuongThe = 0;
+          s = suaSao(s, (c, x) => { K().startEncounter(c, 'ev.dot_pha', x.viTri); x.active.waiting = { kind: 'dot_pha', data: {} }; K().resumeEncounter(c, { dan: [], thieuDot: 0 }); });
+          if (s.ketThuc || s.tran || s.nhanVat.canhGioi > cg) break;
+          const rot = s.nhanVat.tieuCanhGioi < tieu; delete s.active;
+          ds.push({ can: docBC(s, (c) => c.rngFor('dot_pha:' + cg + '.' + tieu).next()), ti: goc0 - (f0 - nen(s)), nam: s.nam - n0, rot });
+        }
+      } catch (x) { /* bản game khác */ }
+      ctNho = { k, ds }; return ds;
+    }
     function dangTruot(m) {
       // số gieo của Hậu kỳ và Đại viên mãn là hai dãy riêng: trượt ở Hậu kỳ không đổi số của Đại viên mãn, lại thêm sẹo trừ tỉ lệ
       if (!m || soTr() >= 2 || thoCon() < (run().nhanVat.tieuCanhGioi === 3 ? 6 : 25)) return false;
-      const qua = (ti, ds) => ti > 0 && (ds || []).slice(1, 4).some((x, i) => ti - 0.05 * (i + 1) > x);
-      return run().nhanVat.tieuCanhGioi === 3 ? qua(m.dinh, m.gieoD) : qua(m.hau, m.gieoH);
+      return chuoiTruot(run().nhanVat.tieuCanhGioi === 3 ? 3 : 2).slice(0, 2 - soTr()).some((x) => x.ti > x.can + 0.005);
     }
     async function lapMoc() {
       keMoc = { khoa: khoaMoc(), nam: run().nam, moc: 'dinh' };
@@ -2770,7 +2789,8 @@
       let x = null;
       try {
         const d = docGieo(3, 4), ti = keMoc.dinh;
-        if (d && d[0] >= ti - 0.005) for (let j = 1; j <= 3 - soTr(); j++) if (ti - 0.05 * j > d[j] + 0.01) { const chet = docBC(r, (c) => K().chuanBiDotPha(c).deathOnFail) ?? 1, chan = docBC(r, (c) => K().breakthroughBlock(c)); if (chet === 0 && !chan) x = { j, can: d[0], ke: d[j], ti }; break; }
+        const ds = d && d[0] >= ti - 0.005 ? chuoiTruot(3) : [], j = ds.slice(0, 3 - soTr()).findIndex((y) => y.ti > y.can + 0.01) + 1;
+        if (j > 0 && ds[j - 1].nam < thoCon() * 0.3) { const chet = docBC(r, (c) => K().chuanBiDotPha(c).deathOnFail) ?? 1, chan = docBC(r, (c) => K().breakthroughBlock(c)); if (chet === 0 && !chan) x = { j, can: d[0], ke: ds[j - 1].can, tiSau: ds[j - 1].ti, ti }; }
       } catch (e) { x = null; }
       tsNho = { k, x }; return x;
     }
@@ -4071,7 +4091,7 @@
       if (ts) {
         for (const i of [...document.querySelectorAll('input[type=checkbox]')]) if (i.checked && !i.disabled) { i.click(); await ngu(200); }
         soTruot++; ghiTr(); tsNho.k = '';
-        ghi('Trượt sớm để đổi số: số này cần ' + (ts.can * 100).toFixed(1) + '% mà gom hết cỡ chỉ ' + (ts.ti * 100).toFixed(1) + '%, trượt ' + ts.j + ' lần thì còn ' + (ts.ke * 100).toFixed(1) + '%; lúc tu vi gần không thì chỉ tốn vài năm');
+        ghi('Trượt sớm để đổi số: số này cần ' + (ts.can * 100).toFixed(1) + '% mà gom hết cỡ chỉ ' + (ts.ti * 100).toFixed(1) + '%; đã chơi thử: trượt ' + ts.j + ' lần thì chỉ cần ' + (ts.ke * 100).toFixed(1) + '%, lúc đó gom được ' + (ts.tiSau * 100).toFixed(1) + '%');
         nut('Xung kích (')?.click(); return;
       }
       const het = thoCon() <= 8 && !choDayTV(), cuoi = het || voiDP()?.slot === run().viTri;
@@ -7365,7 +7385,7 @@ const pt = (x) => Math.round(x * 100) + '%';
     };
     hienHoc();
     hienAI();
-    window.__tuTuLuyen = { thuTamMa, diemTran, timDoTM, doTM: () => doTM, truotSom, choSanTien, dichDanPha, dangKiem: () => [dangKiem(), vonCo(), dichDanPha()], chonThuocTM, choSan: (ghiVet) => { sanNho.k = ''; return choSan(ghiVet); }, hoiLL: () => [dangHoiLL(), ngoaiNam], voiDP, trangBiDu, noiNgoiXa, cuoiDoi, timThi, diemDoi, xemTrungKet, thuVuc, boVuc, timTinhThat, conHoc, moTruot, loiThan, tangThan, nguoiThan, boTuRong: () => boTuRong(danTiLe(), manh()), khoThu: () => khoThu, thuDP: async (ids) => { const t = await boDotPha([...doCo(), ...ids]); return { dp: t.dp, bo: t.manh.map((m) => m.item), ti: tiLeKhiThue(3, [], t.manh), nay: await boDotPha(doCo()).then((x) => [x.dp, tiLeKhiThue(3, [], x.manh)]) }; }, thuDo: (ids, h) => { heDanh = h; try { const b = xepTot([...doCo(), ...ids], 2).manh; return { b: b.map((m) => m.item), k: thuThi(b, ids) }; } finally { heDanh = 0; } }, chapSu, quetDiBao, doiCu, viecNho, noiNhapThe, diemPham, cuaGan, thuBCTong, quetBC, cuaTong, thuChuyenBC, nuocBC, xemBC, giaiBC, chonXuTri, suaSao, phe, nhipTu, thuThi, manhLenDeThi, chuong, choChuong, chonNgo, docDL, choiThu, chenh: doChenh, xetTruoc, canChuoc, nhacLuat, tangToi, chamTong, thiTong, xepDot, dsDot, oDL, manDL, goiBan, timDL, hopDL, daoLu, gapDL, voiDaoLu, hanNgoai, docGio, dichTien, mongMuon: () => mong, hoaDo, timPhu, lamPhu, vePhu, phuViec: () => phu, chonThang, xemPham, thuAuto, batDanPhu, laSkHoa, loiLayHoa, timHoa, hoaLuyenDuoc, luyenHoa, sucDanh, lapMenh, nuoiMenh, thoDu, timQuyThi, quyThiDich: () => quyThi.dich, truyenTong, timDatHang, datHangDS: () => datHang.ds, goXungKhac, duNam, buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, choNgoi, choDP, nhaRieng, timDongPhu, boDotPha, timCongPhapDP, lapMoc, tiLeTaiMoc, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); icon.remove?.(); } };
+    window.__tuTuLuyen = { thuTamMa, diemTran, timDoTM, doTM: () => doTM, truotSom, chuoiTruot, keMoc: () => keMoc, choSanTien, dichDanPha, dangKiem: () => [dangKiem(), vonCo(), dichDanPha()], chonThuocTM, choSan: (ghiVet) => { sanNho.k = ''; return choSan(ghiVet); }, hoiLL: () => [dangHoiLL(), ngoaiNam], voiDP, trangBiDu, noiNgoiXa, cuoiDoi, timThi, diemDoi, xemTrungKet, thuVuc, boVuc, timTinhThat, conHoc, moTruot, loiThan, tangThan, nguoiThan, boTuRong: () => boTuRong(danTiLe(), manh()), khoThu: () => khoThu, thuDP: async (ids) => { const t = await boDotPha([...doCo(), ...ids]); return { dp: t.dp, bo: t.manh.map((m) => m.item), ti: tiLeKhiThue(3, [], t.manh), nay: await boDotPha(doCo()).then((x) => [x.dp, tiLeKhiThue(3, [], x.manh)]) }; }, thuDo: (ids, h) => { heDanh = h; try { const b = xepTot([...doCo(), ...ids], 2).manh; return { b: b.map((m) => m.item), k: thuThi(b, ids) }; } finally { heDanh = 0; } }, chapSu, quetDiBao, doiCu, viecNho, noiNhapThe, diemPham, cuaGan, thuBCTong, quetBC, cuaTong, thuChuyenBC, nuocBC, xemBC, giaiBC, chonXuTri, suaSao, phe, nhipTu, thuThi, manhLenDeThi, chuong, choChuong, chonNgo, docDL, choiThu, chenh: doChenh, xetTruoc, canChuoc, nhacLuat, tangToi, chamTong, thiTong, xepDot, dsDot, oDL, manDL, goiBan, timDL, hopDL, daoLu, gapDL, voiDaoLu, hanNgoai, docGio, dichTien, mongMuon: () => mong, hoaDo, timPhu, lamPhu, vePhu, phuViec: () => phu, chonThang, xemPham, thuAuto, batDanPhu, laSkHoa, loiLayHoa, timHoa, hoaLuyenDuoc, luyenHoa, sucDanh, lapMenh, nuoiMenh, thoDu, timQuyThi, quyThiDich: () => quyThi.dich, truyenTong, timDatHang, datHangDS: () => datHang.ds, goXungKhac, duNam, buoc, docGieo, quetTiem, duTamMa, chuanBiTamMa, boDanh, doCo, quetSuKien, quetThuoc, xepNhieuLan, chamKM, timCongPhap, xepKinhMach, dangCho: () => timDan.ds, choNgoi, choDP, nhaRieng, timDongPhu, boDotPha, timCongPhapDP, lapMoc, tiLeTaiMoc, mocDP: () => keMoc, baiHoc: docBai, hoiHoPhap, beQuan, duDi, nhacTong, dangChoTuyen, quyetViec, quyetTong, vung: () => vungTho(), hoc: { dem: hocDem, ghiViec, viec: () => hocViec, xoa: () => { mau = []; net = mangMoi(); so = soMoi(); hocViec = {}; cho = null; luuHoc(); hienHoc(); } }, aiDem, aiXoa: () => { aiNho.clear(); aiLoi = 0; aiNghi = 0; try { localStorage.setItem('ttl_ai_dem', '{}'); } catch (e) { /* bỏ qua */ } hienAI(); }, chay, dung, phanTich, canKiem: () => canKiem, xuLy: () => xuLySuKien(), cauHinh: CFG, go: () => { dangChay = false; clearTimeout(hen); panel.remove(); icon.remove?.(); } };
   }
 
   (window.tuTienMods ??= []).push({
