@@ -3482,7 +3482,7 @@
       const boDuoc = new Set(Object.keys(run().nhanVat.tuiDo)
         .filter((id) => ['nguyen_lieu', 'linh_duoc'].includes(vatC(id).loai) && !lieuNL().includes(ten(id))).map(ten));
       // món không mua lại được (dị hỏa đã luyện, bản mệnh, đan đột phá, món lộ trình): chỉ ném khi không còn gì khác
-      const quy = new Set(Object.keys(run().nhanVat.tuiDo).filter((id) => { const v = vatC(id); return v.loai === 'di_hoa' || v.dot_pha || id === run().nhanVat.natal?.item || id === menhGiu || canKiem.includes(ten(id)) || manh().some((m) => m.item === id); }).map(ten));
+      const quy = new Set(Object.keys(run().nhanVat.tuiDo).filter((id) => { const v = vatC(id); return v.loai === 'di_hoa' || v.dot_pha || (Array.isArray(v.dung) && v.dung.some((e) => e && (e.stat || e.pha_binh_canh || e.tho_nguyen))) || id === run().nhanVat.natal?.item || id === menhGiu || canKiem.includes(ten(id)) || manh().some((m) => m.item === id); }).map(ten));
       const mucGia = gia && Number(gia[1].replace(/\./g, '')), dsNem = hang.filter((h) => CT_TEN().has(h.ten)).map((h) => ({ ...h, so: Math.min(h.so, 12) }));
       const chon = gia && (window.__ttlKeHoach.chonDoNem(dsNem.filter((h) => boDuoc.has(h.ten)), mucGia) || window.__ttlKeHoach.chonDoNem(dsNem.filter((h) => !quy.has(h.ten)), mucGia));
       // không đủ đồ, hoặc ném đồ mà game chưa báo chắc thoát: để game tự chọn đủ giá (linh thạch trước)
