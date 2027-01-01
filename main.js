@@ -2989,15 +2989,15 @@
       // sau mỗi lần bế quan nhiều nhất một chuyến, để tu luyện vẫn là chính
       if (phu.lan !== xongNgoi) { phu.lan = xongNgoi; phu.dem = 0; }
       const dich = dichTien();
-      if (phu.dem >= 1 || (phuSan() && mePhu(phuSan()) >= 4)) return; // còn nguyên liệu thì vẽ cho hết đã
+      if ((phu.dem >= 1 && !chiThieuTien()) || (phuSan() && mePhu(phuSan()) >= 4)) return; // còn nguyên liệu thì vẽ cho hết đã
       // đang có lá chưa bán: quay lại tiệm cũ khi cần tiền hoặc đang ra ngoài hồi lịch luyện
       if (!phu.viec && phu.p && phu.tiem && duLa(phu.p.ra) >= 8 && (dich || raNgoai)) phu.viec = { p: phu.p, hoa: phu.hoa, slot: phu.tiem.slot, enc: phu.tiem.enc, me: 20, han: r.nam + 6 };
       if (!phu.viec && (!dich || nv.linhThach < 60)) return; // không có gì cần mua thì không vẽ
       const w = phu.viec;
       if (w) {
         if (r.nam > w.han) phu.viec = null;
-        else if (w.slot === r.viTri) them(99.594, 'Vào tiệm mua bán phù', ten(w.p.ra), lamPhu);
-        else if (diDuoc(w.slot)) them(99.593, 'Đi mua bán phù', tt.placeName(w.slot), () => di(w.slot, 'mua bán phù'));
+        else if (w.slot === r.viTri) them(chiThieuTien() ? 99.66 : 99.594, 'Vào tiệm mua bán phù', ten(w.p.ra), lamPhu);
+        else if (diDuoc(w.slot)) them(chiThieuTien() ? 99.655 : 99.593, 'Đi mua bán phù', tt.placeName(w.slot), () => di(w.slot, 'mua bán phù'));
         else phu.viec = null;
       } else if (r.nam - phu.nam >= (chiThieuTien() ? 1 : 8)) them(chiThieuTien() ? 99.65 : 99.592, 'Tìm chỗ vẽ phù bán', 'gom tiền mua ' + dich.ten + ' (còn thiếu ' + Math.round(dich.thieu) + ')', timPhu);
     }
