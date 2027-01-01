@@ -1595,7 +1595,7 @@
       try {
         const W = loi('world/places'), m = r.seed + '|' + r.kiep;
         if (cacBC.k !== m) cacBC = { k: m, ds: docBC(r, (c) => c.world.slots.map((x) => x.id)).filter((x) => tt.placeKind(x) === 'noi.bi_canh') };
-        nhoCuaBC = { k, ds: cacBC.ds.filter((x) => diDuoc(x)).map((x) => ({ k: x, di: x === r.viTri ? 0 : g.travelYears(x) })).filter((x) => x.di <= 1.2)
+        nhoCuaBC = { k, ds: cacBC.ds.filter((x) => diDuoc(x)).map((x) => ({ k: x, di: x === r.viTri ? 0 : g.travelYears(x) })).filter((x) => x.di <= 2)
           .map((x) => ({ ...x, w: docBC(r, (c) => W.secretRealmWindow(c, r, x.k, r.nam + x.di)) })).filter((x) => x.w?.open).sort((a, b) => a.di - b.di) };
       } catch (e) { nhoCuaBC = { k, ds: [] }; }
       return nhoCuaBC.ds;
@@ -1611,7 +1611,8 @@
           const goc = structuredClone(s);
           s = suaSao(s, (c) => { K().startEncounter(c, ma, x.k); }); s = suaSao(s, (c, y) => vaoCua(c, y)); if (!s.realmTrip) continue;
           const k = await thuChuyenBC(s, goc);
-          if (DU_BC(k) && k.d - x.di * 4 >= 5) ra.push({ ...x, ma, d: k.d - x.di * 4, duoc: k.duoc });
+          const tru = x.di * (tronTu() ? 1.5 : 4); // tu vi đã đầy thì đi đường không mất gì nhiều
+          if (DU_BC(k) && k.d - tru >= 4) ra.push({ ...x, ma, d: k.d - tru, duoc: k.duoc });
         } catch (e) { /* bỏ nơi này */ }
         if (run().nam !== r.nam) return null;
       }
