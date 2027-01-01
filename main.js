@@ -3244,9 +3244,9 @@
       ghi('Chọn tông môn' + (aiQuyet() ? ' (AI)' : ' (mod xếp đầu)') + ': ' + tong);
     }
     // Chấm một tông cho đúng nhân vật này: tốc độ ngồi trong tông × bộ công pháp xếp được từ Tàng Kinh Các khi là Nội môn Trúc Cơ
-    const nhoCham = new Map();
+    const nhoCham = new Map(); const CG_THU = Number(window.__cgThu || 0);
     function chamTong(k, can = null) {
-      const r = run(), cg = Math.max(2, r.nhanVat.canhGioi), khoa = [r.seed, r.kiep, k, cg, JSON.stringify(can || r.nhanVat.linhCan)].join('|');
+      const r = run(), cg = CG_THU || Math.min(3, Math.max(2, r.nhanVat.canhGioi)), khoa = [r.seed, r.kiep, k, cg, JSON.stringify(can || r.nhanVat.linhCan)].join('|');
       if (nhoCham.has(khoa)) return nhoCham.get(khoa);
       let kq = null;
       try {
@@ -3255,7 +3255,7 @@
           s.viTri = k; s.oNoi = k; delete s.tran; const nv = s.nhanVat;
           Object.assign(nv, { canhGioi: cg, tieuCanhGioi: 1, tuVi: 1, binhCanh: 0, congHien: 1e6, linhThach: 1e6, thuongThe: 0, lichLuyen: 20 }); if (can) nv.linhCan = can;
           nv.kinhMach.manh = [];
-          s.tongMon = { slot: k, capBac: 1, congTich: 5000, namVao: s.nam - 20, namVe: s.nam, namBongLoc: s.nam }; s.flags = { ...s.flags, mon_phai: k };
+          s.tongMon = { slot: k, capBac: 2, congTich: 5000, namVao: s.nam - 20, namVe: s.nam, namBongLoc: s.nam }; s.flags = { ...s.flags, mon_phai: k };
         }, (c, s) => {
           f = c.world.info(k)?.diaDanh || {};
           ngoi = K().prepareSeclusion(c, {}).tuViNam || 0;
