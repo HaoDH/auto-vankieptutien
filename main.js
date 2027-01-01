@@ -1525,9 +1525,14 @@
       // hết việc hoặc sát hạn: ra cửa
       if (mo('exit')) return { a: 'exit' };
       if (oCua && mo('extra')) return { a: 'extra' };
-      for (const z of cuaRa.filter((x) => !x.current).sort((a, b) => Math.hypot(a.x - (o?.x || 0), a.y - (o?.y || 0)) - Math.hypot(b.x - (o?.x || 0), b.y - (o?.y || 0)))) { const r = duong(z.id); if (r && !r.blocked && !r.overLimit && !bo.has('ra|' + z.id)) { bo.add('ra|' + z.id); return { di: z.id }; } }
+      for (const z of cuaRa.filter((x) => !x.current).sort((a, b) => Math.hypot(a.x - (o?.x || 0), a.y - (o?.y || 0)) - Math.hypot(b.x - (o?.x || 0), b.y - (o?.y || 0)))) { const r = duong(z.id); bo.dem ||= {}; const k = 'ra|' + z.id; if (r && !r.blocked && !r.overLimit && (bo.dem[k] || 0) < 5) { bo.dem[k] = (bo.dem[k] || 0) + 1; return { di: z.id }; } }
       if (mo('rest') && con > 1) return { a: 'rest' };
       if (mo('extra') && !bo.has(khoa('extra'))) { bo.add(khoa('extra')); return { a: 'extra' }; }
+      // bị đẩy ra lúc hết hạn chỉ thương nhẹ một bậc; phá vách mà ra thì trọng thương và rơi đồ. Chỉ nơi nào hết hạn là kẹt lại mới phá vách
+      if (t.exit !== 'cho_cua') {
+        bo.dem ||= {};
+        for (const z of v.zones.filter((x) => !x.current && x.seen === 'visited')) { const r = duong(z.id), k = 'qua|' + z.id; if (r && !r.blocked && (bo.dem[k] || 0) < 4) { bo.dem[k] = (bo.dem[k] || 0) + 1; return { di: z.id }; } }
+      }
       return { a: 'escape' };
     }
     // Chơi thử trọn một chuyến từ lúc đã vào. Trả về kết cục, điểm, số bước
