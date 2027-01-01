@@ -3754,7 +3754,7 @@
         }
       }
       // Ưu tiên phẩm cao: đang giữ phẩm cao nhất, hoặc thọ còn thoải mái, thì không hạ trần
-      for (const muc of giuPham || (coLoi() && coPham && vungTho() === 'xanh' && !keMoc?.phaiHa) ? [null] : [null, 'Tối đa Trung', 'Tối đa Hạ']) {
+      for (const muc of giuPham ? [null] : coLoi() && coPham && tronTu() && !cuoi ? dsMuc() : coLoi() && coPham && vungTho() === 'xanh' && !keMoc?.phaiHa ? [null] : [null, 'Tối đa Trung', 'Tối đa Hạ']) {
         if (muc) await chonTranPham(muc);
         if (tiLeHien() <= can) await muonMach(can); // mượn mà vẫn hụt thì tự bỏ, không mất linh thạch
         if (tiLeHien() > can && (!giuPham || phamNay === 3 || chacHoanMy())) { if (!tamMaCho(muc)) { bam('Thôi'); return; } ghi('Xung kích ' + tiLeHien() + '% (cần trên ' + can + '%)' + (muc ? ', ' + muc.toLowerCase() : '')); soTruot++; nut('Xung kích (')?.click(); return; }
@@ -5493,7 +5493,17 @@
       }
     }
     // có còn đáng giữ đại đột phá để chờ phẩm cao không
+    // Tu vi đã đầy bao nhiêu năm rồi (nhớ theo cảnh giới). Chờ phẩm cao có hạn: 30 năm đầu chỉ nhận Thượng trở lên, tới 60 năm nhận Trung, sau đó phẩm nào cũng lên
+    function choDay() {
+      if (!coLoi() || !tronTu()) return 0;
+      const r = run(), k = [r.seed, r.kiep, r.nhanVat.canhGioi].join('|'); let o = null;
+      try { o = JSON.parse(localStorage.getItem('ttl_day') || 'null'); } catch (e) { /* chưa có */ }
+      if (o?.k !== k) { o = { k, nam: r.nam }; try { localStorage.setItem('ttl_day', JSON.stringify(o)); } catch (e) { /* bỏ qua */ } }
+      return r.nam - o.nam;
+    }
+    const dsMuc = () => { const c = choDay(); return [null, 'Tối đa Thượng', ...(c >= 30 || vungTho() !== 'xanh' ? ['Tối đa Trung'] : []), ...(c >= 60 || vungTho() === 'do' ? ['Tối đa Hạ'] : [])]; };
     const giuPhamDuoc = () => {
+      if (choDay() >= 30) return false;
       if (!CFG.chiPhamCaoNhat || (keMoc?.khoa === khoaMoc() && keMoc.phaiHa && run().nhanVat.canhGioi >= 4)) return false;
       const v = vungTho(), p = keHoach?.phien;
       // thiếu quá nhiều tiền thì chờ phẩm cao là chờ suông
