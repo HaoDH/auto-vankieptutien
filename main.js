@@ -3410,7 +3410,7 @@
         // không bao giờ ngồi tới hết thọ: chừa 6 năm để xung kích lần cuối, trượt cũng không mất gì hơn
         if (coLoi() && run().nhanVat.canhGioi >= 1 && run().nhanVat.canhGioi < 5) { const h = Math.max(1, Math.floor(thoCon() - 6)); if (h < 60) q = q === null ? h : Math.min(q, h); }
         // ngồi tới lúc cạn lịch luyện rồi ra hồi lại: ngồi lố chỉ còn nửa tốc độ
-        if (coLoi() && run().nhanVat.canhGioi >= 1 && run().nhanVat.canhGioi <= 2 && !dayTuVi() && !ketBinhCanh()) { const h = (run().nhanVat.lichLuyen || 0) * nhipTu().moi; if (h >= 0.8) q = q === null ? Math.max(1, Math.ceil(h)) : Math.min(q, Math.max(1, Math.ceil(h))); }
+        if (coLoi() && run().nhanVat.canhGioi >= 1 && run().nhanVat.canhGioi <= 2 && !dayTuVi()) { const h = (run().nhanVat.lichLuyen || 0) * nhipTu().moi; if (h >= 0.8) q = q === null ? Math.max(1, Math.ceil(h)) : Math.min(q, Math.max(1, Math.ceil(h))); }
         // tông giao việc theo kỳ, hạn 5 năm: ngồi 10 năm là bỏ lỡ, mỗi lần 10 tội. Ngồi tới lúc có việc rồi ra làm, trừ khi thọ đã sát
         const tm = run().tongMon;
         if (tm?.capBac >= 2 && coLoi() && !cuoiDoi()) { const h = (tm.duty ? tm.duty.deadline - 1.5 : tm.dutyNext + 1) - run().nam; if (h > 0 && h < 12) q = q === null ? Math.max(1, h) : Math.min(q, Math.max(1, h)); }
@@ -6735,7 +6735,7 @@
       try { let can = -nv.tuVi; for (let j = nv.tieuCanhGioi; j <= 3; j++) can += K().cultivationNeeded(nv.canhGioi, j); const noi = choNgoi(), tv = Math.max(tvNgoi(r, r.viTri) || 0, noi ? tvNgoi(r, noi) || 0 : 0); v = tv > 0 && thoCon() < can / tv * 1.35 + 6; namDay = tv > 0 ? Math.max(0, can) / tv : 99; } catch (x) { v = false; }
       cuoiNho = { k, v }; return v;
     }
-    const VIEC_CUOI = /bế quan|^Uống|^Dùng|Đột phá|đột phá|tăng thọ|kéo thọ|pháp khí dư|^Đi mua|^Vào tiệm mua|Tìm công pháp|Lĩnh|kinh mạch|trị thương|chữa|đạo chướng|Mở bảng|Qua cổng|nhận hàng|lấy hàng/i;
+    const VIEC_CUOI = /bế quan|^Uống|^Dùng|Đột phá|đột phá|tăng thọ|kéo thọ|pháp khí dư|^Đi mua|^Vào tiệm mua|^Tìm chỗ bán đan|Tìm công pháp|Lĩnh|kinh mạch|trị thương|chữa|đạo chướng|Mở bảng|Qua cổng|nhận hàng|lấy hàng/i;
     // Phàm nhân: lên Luyện Khí sớm nhất. Luyện Khí không chấm phẩm nên vội không mất gì, mà thọ từ 70 lên 120 và bớt gần nửa số tử địa.
     // Chỉ thiếu 20 tu vi, ngồi vài năm là đủ: ngồi được thì ngồi ngay, không được thì đi nơi gần nhất ngồi được; đại hội tuyển đồ chỉ dự khi sát bên
     function uuTienPham(ds) {
@@ -6755,7 +6755,7 @@
     // nên phải đánh và ngồi xen kẽ: cạn thì ra săn yêu, làm sự kiện cho đủ vài năm ngồi rồi mới về
     let hoiLL = false, sanNho = { k: '', x: null };
     function dangHoiLL() {
-      const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 2 || dayTuVi() || ketBinhCanh() || nv.thuongThe > 0 || thoCon() < 6) return (hoiLL = false);
+      const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 2 || dayTuVi() || nv.thuongThe > 0 || thoCon() < 6) return (hoiLL = false);
       const du = (nv.lichLuyen || 0) * nhipTu().moi;
       if (du < 0.8) hoiLL = true; else if (du >= 8 || (nv.lichLuyen || 0) >= 15 || ngoaiNam > 4) hoiLL = false;
       return hoiLL;
@@ -7097,7 +7097,7 @@
         }
       }
       if (nv.canhGioi === 0 && coLoi()) uuTienPham(ds);
-      if (cuoiDoi() && ds.some((o) => /bế quan/i.test(o.ten))) { const hoi = hoi_ || (!((nv.lichLuyen || 0) > 0.5) && thoCon() > 12), giu = ds.filter((o) => o.diem >= 101 || VIEC_CUOI.test(o.ten) || (hoi && /^Sự kiện đáng làm|^Xem sự kiện|^Săn yêu hồi|^Đi một vòng/.test(o.ten)) || (!r.tongMon && nv.canhGioi === 1 && (/^Xin nhập tông|^Ngồi đợi/.test(o.ten) || (/^Đi dự tuyển/.test(o.ten) && dotDich()?.di <= 1)))); ds.splice(0, ds.length, ...giu); }
+      if (cuoiDoi() && ds.some((o) => /bế quan/i.test(o.ten))) { const hoi = hoi_ || (!((nv.lichLuyen || 0) > 0.5) && thoCon() > 12), giu = ds.filter((o) => o.diem >= 101 || VIEC_CUOI.test(o.ten) || (ketBinhCanh() && vonCo() < 300 && /bán/i.test(o.ten) && !/^Luyện|buôn/.test(o.ten)) || (hoi && /^Sự kiện đáng làm|^Xem sự kiện|^Săn yêu hồi|^Đi một vòng/.test(o.ten)) || (!r.tongMon && nv.canhGioi === 1 && (/^Xin nhập tông|^Ngồi đợi/.test(o.ten) || (/^Đi dự tuyển/.test(o.ten) && dotDich()?.di <= 1)))); ds.splice(0, ds.length, ...giu); }
       ds.sort((a, b) => b.diem - a.diem);
       const chuGio = dongGio();
       phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + (vung === 'do' && nv.tieuCanhGioi < 2 && lt.con > 100 ? 'cam: đủ thọ nhưng phải tu nhanh hơn, dồn cho tăng tốc, chưa hạ phẩm' : TEN_VUNG[vung]) + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + (nhacLuat() ? nhacLuat() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
