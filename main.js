@@ -3825,8 +3825,9 @@
       const mo = (c) => { K().startEncounter(c, 'ev.tuyen_do_dai_hoi', d.slot); };
       let kq = null;
       try {
-        const ds = trenBanSao(vao, (c, s) => { mo(c); return K().viewEncounter(c, s).choices.filter((x) => x.available !== false && CACH_NHAP.some((m) => m.test(x.text))).map((x) => x.index); });
-        kq = ds.length ? -1 : null;
+        let coCua = false; // có cửa mà khóa hết: tông không nhận mình (từng bị xóa tên, hiềm khích...)
+        const ds = trenBanSao(vao, (c, s) => { mo(c); const cu = K().viewEncounter(c, s).choices.filter((x) => CACH_NHAP.some((m) => m.test(x.text))); coCua = cu.length > 0; return cu.filter((x) => x.available !== false).map((x) => x.index); });
+        kq = ds.length || coCua ? -1 : null;
         for (const i of ds) kq = Math.max(kq, trenBanSao(vao, (c, s) => { mo(c); K().choose(c, i); if (s.tongMon) return s.tongMon.capBac ?? 0; const v = s.active && K().viewEncounter(c, s); return s.active && (s.active.waiting || (v && !v.done && v.choices?.length)) ? -0.5 : -1; })); // -0,5: còn bước sau, chưa rõ đậu hay trượt
       } catch (x) { kq = null; }
       if (!sua) nhoThi.set(khoa, kq);
