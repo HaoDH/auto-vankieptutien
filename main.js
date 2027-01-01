@@ -4253,15 +4253,19 @@
         }));
       } catch (x) { return null; }
       const suc = (x) => { const v = vatC(x.id), b = v.bi_dong || {}; return ((v.chieu?.uy || 0) + ((b.khi_huyet || 0) + (b.ho_the || 0)) * 100) * conHieuLuc(x.id); };
-      hang = hang.sort((a, b) => suc(b) - suc(a)).slice(0, 18);
-      const mua = []; let con = nv.congHien, tot = nay; const t0 = Date.now();
-      for (let v = 0; v < 2; v++) {
-        let hon = null;
+      hang = hang.filter((x) => vatC(x.id).chieu || suc(x) > 0).sort((a, b) => suc(b) - suc(a)).slice(0, 45);
+      // gom dần tới năm món: mỗi vòng lấy món thêm được nhiều sức nhất trên mỗi cống hiến; nhiều chiêu rẻ thường hơn một món đắt
+      const mua = []; let con = nv.congHien, tot = nay; const t0 = Date.now(), het = () => Date.now() - t0 > 75000;
+      for (let v = 0; v < 5 && !het(); v++) {
+        const thuVong = [];
         for (const x of hang) {
-          if (x.gia > con || mua.includes(x) || (hon?.k.thang && x.gia >= hon.x.gia) || Date.now() - t0 > 20000) continue;
-          const ids = [...mua, x].map((y) => y.id), t = await thuBo([...co, ...ids], ids, [1, 3]);
-          if (t && (t.k.thang ? !hon?.k.thang || x.gia < hon.x.gia : !hon?.k.thang && t.k.diem > (hon || tot).k.diem + 0.005)) hon = { ...t, x };
+          if (x.gia > con || mua.includes(x) || het()) continue;
+          const ids = [...mua, x].map((y) => y.id), t = await thuBo([...co, ...ids], ids, [1, 3, 6]);
+          if (t) thuVong.push({ ...t, x });
         }
+        const thang = thuVong.filter((t) => t.k.thang).sort((a, b) => a.x.gia - b.x.gia)[0];
+        const hon = thang || thuVong.filter((t) => t.k.diem > tot.k.diem + 0.005).sort((a, b) => (b.k.diem - tot.k.diem) / (b.x.gia + 60) - (a.k.diem - tot.k.diem) / (a.x.gia + 60))[0];
+        if (!v) hang = thuVong.sort((a, b) => b.k.diem - a.k.diem).slice(0, 14).map((t) => t.x);
         if (!hon) break;
         mua.push(hon.x); con -= hon.x.gia; tot = hon;
         if (hon.k.thang) break;
@@ -4274,7 +4278,7 @@
         if (run().active) await roiManTong();
         if (!(run().nhanVat.tuiDo[x.id] > 0)) return null;
       }
-      const t = await thuBo(doCo(), [], [1, 3]); return t?.k.thang ? t.b : tot.b;
+      return tot.b;
     }
     let khoThu = null;
     async function leoThi(ids0, them, dau, han = 9000) {
@@ -4307,7 +4311,7 @@
         return tot;
       };
       try {
-        const nay = await thuBo(co, [], [0.5, 1, 2, 4]);
+        const nay = await thuBo(co, [], [0.5, 1, 2, 4, 6]);
         if (!nay) return null;
         if (nay.k.thang) { ghi('Khảo hạch: xếp kinh mạch để đánh thì thắng'); return nay.b; }
         // dò tiếp: bớt từng món rồi xếp lại, lấy chính trận thi làm thước đo
