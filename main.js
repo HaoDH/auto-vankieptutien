@@ -1759,7 +1759,7 @@
     let oTheoDD = null;
     // tới nơi thì dị bảo có hiện không: đi thử trên bản sao (chờ càng lâu càng dễ hiện, mỗi lần ghé gieo lại một lượt)
     function hienDB(k, id) {
-      try { let co = false; suaSao(run(), (c, s) => { delete s.tran; delete s.active; K().travelTo(c, k); co = s.viTri === k && !s.ketThuc && (s.noiChon?.[k]?.suKien || []).includes(id); }); return co; } catch (x) { return false; }
+      try { let co = false; suaSao(run(), (c, s) => { delete s.tran; delete s.active; K().travelTo(c, k); if (!s.tran && !s.active) K().enterPlace(c, k); co = s.viTri === k && !s.ketThuc && (s.noiChon?.[k]?.suKien || []).includes(id); }); return co; } catch (x) { return false; }
     }
     function oCuaDiaDanh(d) {
       if (!oTheoDD) { oTheoDD = new Map(); try { docBC(run(), (c) => { for (const s of c.world.slots) if (s.dia_danh && !oTheoDD.has(s.dia_danh)) oTheoDD.set(s.dia_danh, s.id); }); } catch (x) { /* bản game khác */ } }
