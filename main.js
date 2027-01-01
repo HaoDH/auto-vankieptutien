@@ -5979,7 +5979,15 @@
     let nhoBQ = null;
     const noiChan = new Map(); // nơi vừa gặp cảnh không cho bế quan
     // ngồi thử ở một nơi trên bản sao ván
+    // game thay hẳn bản ghi kiếp mỗi lần có thay đổi: cùng một bản ghi thì kết quả ngồi không đổi, khỏi chép lại cả trăm lần mỗi bước
+    const nhoNgoi = new WeakMap();
     function thuNgoi(r, slot) {
+      if (r !== run()) return thuNgoi0(r, slot);
+      let m = nhoNgoi.get(r); if (!m) nhoNgoi.set(r, m = new Map());
+      if (!m.has(slot)) m.set(slot, thuNgoi0(r, slot));
+      return m.get(slot);
+    }
+    function thuNgoi0(r, slot) {
       const sao = structuredClone(r);
       sao.viTri = slot; delete sao.active;
       const o = loi('kernel/context').openCtx(g.env, sao, structuredClone(tt.state().meta));
