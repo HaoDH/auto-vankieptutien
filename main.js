@@ -2991,7 +2991,7 @@
     const conThieuDo = (x) => (x.so > 1 || lieuNL().includes(x.ten) ? soCo(x.ten) < x.so : !daCo(x.ten));
     const canDanDP = () => ketBinhCanh() || (run().nhanVat.canhGioi >= 1 && (run().nhanVat.tieuCanhGioi === 3 || (run().nhanVat.tieuCanhGioi === 2 && keMoc?.moc === 'hau' && somDuoc())));
     const canTiLe = () => { const nv = run().nhanVat; return nv.canhGioi >= 1 && (nv.tieuCanhGioi === 3 || (nv.tieuCanhGioi === 2 && somDuoc() && keMoc.moc === 'hau')); };
-    const danTu = () => { const ds = window.__ttlKeHoach.danTuCanMua([...CT().items.values()], run().nhanVat); return [...CT().items.values()].filter((x) => ds.includes(x.ten)).sort((a, b) => ds.indexOf(a.ten) - ds.indexOf(b.ten)); };
+    const danTu = () => { if (coLoi() && tronTu()) return []; const ds = window.__ttlKeHoach.danTuCanMua([...CT().items.values()], run().nhanVat); return [...CT().items.values()].filter((x) => ds.includes(x.ten)).sort((a, b) => ds.indexOf(a.ten) - ds.indexOf(b.ten)); };
     const conMua = () => timDan.ds.filter((x) => (canDanDP() && danCanMua().includes(x.ten)) || (canTiLe() && danTiLe().some((d) => d.ten === x.ten) && !soCo(x.ten)) || danTu().some((d) => d.ten === x.ten) || (x.do && conThieuDo(x)));
     // kẹt ải mà không có đan nào đang chờ mua: ngồi vẫn thấm 1/10, hơn đi lang thang. Bỏ qua nếu ngồi hết nửa thọ còn lại vẫn chưa vỡ
     // số năm ngồi ở chỗ tốt nhất để vỡ ải đang kẹt
@@ -3098,7 +3098,7 @@
       }
       return ds;
     }
-    const canMua = () => [...timDan.ds.filter((x) => x.do && conThieuDo(x)).map((x) => x.ten), ...window.__ttlKeHoach.danTuCanMua([...(g.env.content?.items?.values() || [])], run().nhanVat), ...(vungTho() !== 'xanh' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 || coLoi() ? [] : conThieu())]; // có lõi game thì chỉ mua món đã thử xếp là có ích
+    const canMua = () => [...timDan.ds.filter((x) => x.do && conThieuDo(x)).map((x) => x.ten), ...(coLoi() && tronTu() ? [] : window.__ttlKeHoach.danTuCanMua([...(g.env.content?.items?.values() || [])], run().nhanVat)), ...(vungTho() !== 'xanh' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 || coLoi() ? [] : conThieu())]; // có lõi game thì chỉ mua món đã thử xếp là có ích
     const laTiem = (id) => /^ev\.(tiem_tap_hoa|phuong_thi)/.test(id);
     const tiemDaGhe = new Map(); // chỗ -> tên các món tiệm ở đó có bán
 
@@ -4302,8 +4302,8 @@
     }
     async function manhLenDeThi() {
       const r = run(), nv = r.nhanVat, khoa = [r.seed, r.kiep, nv.canhGioi, nv.tieuCanhGioi, r.tongMon?.capBac].join('|'), co = doCo();
-      if (thi.khoa === khoa && r.nam - thi.nam < 12 && nv.linhThach < Math.max(thi.tien || Infinity, thi.lt * 1.3)) return null;
-      const cu = thi.ten; thi = { khoa, nam: r.nam, lt: nv.linhThach, tien: 0, ten: '', xepLai: thi.xepLai };
+      if (thi.khoa === khoa && r.nam - thi.nam < 12 && (nv.congHien || 0) < (thi.ch || 0) + 300 && nv.linhThach < Math.max(thi.tien || Infinity, thi.lt * 1.3)) return null;
+      const cu = thi.ten; thi = { khoa, nam: r.nam, ch: nv.congHien || 0, lt: nv.linhThach, tien: 0, ten: '', xepLai: thi.xepLai };
       if (cu) timDan.ds = timDan.ds.filter((x) => !(x.thi && x.ten === cu));
       const thuBo = async (ids, them, kieu) => {
         let tot = null;
@@ -5921,7 +5921,7 @@
       if (nha && !anToan(r.viTri)) them(ll >= 3 ? 40 + Math.min(ll, 5) * 6 - g.travelYears(nha.slot) * 10 : 30, 'Về ' + tt.placeName(nha.slot), 'rời nơi hoang dã', () => di(nha.slot));
       else if (nha) them(8, 'Sang ' + tt.placeName(nha.slot), 'tìm việc ở nơi khác', () => di(nha.slot));
 
-      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, phaAi: () => (ketBinhCanh() ? danBinhCanh().map((x) => x.ten) : []), giu: () => [...canMua(), ...lieuNL()], giuCung, giuNem, nenMangTran, thieuTien: () => run().nhanVat.linhThach < quyCan(), giong: (id) => (nhaRieng().length && giongTot() === id ? 3 : 0), banTrangBi, nguongHai: () => { try { return nguongHai(); } catch (x) { return null; } }, quetSuKien: coLoi() ? quetSuKien : null, chuanSK_: chuanSK, giuaHaiLanNgoi: () => run().nhanVat.canhGioi < 1 || run().nam - xongNgoi < 2.5 || raNgoai, quetThuoc: coLoi() ? quetThuoc : null, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
+      moRong ||= window.__ttlMoRong({ g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, phaAi: () => (ketBinhCanh() ? danBinhCanh().map((x) => x.ten) : []), giu: () => [...canMua(), ...lieuNL(), ...[0, 1].map((l) => donKy(l)?.ten).filter(Boolean)], giuCung, giuNem, nenMangTran, thieuTien: () => run().nhanVat.linhThach < quyCan(), giong: (id) => (nhaRieng().length && giongTot() === id ? 3 : 0), banTrangBi, nguongHai: () => { try { return nguongHai(); } catch (x) { return null; } }, quetSuKien: coLoi() ? quetSuKien : null, chuanSK_: chuanSK, giuaHaiLanNgoi: () => run().nhanVat.canhGioi < 1 || run().nam - xongNgoi < 2.5 || raNgoai, quetThuoc: coLoi() ? quetThuoc : null, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
       moRong.ungVien(them);
       ungVienHoPhap(them);
 
