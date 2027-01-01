@@ -2922,7 +2922,7 @@
       }
       // số chuyến cần cho món đích phải tốn ít năm hơn hẳn số năm nó tiết kiệm
       const ton = tot ? Math.max(1, (dich?.thieu || 0) / Math.max(1, tot.lai * tot.me)) * (tot.di * 2 + tot.me * tot.namMe + 0.4) : 99;
-      if (!tot || tot.diem < 60 * Math.max(1, nv.canhGioi) || (tot.me < 6 && !tot.dau) || ton > (dich?.loi || 0) * 0.5) return ghi('Vẽ phù bán: không đáng thời gian' + (tot ? ' (cần chừng ' + ton.toFixed(0) + ' năm cho ' + (dich?.ten || '?') + ')' : ''));
+      if (!(chiThieuTien() && tot?.me >= 6) && (!tot || tot.diem < 60 * Math.max(1, nv.canhGioi) || (tot.me < 6 && !tot.dau) || ton > (dich?.loi || 0) * 0.5)) return ghi('Vẽ phù bán: không đáng thời gian' + (tot ? ' (cần chừng ' + ton.toFixed(0) + ' năm cho ' + (dich?.ten || '?') + ')' : ''));
       phu.viec = tot;
       ghi('Vẽ phù bán: ' + ten(tot.p.ra) + ' ở ' + tt.placeName(tot.slot) + ', ' + tot.me + ' mẻ, lãi chừng ' + Math.round(tot.lai) + ' linh thạch mỗi mẻ');
     }
@@ -4382,7 +4382,7 @@
     // Bậc Chân truyền mới đổi được đan phá bình cảnh và công pháp đột phá.
     function gomBac() {
       const t = run().tongMon, nv = run().nhanVat;
-      if (!t || !coLoi() || t.capBac !== 2 || nv.thuongThe > 0 || thoCon() < (tronTu() ? 75 : 120) || !coThay()) return null;
+      if (!t || !coLoi() || t.capBac !== 2 || nv.thuongThe > 0 || chiThieuTien() || thoCon() < (tronTu() ? 75 : 120) || !coThay()) return null;
       const yc = (loi('progress/sect')?.RANK_REQUIREMENTS || [])[3];
       if (!yc || nv.canhGioi < yc.canhGioi) return null;
       const camCan = loi('balance/sect')?.RECOMMEND_MIN_AFFINITY ?? 85, sp = Object.values(run().npc).find((n) => n.danhPhan === 'su_phu' && n.song !== false);
@@ -5820,7 +5820,7 @@
 
       ungVienTong(them);
       ungVienSuMon(them);
-      if (coLoi()) { if (nv.canhGioi >= 1 && quaTB()) them(99.55, 'Tìm công pháp', 'tăng tốc độ tu, quét tiệm trong tầm', timCongPhap); }
+      if (coLoi()) { if (nv.canhGioi >= 1 && quaTB() && !tronTu()) them(99.55, 'Tìm công pháp', 'tăng tốc độ tu, quét tiệm trong tầm', timCongPhap); }
       else if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), vung = vungTho(lt), gap = vung === 'do' || (!!lt && lt.du < 15);
       // đan tăng thọ: có thì uống khi thọ gấp
