@@ -67,7 +67,7 @@ Chỉ làm khi đang thiếu tiền cho một món cụ thể và số năm bỏ
 Kẹt ải đủ lâu thì nhân vật sinh tâm chướng, mỗi cảnh giới một lần. Auto đọc loại chướng và tìm cách giải (tha địch, nhận thua, sang nước mới, tới sự kiện game gợi ý). Giải được thì bình cảnh tự mở, khỏi ngồi mài.
 
 ## Đạo lữ
-Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, tặng quà, luận đạo (cách vượt mốc hảo cảm 40), kết bằng hữu, tỏ lòng rồi kết đạo lữ để cùng bế quan. Chỉ đi thăm giữa hai lần bế quan và có trần thời gian riêng. Kết đạo lữ xong thì đón về đúng động phủ đang ngồi, vì tốc độ ×1,5 chỉ có khi ở cùng chỗ. Người quen đủ 50 hảo cảm đứng ngay đó thì kết bằng hữu; gặp trận boss dự báo thua mà có bạn thì thắng, auto gọi họ tới (phần gọi bạn chưa gặp trong game thật). Tắt bằng `daoLu: false` trong CFG.
+Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, tặng quà, luận đạo (cách vượt mốc hảo cảm 40), kết bằng hữu, tỏ lòng rồi kết đạo lữ để cùng bế quan. Chỉ đi thăm giữa hai lần bế quan và có trần thời gian riêng. Kết đạo lữ xong thì đón về đúng động phủ đang ngồi, vì tốc độ ×1,5 chỉ có khi ở cùng chỗ. Đang ở tông Phật thì kết đạo lữ là phạm giới, mất 30 điểm tội (giảm dần mỗi năm 1), auto chờ tội cũ gần sạch mới cưới. Người quen đủ 50 hảo cảm đứng ngay đó thì kết bằng hữu; gặp trận boss dự báo thua mà có bạn thì thắng, auto gọi họ tới (phần gọi bạn chưa gặp trong game thật). Tắt bằng `daoLu: false` trong CFG.
 
 ## Khảo hạch thăng bậc
 Đánh thử thấy thua thì auto thử xếp kinh mạch để đánh, rồi thử từng pháp khí bán quanh đó bằng chính trận thi. Có món đủ thắng thì mua hoặc gom tiền; không có thì lo tu vi trước, chừng 12 năm sau tính lại.

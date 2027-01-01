@@ -2069,6 +2069,8 @@
       const lenh = () => { let b = null; try { g.read((c) => { b = loi('character/place_bond').bondCommandOf(c, { ...loc, slot: run().viTri }); }); } catch (x) { b = null; } return b; };
       for (let i = 0; i < 3; i++) {
         const b = lenh(); if (!b || b.blocked || run().active) break;
+        // ở chùa mà kết đạo lữ là phạm giới, thêm 30 tội: tội cũ phải gần sạch đã
+        if (b.kind !== 'befriend' && (run().tongMon?.guilt || 0) > 12) { let phat = false; try { g.read((c) => { phat = c.world.info(run().tongMon.slot)?.diaDanh?.phai === 'phat'; }); } catch (x) { phat = false; } if (phat) { ghi('Đạo lữ: tội trong tông còn cao, chờ giảm rồi mới kết duyên'); break; } }
         const bac = npc().danhPhan + !!npc().tinhY;
         if (!await moiDuyen(loc, b.kind, /kết làm bằng hữu|^Trao hoa|^Ngỏ ý kết/)) break;
         if (npc().danhPhan + !!npc().tinhY === bac) break;
