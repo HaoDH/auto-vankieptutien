@@ -3984,7 +3984,7 @@
         }
         keMoc.truot = 0; keMoc.nam = -99; bam('Thôi'); ghi('Chủ động trượt: thử lại thấy không an toàn, bỏ'); return;
       }
-      const cuoi = thoCon() <= 8 && !choDay();
+      const cuoi = thoCon() <= 8 && !choDayTV();
       const can = cuoi ? 0 : (await canTren()) ?? CFG.tiLeDotPhaToiThieu;
       // Đan nâng phẩm gắn trước (chỉ được 3 loại), rồi mới tới đan thêm tỉ lệ; không bao giờ đốt thọ
       const oDan = () => [...document.querySelectorAll('input[type=checkbox]')].map((i) => [i, sach(i.closest('label')?.textContent)]);
@@ -6690,7 +6690,7 @@
     // Thọ còn lại chỉ vừa đủ ngồi tới viên mãn để lên cảnh giới sau: mỗi năm đi dạo là một năm mất cơ hội
     let cuoiNho = { k: '', v: false }, namDay = 99; // namDay: số năm ngồi để đầy tu vi ở Đại viên mãn
     // những năm cuối: còn kịp ngồi cho đầy tu vi thì ngồi đã, tỉ lệ lúc đầy cao hơn hẳn (Luyện Khí: 8% và 54%)
-    const choDay = () => { const nv = run().nhanVat; if (!coLoi() || tronTu() || nv.tieuCanhGioi < 2) return false; cuoiDoi(); return thoCon() > 3 && (nv.tieuCanhGioi < 3 || namDay * 1.1 < thoCon() - 2); };
+    const choDayTV = () => { const nv = run().nhanVat; if (!coLoi() || tronTu() || nv.tieuCanhGioi < 2) return false; cuoiDoi(); return thoCon() > 3 && (nv.tieuCanhGioi < 3 || namDay * 1.1 < thoCon() - 2); };
     function cuoiDoi() {
       const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 4 || tronTu()) return false;
       const k = [r.seed, nv.canhGioi, nv.tieuCanhGioi, Math.round(nv.tuVi), Math.floor(r.nam)].join('|'); if (cuoiNho.k === k) return cuoiNho.v;
@@ -6765,7 +6765,7 @@
       if (thi.xepLai && !r.active) them(101, 'Xếp kinh mạch', 'thi xong, xếp lại để tu', async () => { thi.xepLai = false; await xepKinhMach(); });
       if (giuDanh && giuDanh !== khoaMoc()) { giuDanh = ''; them(99.7, 'Xếp kinh mạch', 'đánh xong tâm ma, xếp lại để tu', xepKinhMach); }
       try { giamSat(); } catch (x) { /* bản game khác */ }
-      if (!(thoCon() <= 8 && choDay()) && r.nam >= namChoTM && !som && !chuaTron && !choPham && !hoan && !g.breakthroughTabs().dotPha && r.nam - namBoDotPha >= (thoCon() <= 8 || (tronTu() && keMoc?.khoa === khoaMoc() && (keMoc.truot > 0 || (keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0)))) ? 1 : 5) && nut('Đột phá'))
+      if (!(thoCon() <= 8 && choDayTV()) && r.nam >= namChoTM && !som && !chuaTron && !choPham && !hoan && !g.breakthroughTabs().dotPha && r.nam - namBoDotPha >= (thoCon() <= 8 || (tronTu() && keMoc?.khoa === khoaMoc() && (keMoc.truot > 0 || (keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0)))) ? 1 : 5) && nut('Đột phá'))
       {
         const sm = (nv.tieuCanhGioi === 3 || somDuoc()) && choDP();
         // xung kích ở tông mình được cộng tỉ lệ; còn đan đang chờ mua thì mua trước
