@@ -185,6 +185,7 @@ Từ Luyện Khí trở lên, mỗi lần lên tầng auto so số năm thọ c�
 
 ## Không dừng giữa chừng
 - Từ 1.46.4: hết việc ở một nơi thì auto tự nạp lại bộ nhớ và phân tích lại, vẫn không có thì sang nơi gần nhất, rồi mới dừng.
+- Sinh ở vùng nguy hiểm, mọi nơi quanh đó đều là tử địa nên không bế quan được: auto tìm cả bản đồ rồi đi tới nơi gần ngồi được.
 Khi hết việc, gặp màn lạ, trận dự báo khó thắng hay sự kiện chỉ còn lựa chọn liều, auto để AI chọn (cần bật "AI quyết mọi lựa chọn"), không tự rời tông. Chỉ đốt thọ (huyết độn) khi dự báo đánh là chết và không còn lối thoát nào khác. Lựa chọn từng dẫn vào trận thua được nhớ lại để né. Đấu giá quá giá trần thì bỏ lô. Auto chỉ dừng khi kiếp kết thúc, game báo lỗi, hoặc không còn cách nào đi tiếp.
 
 ## Tránh lặp sai lầm (từ 1.25)
