@@ -1907,13 +1907,17 @@
       for (let i = 0; i < lan; i++) { const t = xepTot(ids, i ? 2 : 1); if (!tot || t.diem > tot.diem) tot = t; await ngu(0); }
       return tot;
     }
+    const xepDo = new Set();
     // đặt thật: chỉ tháo món đổi chỗ, giữ nguyên phần trùng
     async function datKinhMach(moi) {
       const cu = manh().map((m) => ({ ...m })), giong = (a, b) => a.item === b.item && a.x === b.x && a.y === b.y && (a.xoay || 0) === (b.xoay || 0);
       const loiGame = () => { const l = tt.state().error; if (l) g.clearError(); return !!l; };
-      for (let i = cu.length - 1; i >= 0; i--) if (!moi.some((m) => giong(m, cu[i]))) { g.removePiece(i); if (loiGame()) return false; await ngu(40); }
+      for (let i = cu.length - 1; i >= 0; i--) if (!moi.some((m) => giong(m, cu[i]))) { g.removePiece(i); if (loiGame()) break; await ngu(40); }
       for (const m of moi) if (!manh().some((x) => giong(x, m))) { g.placePiece(m); loiGame(); await ngu(40); }
-      return moi.every((m) => manh().some((x) => giong(x, m)));
+      const du = moi.every((m) => manh().some((x) => giong(x, m)));
+      // xếp dở (túi đầy, game từ chối): món chưa đặt được không phải đồ thừa, cấm bán tới khi xếp lại trọn vẹn
+      if (du) xepDo.clear(); else for (const m of [...cu, ...moi]) xepDo.add(m.item);
+      return du;
     }
     // Công pháp, pháp khí đáng mua: món nào thêm vào bộ hiện có thì tăng điểm nhiều nhất trên mỗi linh thạch
     // ---------- Trận tâm ma khi lên Nguyên Anh trở lên: đánh với bóng của chính mình, thua là chết ----------
@@ -3794,8 +3798,8 @@
       if (coLoi() && nv.canhGioi >= 1) Object.keys(nv.tuiDo).filter((id) => laTrangBi(id) && vatC(id).chieu).sort((a, b) => (vatC(b).chieu.uy || 0) * conHieuLuc(b) - (vatC(a).chieu.uy || 0) * conHieuLuc(a)).slice(0, 4).forEach((id) => dangXep.add(id));
       for (const id of Object.keys(nv.tuiDo)) {
         // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
-        if (dangXep.has(id) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
-        if (!laTrangBi(id) || dangGom(id) || canKiem.includes(ten(id)) || (nv.canhGioi >= 1 && (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id) >= 0.02)) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
+        if (dangXep.has(id) || xepDo.has(id) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
+        if (!laTrangBi(id) || dangGom(id) || canKiem.includes(ten(id)) || (nv.canhGioi >= 1 && (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id) >= (nv.tieuCanhGioi >= 2 ? 0.005 : 0.02))) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
         const gia = g.shopSellQuote(id, 1);
         if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
       }
@@ -4976,10 +4980,16 @@
       Object.keys(run().nhanVat.tuiDo).forEach((id) => daThuXep.add(id));
       manh().forEach((m) => daThuXep.add(m.item));
       if (coLoi()) {
+        if (tronTu()) { // tu vi đã đầy: tốc độ tu vô ích, mặc sẵn bộ cộng tỉ lệ đột phá
+          const b = await boDotPha(doCo()), nay = tiLeTaiMoc(3, []), moi_ = tiLeTaiMoc(3, [], b.manh); giuDanh = khoaMoc();
+          if (moi_ <= nay + 0.004) return;
+          const ok = await datKinhMach(b.manh); if (!ok) namXep = run().nam - 2.5;
+          return ghi('Tu vi đã đầy: xếp bộ công pháp đột phá, tỉ lệ +' + ((moi_ - nay) * 100).toFixed(1) + '%' + (ok ? '' : ' (còn món chưa đặt được)'));
+        }
         const truoc = nvThu([]); truoc.kinhMach.manh = manh().map((m) => ({ ...m }));
         const cu = chamKM(truoc), moi = await xepNhieuLan(doCo(), 8);
         if (moi.diem <= cu.diem + 0.2) return ghi('Kinh mạch đang tốt, không đổi');
-        const duoc = await datKinhMach(moi.manh);
+        const duoc = await datKinhMach(moi.manh); if (!duoc) namXep = run().nam - 2.5;
         return ghi('Tự xếp kinh mạch: ' + moi.manh.length + ' món, tốc độ tu +' + Math.round((cu.k.biDong?.toc_do || 0) * 100) + '% → +' + Math.round(moi.toc * 100) + '%' + (duoc ? '' : ' (còn món chưa đặt được)'));
       }
       const xong = await trongMod('akm', async (body, chu) => {
