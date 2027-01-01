@@ -2453,6 +2453,16 @@
 
     const thoCon = () => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi; } catch (x) { return 99; } };
     let xongNgoi = -99, dangNgoi = false, cungDL = false;
+    // Từ Nguyên Anh hộp bế quan không có nút 1, 5 năm: kéo thanh thời gian (mỗi nấc một tháng), đọc lại nhãn cho chắc
+    const thanhNam = () => { try { return [...document.querySelectorAll('input[type=range]')].find((i) => !i.closest('#ttl-panel') && !i.closest('[class*=vkx]') && Number(i.max) >= 100 && Number(i.step || 1) === 1 && i.getClientRects().length); } catch (x) { return null; } };
+    async function datNam(n) {
+      const t = thanhNam(); if (!t || n < 1) return false;
+      const dat = (v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, String(v)); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); };
+      const cu = t.value; dat(n * 12); await ngu(250);
+      const nhan = (t.parentElement?.parentElement?.innerText || '') + ' ' + (t.getAttribute('aria-valuetext') || '');
+      if (new RegExp('(^|[^\\d.,])' + n + ' năm').test(nhan)) return true;
+      dat(cu); await ngu(150); return false;
+    }
     async function beQuan() {
       // Ngồi ở động phủ (nút Bế quan): miễn phí; linh mạch sư môn cùng tốc độ mà tốn cống hiến
       // hộp đang mở kể cả khi nút bị khoá
@@ -2477,7 +2487,7 @@
         // hàng đặt quá hạn 10 năm không lấy là mất cọc: chỉ ngồi mốc nào xong vẫn còn kịp đi lấy
         const hanDon = Math.min(Infinity, ...(run().orders || []).filter((d) => d.found !== false && d.deposit + d.rest >= 1000).map((d) => d.readyYear + 6.5 - run().nam)); // chừa 3,5 năm phòng bị truy sát, chặn đường
         if (hanDon < Infinity) q = q === null ? hanDon : Math.min(q, hanDon);
-        if (hanDon < 10 && !nut('5 năm') && !nut('1 năm')) { xongNgoi = run().nam; bam('Thôi'); ghi('Chưa bế quan dài: chờ lấy hàng đặt kẻo quá hạn'); return false; }
+        if (hanDon < 10 && !nut('5 năm') && !nut('1 năm') && !(hanDon >= 1 && thanhNam())) { xongNgoi = run().nam; bam('Thôi'); ghi('Chưa bế quan dài: chờ lấy hàng đặt kẻo quá hạn'); return false; }
         // đan tu luyện kéo dài 10–20 năm: ngồi 10 năm cho khỏi phí
         const co = await tichDanTu();
         // đan Nguyên Anh kéo cả trăm năm trong một lần ngồi: chọn mốc dài nhất còn trong hạn đan, hạn vắng tông và nửa số thọ còn lại
@@ -2485,6 +2495,7 @@
         if (((q !== null && q < 5) || thoCon() < 6) && bam('1 năm')) bao = ' 1 năm';
         else if (dai && bam(dai + ' năm')) bao = ' ' + dai + ' năm';
         else if (co && (q === null || q >= 10) && bam('10 năm')) bao = ' 10 năm';
+        else if (!nut('5 năm') && q !== null && q >= 1 && q < 10 && await datNam(Math.floor(q))) bao = ' ' + Math.floor(q) + ' năm';
         else if (!bam('5 năm') && bam('10 năm')) bao = ' 10 năm';
       }
       await ngu(250);
