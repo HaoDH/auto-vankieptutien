@@ -23,6 +23,9 @@ Bảng hiện đang ở vùng nào. Tỉ số = số năm thọ còn lại / s�
 - Xanh (từ 1,5): săn đủ đan để đạt phẩm cao nhất.
 - Vàng (1,15 đến 1,5): chỉ lấy đan nâng phẩm ở phiên đấu giá gần (đi không quá 3 năm).
 - Đỏ (dưới 1,15, hoặc thọ còn dưới 30 năm): đủ chắc thành là đột phá, phẩm nào cũng được; bỏ chuyến đi xa; tìm và dùng đan tăng thọ.
+- Cam: tỉ số thấp nhưng mới ở Sơ kỳ / Trung kỳ và còn hơn 100 năm: dồn việc tăng tốc, chưa hạ phẩm.
+
+Từ 1.41 số năm cần được cộng đủ mọi tầng còn lại, trừ phần ải mở được bằng tâm chướng. Tỉ số càng thấp thì số năm được làm việc ngoài giữa hai lần bế quan càng ít. Ngồi luôn về nơi nhanh nhất, không ngồi tạm ở trấn.
 
 ## Đan tu luyện
 Đủ tiền thì tìm mua đan tăng tốc bế quan đúng cảnh giới (Bồi Nguyên, Tinh Nguyên…); có trong túi thì tích vào ô bế quan và ngồi 10 năm. Phần tích ô này chưa thử trong game thật.
@@ -53,10 +56,22 @@ Người cài bản mới sẽ có sẵn mẫu học và các lựa chọn đã 
 - Từ Kết Đan: thấy dị hỏa trong tầm thì chạy thử từng cách lấy, chỉ đi khi có cách an toàn. Phần này chưa lấy được thật lần nào trong game.
 
 ## Vẽ phù bán
-Thiếu linh thạch thì auto tìm trấn bán đủ bút, công thức và nguyên liệu, vẽ phù rồi bán ngay tại đó (tối đa hai chuyến sau mỗi lần bế quan). Lãi tính trước theo tỉ lệ thành và giá tiệm trả. Phù đánh được thì giữ lại 5 lá. Tắt bằng `vePhuBan: false` trong CFG.
+Chỉ làm khi đang thiếu tiền cho một món cụ thể và số năm bỏ ra ít hơn số năm món đó tiết kiệm được. Mua nguyên liệu ở trấn, vẽ ở tông hoặc động phủ, bán ở trấn (tối đa một chuyến sau mỗi lần bế quan). Lãi tính trước theo tỉ lệ thành và giá tiệm trả. Phù đánh được thì giữ lại 5 lá. Tắt bằng `vePhuBan: false` trong CFG.
 
 ## Bình cảnh
 Ở ải, tu vi chỉ thấm 1/10. Có đan / yêu tài đúng cảnh giới thì dùng; chưa có thì tìm mua, săn con rơi món đó (chỉ khi chắc thắng) và làm sự kiện. Chỉ ngồi chay khi còn không quá 3 năm là vỡ ải, hoặc không còn việc nào khác.
+
+## Tâm chướng
+Kẹt ải đủ lâu thì nhân vật sinh tâm chướng, mỗi cảnh giới một lần. Auto đọc loại chướng và tìm cách giải (tha địch, nhận thua, sang nước mới, tới sự kiện game gợi ý). Giải được thì bình cảnh tự mở, khỏi ngồi mài.
+
+## Đạo lữ
+Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, tặng quà, luận đạo (cách vượt mốc hảo cảm 40), kết bằng hữu, tỏ lòng rồi kết đạo lữ để cùng bế quan. Chỉ đi thăm giữa hai lần bế quan và có trần thời gian riêng. Đoạn từ kết bằng hữu trở đi chưa chạy hết trong game thật. Tắt bằng `daoLu: false` trong CFG.
+
+## Khảo hạch thăng bậc
+Đánh thử thấy thua thì auto thử xếp kinh mạch để đánh, rồi thử từng pháp khí bán quanh đó bằng chính trận thi. Có món đủ thắng thì mua hoặc gom tiền; không có thì lo tu vi trước, chừng 12 năm sau tính lại.
+
+## Sổ thời gian
+Bảng hiện phần trăm số năm đã dùng ở cảnh giới này cho từng nhóm việc. Nút Xuất dữ liệu học kèm sổ này và nhật ký.
 
 ## Lưu ý
 - Còn đang thử: kế hoạch đấu giá tự động chưa chạy thật trong game.

@@ -4040,7 +4040,7 @@
           let nam = K().chuanBiBeQuan(c).tuViNam || 0;
           try { const sm = choNgoi(); if (sm) nam = Math.max(nam, thuNgoi(run(), sm).tv || 0); } catch (x) { /* không thử được */ }
           if (!(nam > 0)) return null;
-          const ngoi = can / nam;
+          const ngoi = Math.max(0, can - botNhoChuong(nv, nam)) / nam;
           return { con, can, ngoi, du: con - ngoi };
         });
       } catch (x) { return null; }
@@ -4048,11 +4048,23 @@
 
     // ---------- Vùng ưu tiên theo thọ: phẩm cao chỉ đáng khi còn sống ----------
     // 'xanh' thọ còn ≥1,5 lần số năm cần; 'vang' 1,15–1,5; 'do' dưới 1,15 hoặc còn dưới 30 năm
+    // tu vi đếm lại từ 0 ở mỗi tiểu cảnh giới: phải cộng từ tầng đang đứng tới Đại viên mãn
+    const tongCanTu = (nv) => { let t = 0; for (let i = Math.min(3, nv.tieuCanhGioi || 0); i <= 3; i++) t += K().cultivationNeeded(nv.canhGioi, i) || 0; return t; };
+    // mỗi cảnh giới có một ải mở được bằng tâm chướng (chừng 12 năm gồm kẹt 5 năm và đi giải): trừ phần ngồi mài của ải dài nhất còn lại
+    function botNhoChuong(nv, nam) {
+      try {
+        if (!CFG.giaiChuong && CFG.giaiChuong !== undefined) return 0;
+        if (nv.canhGioi < 2 || ((nv.obstacleRealms || []).includes(nv.canhGioi) && !nv.obstacle)) return 0;
+        let dai = 0;
+        for (let i = nv.tieuCanhGioi; i < 3; i++) dai = Math.max(dai, (K().bottleneckThreshold({ ...nv, tieuCanhGioi: i }) || 0) - (i === nv.tieuCanhGioi ? nv.binhCanh || 0 : 0));
+        return Math.max(0, dai / 0.2 - 12 * nam);
+      } catch (x) { return 0; }
+    }
     function quyThoi() {
       try {
         const r = run(), nv = r.nhanVat;
         if (!(nv.canhGioi >= 1)) return null;
-        return window.__ttlKeHoach.quyThoi({ con: K().thoNguyenToiDa(nv) - nv.tuoi, tv: nv.tuVi, canDinh: K().cultivationNeeded(nv.canhGioi, 3), tocDo: tocNgoi(r) });
+        return window.__ttlKeHoach.quyThoi({ con: K().thoNguyenToiDa(nv) - nv.tuoi, tv: nv.tuVi, canDinh: tongCanTu(nv), tocDo: tocNgoi(r) });
       } catch (x) { return null; }
     }
     // tốc độ ở chỗ thường ngồi, không phải chỗ đang ghé mua bán
@@ -4933,7 +4945,7 @@
       }
       // đang ở chỗ không ngồi được mà lịch luyện dồn nhiều: đi về chỗ ngồi
       if (llDon && !anToan(r.viTri)) {
-        const k = [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()].filter(Boolean)
+        const nhat = coLoi() ? choNgoi() : null, k = nhat && diDuoc(nhat) && g.travelYears(nhat) <= 3 ? nhat : [...Object.values(r.nodes).map((n) => n.slot), r.xuatPhat, slotSuMon()].filter(Boolean)
           .filter((x) => anToan(x) && diDuoc(x) && g.travelYears(x) <= 3 && !tuDia(r, x)).sort((a, b) => g.travelYears(a) - g.travelYears(b))[0];
         if (k) them(95, 'Về ' + tt.placeName(k) + ' bế quan', 'lịch luyện dồn ' + ll.toFixed(1), () => di(k, 'bế quan'));
       }
@@ -4999,7 +5011,7 @@
       }
       ds.sort((a, b) => b.diem - a.diem);
       const chuGio = dongGio();
-      phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + TEN_VUNG[vung] + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
+      phanTichEl.textContent = (chuGio ? chuGio + '\n' : '') + (lt ? 'Thọ còn ' + Math.round(lt.con) + ' năm, ngồi chay cần ' + Math.round(lt.ngoi) + (gap ? ' (GẤP)' : '') + '\nVùng ' + (vung === 'do' && nv.tieuCanhGioi < 2 && lt.con > 100 ? 'cam: đủ thọ nhưng phải tu nhanh hơn, dồn cho tăng tốc, chưa hạ phẩm' : TEN_VUNG[vung]) + '\n' : '') + (nhacTong() ? nhacTong() + '\n' : '') + 'Phân tích:\n' + ds.slice(0, 5).map((o) => Math.round(o.diem) + ' · ' + o.ten + ' — ' + o.lyDo).join('\n');
       return ds;
     }
 
