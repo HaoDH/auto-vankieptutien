@@ -1626,11 +1626,11 @@
       if (!coLoi() || !loi('realm_trip/trip') || nv.canhGioi < 1 || nv.thuongThe > 0 || vungTho() === 'do') return;
       const w = cuaTong();
       if (w?.open && !w.vao && w.suat !== 'no' && r.nam - (hoiBC[r.tongMon.slot + '|' + w.cycle] ?? -99) >= 1.5) {
-        if (r.viTri === r.tongMon.slot) them(99.57, 'Bí cảnh của tông', 'chơi thử trọn chuyến rồi mới vào', vaoBCTong);
-        else if (diDuoc(r.tongMon.slot) && g.travelYears(r.tongMon.slot) <= Math.min(1.5, w.closesAt - r.nam - 0.2)) them(99.565, 'Về tông vào bí cảnh', 'cửa còn mở ' + (w.closesAt - r.nam).toFixed(1) + ' năm', () => di(r.tongMon.slot, 'bí cảnh của tông'));
+        if (r.viTri === r.tongMon.slot) them(99.63, 'Bí cảnh của tông', 'chơi thử trọn chuyến rồi mới vào', vaoBCTong);
+        else if (diDuoc(r.tongMon.slot) && g.travelYears(r.tongMon.slot) <= Math.min(1.5, w.closesAt - r.nam - 0.2)) them(99.62, 'Về tông vào bí cảnh', 'cửa còn mở ' + (w.closesAt - r.nam).toFixed(1) + ' năm', () => di(r.tongMon.slot, 'bí cảnh của tông'));
       }
-      if (hangBC && r.nam - hangBC.nam < 2) them(99.562, 'Đi bí cảnh ' + ten_BC(hangBC.ma), hangBC.duoc, diBCXa);
-      else if (r.nam - namBC >= 5) them(99.561, 'Dò bí cảnh quanh đây', 'chơi thử trên bản sao', timBC);
+      if (hangBC && r.nam - hangBC.nam < 2) them(99.578, 'Đi bí cảnh ' + ten_BC(hangBC.ma), hangBC.duoc, diBCXa);
+      else if (r.nam - namBC >= 5) them(99.64, 'Dò bí cảnh quanh đây', 'chơi thử trên bản sao', timBC);
     }
     // đang ở trong bí cảnh: đi đúng nước mà bản thử đã chọn
     async function buocBC() {
