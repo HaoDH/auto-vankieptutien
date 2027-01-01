@@ -2300,13 +2300,14 @@
     }
     // Chủ động trượt để đổi số gieo: mỗi lần trượt trừ thêm 5% tỉ lệ, mất một phần năm tu vi và một tới ba năm. Chỉ đáng khi trong ba số kế có số
     // vượt được bằng tỉ lệ đã trừ, và mỗi cảnh giới không quá hai lần; không thì cứ tu lên Đại viên mãn
-    const khoaTr = () => [run().seed, run().kiep, run().nhanVat.canhGioi].join('|');
+    const khoaTr = () => [run().seed, run().kiep, run().nhanVat.canhGioi, run().nhanVat.tieuCanhGioi].join('|');
     const soTr = () => { try { const o = JSON.parse(localStorage.getItem('ttl_truot') || 'null'); return o?.k === khoaTr() ? o.n : 0; } catch (x) { return 0; } };
     const ghiTr = () => { try { localStorage.setItem('ttl_truot', JSON.stringify({ k: khoaTr(), n: soTr() + 1 })); } catch (x) { /* đầy */ } if (keMoc) keMoc.khoa = ''; };
     function dangTruot(m) {
-      if (!m || soTr() >= 2 || thoCon() < 25) return false;
+      // số gieo của Hậu kỳ và Đại viên mãn là hai dãy riêng: trượt ở Hậu kỳ không đổi số của Đại viên mãn, lại thêm sẹo trừ tỉ lệ
+      if (!m || soTr() >= 2 || thoCon() < (run().nhanVat.tieuCanhGioi === 3 ? 6 : 25)) return false;
       const qua = (ti, ds) => ti > 0 && (ds || []).slice(1, 4).some((x, i) => ti - 0.05 * (i + 1) > x);
-      return qua(m.dinh, m.gieoD) || qua(m.hau, m.gieoH);
+      return run().nhanVat.tieuCanhGioi === 3 ? qua(m.dinh, m.gieoD) : qua(m.hau, m.gieoH);
     }
     async function lapMoc() {
       keMoc = { khoa: khoaMoc(), nam: run().nam, moc: 'dinh' };
@@ -4024,7 +4025,7 @@
       try { g.read((c) => { chet = K().chuanBiDotPha(c).deathOnFail ?? 1; }); } catch (x) { /* không đọc được */ }
       // mỗi lần trượt trừ thêm 5%: chỉ thử khi trong ba số kế có số vượt được bằng tỉ lệ đã trừ
       const dang = !coLoi() ? soTruot < 2 : !!keMoc?.can && (keMoc.moc !== 'dinh' || keMoc.dinh <= keMoc.can.dinh) && dangTruot(keMoc);
-      if (dang && (!giuPham || (coLoi() && keMoc?.moc === 'dinh' && tiLeHien() <= can)) && (soThieu >= 2 || keMoc?.moc === 'gieo' || (coLoi() && keMoc?.moc === 'dinh' && keMoc.gieoD)) && chet === 0 && thoCon() > (coLoi() ? 15 : 40) && !conMua().length && nut('Xung kích (')) {
+      if (dang && (!giuPham || (coLoi() && keMoc?.moc === 'dinh' && tiLeHien() <= can)) && (soThieu >= 2 || keMoc?.moc === 'gieo' || (coLoi() && keMoc?.moc === 'dinh' && keMoc.gieoD)) && chet === 0 && thoCon() > (coLoi() ? 5 : 40) && !conMua().length && nut('Xung kích (')) {
         for (const [i] of oDan()) if (i.checked && !i.disabled) { i.click(); await ngu(200); }
         if (!tamMaCho('Tối đa Hạ')) { bam('Thôi'); return; }
         soThieu = 0; soTruot++; ghiTr(); ghi('Thử để đổi lượt gieo (lần ' + soTr() + ', tối đa 2): ' + tiLeHien() + '%, trượt không chết'); nut('Xung kích (')?.click(); return;
