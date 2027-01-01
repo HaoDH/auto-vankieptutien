@@ -135,6 +135,12 @@ Họ hay chết vì đột phá hỏng hoặc hết thọ. Auto tặng đan đ�
 - Trùng kết: viên mãn, đầy tu vi mà phẩm chưa Hoàn Mỹ thì chơi thử phá đi kết lại. Chỉ làm khi chắc lên phẩm, không tẩu hỏa, và thọ còn đủ để tu lại cả cảnh giới rồi đột phá tiếp.
 - Ôn dưỡng: có linh vật ôn dưỡng đúng cảnh giới mà phẩm Hạ hoặc Trung thì dùng, tối đa lên Thượng.
 
+## Dạy con, tĩnh thất, lò rèn, Vô Nhai Uyên (từ 1.46.2)
+- Con cái và đồ đệ: truyền công pháp dư, gửi con vào tông. Người thân nguy kịch thì gửi đan trị thương; người không có linh căn thì không tặng đồ tu luyện.
+- Chưa có động phủ thì so chỗ ngồi chay với tĩnh thất thuê, hơn rõ và rẻ mới thuê. Túi còn dưới 10 ô thì đem tới lò rèn nâng.
+- Vô Nhai Uyên (mở sau 250 năm): hạ thủ quan mỗi bốn tầng được điểm luân hồi. Auto đánh thử cả chặng trên bản sao, chỉ xuống tới thủ quan chắc qua rồi trồi lên.
+- Hóa Thần là đỉnh hiện nay của game. Tu vi đầy hoặc thọ còn dưới 70 năm thì auto đổi kinh mạch sang bộ để đánh, mua thêm pháp khí nếu xuống sâu hơn. Trùng kết ở đỉnh chỉ làm khi tính ra điểm đời cao hơn.
+
 ## Hoạt động nuôi dưỡng (từ 1.46)
 - Dưỡng hỏa: mua mồi cùng hệ với dị hỏa, đốt khi hỏa độc thấp.
 - Bản mệnh pháp bảo: nền thấp thì đổi món phẩm cao hơn khi đủ cảnh giới và linh thạch (kết bản mệnh mới tốn thọ).
