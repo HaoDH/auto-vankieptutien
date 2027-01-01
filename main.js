@@ -6757,35 +6757,47 @@
     function dangHoiLL() {
       const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 2 || dayTuVi() || ketBinhCanh() || nv.thuongThe > 0 || thoCon() < 6) return (hoiLL = false);
       const du = (nv.lichLuyen || 0) * nhipTu().moi;
-      if (du < 0.8) hoiLL = true; else if (du >= 5 || ngoaiNam > 4) hoiLL = false;
+      if (du < 0.8) hoiLL = true; else if (du >= 8 || (nv.lichLuyen || 0) >= 15 || ngoaiNam > 4) hoiLL = false;
       return hoiLL;
     }
-    // chỗ săn lời nhất trong tầm: đánh thử tới hết trận trên bản sao, phải thắng và không bị thương
+    // săn đích danh từng loài: đánh thử trọn chuỗi trên bản sao (mỗi chỗ săn được 3 con), con nào không chắc thắng hoặc bị thương thì bỏ
+    function sanThu(s0, id) {
+      let a = suaSao(s0, (c) => { K().startTargetedHunt(c, id, false); }), v = xem(a), i = (v?.choices || []).find((c) => c.available !== false && !/bỏ|rút|lui|thôi/i.test(c.text));
+      if (!i) return null;
+      a = quaTran(suaSao(a, (c) => { K().choose(c, i.index); }));
+      if (!a || a.ketThuc || a.tran || (a.nhanVat.thuongThe || 0) > (s0.nhanVat.thuongThe || 0)) return null;
+      if (a.active) a = suaSao(a, (c) => { K().closeEncounter(c); });
+      return a.active ? null : a;
+    }
     function choSan(vet) {
-      const r = run(), k = [r.seed, r.viTri, Math.floor(r.nam * 6)].join('|'); if (sanNho.k === k) return sanNho.x;
-      let x = null; const moi = nhipTu().moi, t0 = Date.now();
-      for (const n of oGan(0.8).slice(0, 60)) {
-        if (Date.now() - t0 > 1500 || (x && n.di > x.di + 0.4)) break;
-        if (n.slot !== r.viTri && !diDuoc(n.slot)) continue;
+      const r = run(), k = [r.seed, r.viTri, Math.floor(r.nam * 12), K().startTargetedHunt ? 1 : 0].join('|'); if (sanNho.k === k) return sanNho.x;
+      let x = null; const moi = nhipTu().moi, t0 = Date.now(), ll0 = r.nhanVat.lichLuyen || 0;
+      if (K().startTargetedHunt && K().huntTargets) for (const n of oGan(1.2)) {
+        if (Date.now() - t0 > 1500 || (x && n.di > x.di + 0.5)) break;
         try {
-          if (!trenBanSao((s) => { s.viTri = n.slot; s.nam += n.di; delete s.tran; }, (c) => K().placeActivities(c, n.slot).some((a) => a.id === 'ev.san_yeu' && !a.lockedReason))) continue;
-          const goc0 = suaSao(run(), (c, s) => { delete s.active; delete s.tran; s.viTri = n.slot; s.nam += n.di; s.nhanVat.tuoi += n.di; K().startEncounter(c, 'ev.san_yeu', n.slot); }), t = choiTu(goc0, 8, true);
-          if (vet) vet.push([n.slot, +n.di.toFixed(2), t && t.duong.join('>').slice(0, 60), t && +((t.s.nhanVat.lichLuyen || 0) - (r.nhanVat.lichLuyen || 0)).toFixed(1), t && +(t.s.nam - goc0.nam).toFixed(2), t && (t.s.nhanVat.thuongThe || 0)]);
-          if (!t?.s || t.s.ketThuc || (t.s.nhanVat.thuongThe || 0) > (r.nhanVat.thuongThe || 0)) continue;
-          const ll = (t.s.nhanVat.lichLuyen || 0) + (n.di > 0 ? n.di : 0) - (r.nhanVat.lichLuyen || 0), nam = Math.max(0.02, t.s.nam - goc0.nam + n.di), loi_ = ll * moi * 0.5 - nam;
-          if (ll > 0.5 && loi_ > 0.15 && (!x || loi_ / nam > x.loi / x.nam)) x = { slot: n.slot, di: n.di, duong: t.duong, ll, nam, loi: loi_ };
+          const goc0 = suaSao(r, (c, s) => { delete s.active; delete s.tran; s.viTri = n.slot; s.nam += n.di; s.nhanVat.tuoi += n.di; });
+          const ds = []; suaSao(goc0, (c) => { if (!K().targetHuntBlock?.(c)) for (const t of K().huntTargets(c)) ds.push(t); });
+          for (const t of ds.sort((a, b) => a.months - b.months).slice(0, 4)) {
+            let s = goc0, so = 0;
+            for (; so < 3; so++) { let q = null; try { q = sanThu(s, t.id); } catch (e) { q = null; } if (!q || (q.nhanVat.lichLuyen || 0) <= (s.nhanVat.lichLuyen || 0)) break; s = q; }
+            const ll = (s.nhanVat.lichLuyen || 0) - ll0, nam = Math.max(0.02, s.nam - r.nam), lai = ll * moi * 0.5 - nam;
+            if (vet) vet.push([n.slot, +n.di.toFixed(2), t.ten, so, +ll.toFixed(1), +nam.toFixed(2)]);
+            if (so && lai > 0.15 && (!x || lai / nam > x.lai / x.nam)) x = { slot: n.slot, di: n.di, id: t.id, ten: t.ten, so, ll, nam, lai };
+          }
         } catch (e) { if (vet) vet.push(String(e).slice(0, 80)); }
       }
       sanNho = { k, x }; return x;
     }
     async function diSan(x) {
-      if (run().viTri !== x.slot) { await di(x.slot, 'săn yêu hồi lịch luyện'); await ngu(400); }
-      if (!run() || run().active || run().tran || run().viTri !== x.slot) return;
-      if (!g.placeView()) { g.reopenPlace(); await ngu(400); }
-      if (!(g.placeView()?.hoatDong || []).some((h) => h.id === 'ev.san_yeu')) { sanNho.k = ''; return; }
-      const ll0 = run().nhanVat.lichLuyen || 0; g.chooseActivity('ev.san_yeu'); await ngu(500); if (tt.state().error) { g.clearError(); return; }
-      for (const b of x.duong) { const c = moChon().find((y) => sach(y.text) === b); if (!c || run().tran) break; await chonVa(c); }
-      ghi('Săn yêu ở ' + tt.placeName(x.slot) + ' để hồi lịch luyện (đang ' + ll0.toFixed(1) + ', thử trước thấy +' + x.ll.toFixed(1) + ')');
+      if (run().viTri !== x.slot) { await di(x.slot, 'săn yêu hồi lịch luyện'); await ngu(300); }
+      sanNho.k = '';
+      if (!run() || run().active || run().tran || run().viTri !== x.slot || g.targetHuntBlock?.()) return;
+      // tới nơi đánh thử lại đúng lúc này, đổi kết quả thì thôi
+      let q = null; try { q = sanThu(run(), x.id); } catch (e) { q = null; }
+      if (!q) { ghi('Săn ' + x.ten + ': tới nơi thử lại không chắc thắng, bỏ'); return; }
+      const ll0 = run().nhanVat.lichLuyen || 0; g.targetedHunt(x.id, false); await ngu(400);
+      if (tt.state().error) { g.clearError(); return; }
+      ghi('Săn ' + x.ten + ' để hồi lịch luyện (đang ' + ll0.toFixed(1) + ')');
     }
     function phanTich() {
       chotHoc();
@@ -7064,7 +7076,7 @@
         }
       }
       const hoi_ = nv.canhGioi >= 1 && dangHoiLL();
-      if (hoi_) { const x = choSan(); if (x) ds.push({ diem: 99.57, ten: 'Săn yêu hồi lịch luyện', lyDo: tt.placeName(x.slot) + ': +' + x.ll.toFixed(1) + ' điểm trong ' + x.nam.toFixed(1) + ' năm', lam: () => diSan(x) }); if (ds.some((o) => /^(Săn yêu hồi|Sự kiện đáng làm|Xem sự kiện)/.test(o.ten) && o.diem >= 90)) for (const o of ds) if (/bế quan/i.test(o.ten)) { o.diem = Math.min(o.diem, 89); o.lyDo = 'đợi hồi lịch luyện đã'; } }
+      if (hoi_) { const x = choSan(); if (x) ds.push({ diem: 99.57, ten: 'Săn yêu hồi lịch luyện', lyDo: x.ten + ' ở ' + tt.placeName(x.slot) + ': +' + x.ll.toFixed(1) + ' điểm trong ' + x.nam.toFixed(1) + ' năm', lam: () => diSan(x) }); if (ds.some((o) => /^(Săn yêu hồi|Sự kiện đáng làm|Xem sự kiện)/.test(o.ten) && o.diem >= 90)) for (const o of ds) if (/bế quan/i.test(o.ten)) { o.diem = Math.min(o.diem, 89); o.lyDo = 'đợi hồi lịch luyện đã'; } }
       // hết hạn mức việc ngoài: chỉ giữ việc phục vụ tu luyện, đột phá, rồi về ngồi
       if (coLoi() && nv.canhGioi >= 1 && !raNgoai && !hoi_ && ngoaiNam > hanNgoai() && !(ketBinhCanh() && !ngoiPhaAi()) && !dayTuVi() && !chanBQ0() && ds.some((o) => /bế quan/i.test(o.ten))) {
         const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/bán phù|phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9), false);
