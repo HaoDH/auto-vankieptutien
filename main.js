@@ -7184,7 +7184,7 @@
       if (kiem_) { const x = choSanTien(); if (x && diDuoc(x.slot)) { coKiem = true; ds.push({ diem: 99.56, ten: 'Săn yêu lấy đồ bán', lyDo: x.ten + ' ở ' + tt.placeName(x.slot) + ': chừng ' + Math.round(x.thu) + ' linh thạch trong ' + x.nam.toFixed(1) + ' năm', lam: () => diSan(x) }); for (const o of ds) if (/bế quan/i.test(o.ten)) { o.diem = Math.min(o.diem, 89); o.lyDo = 'gom tiền mua đan phá ải đã'; } } }
       // hết hạn mức việc ngoài: chỉ giữ việc phục vụ tu luyện, đột phá, rồi về ngồi
       if (coLoi() && nv.canhGioi >= 1 && !raNgoai && !hoi_ && !coKiem && ngoaiNam > hanNgoai() && !(ketBinhCanh() && !ngoiPhaAi()) && !dayTuVi() && !chanBQ0() && ds.some((o) => /bế quan/i.test(o.ten))) {
-        const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/bán phù|phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9), false);
+        const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/bán phù|phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9 || (ketBinhCanh() && /^(Tìm chỗ bán đan|Đi mua|Vào tiệm mua)/.test(o.ten) && o.diem >= 99.8)), false);
         for (const o of giu) if (/bế quan/i.test(o.ten)) o.diem = Math.max(o.diem, 99.8);
         ds.splice(0, ds.length, ...giu);
       }
