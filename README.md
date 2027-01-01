@@ -33,7 +33,7 @@ Từ 1.41 số năm cần được cộng đủ mọi tầng còn lại, trừ p
 Đủ tiền thì tìm mua đan tăng tốc bế quan đúng cảnh giới (Bồi Nguyên, Tinh Nguyên…); có trong túi thì tích vào ô bế quan và ngồi 10 năm. Phần tích ô này chưa thử trong game thật.
 
 ## Tông môn, hộ pháp, màn lạ
-- Đã vào tông thì theo hạn vắng mặt của game, về sơn môn trước khi bị xóa tên.
+- Đã vào tông thì theo hạn vắng mặt của game, về sơn môn trước khi bị xóa tên. Từ 1.43 việc này đứng trên mọi việc khác: bị xóa tên rồi thì tông đó không bao giờ nhận lại.
 - Được gọi hộ pháp: chỉ đi khi tới kịp, đường an toàn, không bị thương; bật AI thì AI quyết đi hay bỏ.
 - Gặp màn auto chưa biết: AI chọn trong các nút an toàn (không đột phá, đánh, bán, mua, rời tông...), tối đa 5 lần mỗi lượt mở.
 - Quyết định của AI được lưu (300 cái gần nhất) và xuất cùng dữ liệu học.
@@ -41,7 +41,7 @@ Từ 1.41 số năm cần được cộng đủ mọi tầng còn lại, trừ p
 ## Ngự linh
 Con đang tùy thân: cân việc tấn giai, nâng huyết mạch (AI quyết nếu bật). Không tự thả hay nuốt con nào. Mua trứng cổ và tấn giai chưa gặp dịp thử trọn vẹn trong game.
 
-Từ 1.42, auto làm thẳng qua game thay vì bấm giao diện: có trứng là ấp, con mạnh hơn thì thay con đang theo, chỗ ngự lực còn lại cho thú và cổ trùng (khi kinh mạch có tâm pháp mở loại đó), mỗi năm cho ăn đồ rẻ trong túi. Tấn giai và mua trứng xét theo giá thật, không còn chờ đủ 1.200 linh thạch.
+Từ 1.42, auto làm thẳng qua game thay vì bấm giao diện: có trứng là ấp, con mạnh hơn thì thay con đang theo, chỗ ngự lực còn lại cho thú và cổ trùng (khi kinh mạch có tâm pháp mở loại đó), mỗi năm cho ăn đồ rẻ trong túi. Con không có nhánh tiến hóa thì tấn giai tại chỗ, chỉ tốn linh thạch. Tấn giai và mua trứng xét theo giá thật, không còn chờ đủ 1.200 linh thạch.
 
 ## Góp kinh nghiệm cho người khác
 1. Bấm "Xuất dữ liệu học" trong khung auto.
@@ -94,6 +94,16 @@ Auto không phân biệt chính, ma, tà: tông nào hợp nhất thì vào, và
 Thắng trận xong, auto chạy thử từng cách xử trí rồi chọn cách ít hại nhất theo luật của tông đang theo.
 
 Kẻ **chủ động chặn giết** (phục kích, sát thủ, truy sát, báo thù, cướp đường) thì kết liễu luôn, ở tông nào cũng vậy. Hai ngoại lệ: giết hắn sẽ rước về người báo thù hoặc thế lực mạnh hơn mình, hoặc phạm môn quy của tông đang theo.
+
+## Bí cảnh (từ 1.43)
+Auto chơi thử **trọn chuyến** trên bản sao (đi vùng nào, đánh ai, lúc nào ra) rồi mới quyết định. Chỉ vào khi thấy lời và thương thế tăng không quá một bậc, sau đó đi đúng lối đã thử.
+- **Bí cảnh của tông:** mở vài năm mỗi kỳ, không tốn đường. Auto tự đấu trận tranh suất nếu cần.
+- **Bí cảnh trên bản đồ:** canh lịch mở cửa của các nơi trong vòng 2 năm đường; lời phải hơn số năm đi lại.
+- Không bao giờ chọn "ngồi chờ kỳ sau" (mất cả chục năm), không rủ kết minh vì phải chia đôi đồ.
+- Chưa làm: đại bí cảnh Triều Khư, cử đội đi thay (cần bậc Chân truyền).
+
+## Kinh mạch, ý cảnh, chữa sẹo (từ 1.43)
+Lượt mở ô kinh mạch được dùng ngay khi có. Từ Nguyên Anh tự chọn ý cảnh chính và nhánh theo kết quả trận tâm ma thử. Sẹo đột phá và hỏa độc được chữa trước khi xung kích nếu mua được đan. Nhập thế đời phàm chưa làm.
 
 ## Chơi thử sự kiện tới cuối
 Mỗi sự kiện trong tầm đi, gồm cả thế cục, được chơi thử hết các nhánh trên bản sao, tính cả trận đánh bên trong. Auto chỉ đi khi tổng lợi đáng với thời gian và không mất mạng, rồi tính lại lúc sự kiện mở ra vì kẻ địch có thể khác. Chỉ đi giữa các lần bế quan.

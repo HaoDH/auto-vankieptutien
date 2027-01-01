@@ -4639,7 +4639,7 @@
       }
       const sp = suPhuCanTro();
       if (sp && r.nam - (o.troSu ?? -99) >= 1) them(gom ? 99.61 : 98.42, 'Trò chuyện với sư phụ', gom ? gom.ly : 'đủ hảo cảm 20 thầy mới hộ pháp', async () => { ghiTong({ ...nhoTong(), troSu: run().nam }); await moRong.troChuyen([sp]); });
-      if (khoe && coThay() && hoatDongCo('ev.thinh_giao') && r.nam - (o.giao ?? -99) >= (o.giaoLt === 0 && suPhuHC() >= 40 ? 20 : 3)) them(gom ? 99.6 : 98.41, 'Thỉnh giáo sư phụ', 'một năm: tu vi gần bằng bế quan, thêm hảo cảm', thinhGiao);
+      if (khoe && coThay() && !(tronTu() && suPhuHC() >= 20) && hoatDongCo('ev.thinh_giao') && r.nam - (o.giao ?? -99) >= (o.giaoLt === 0 && suPhuHC() >= 40 ? 20 : 3)) them(gom ? 99.6 : 98.41, 'Thỉnh giáo sư phụ', 'một năm: tu vi gần bằng bế quan, thêm hảo cảm', thinhGiao);
       if (canQuyen() && r.nam - (o.quyen ?? -99) >= 1) them(99.61, 'Quyên linh thạch cho tông', 'đủ cống hiến đổi ' + dichCongHien().ten, quyen);
       const dc = dichCongHien();
       if (dc && (nv.congHien || 0) < dc.gia && Math.floor(o.cung ?? -99) !== Math.floor(r.nam) && hoatDongCo('ev.bao_kho')) {
