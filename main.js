@@ -5707,7 +5707,7 @@
         const kq = g.giftTo({ kind: 'npc', id }, ds.k, 1);
         if (tt.state().error) { g.clearError(); continue; }
         if (!kq?.ok) continue;
-        choTang.delete(ten(ds.k)); ghi('Tặng ' + (TEN_THAN[n.danhPhan] || '') + ' ' + n.ten + ' 1 ' + ten(ds.k) + ': ' + ds.u);
+        choTang.delete(ten(ds.k)); window.__ttlGiu.delete(goc(ds.k)); timDan.ds = timDan.ds.filter((x) => x.ten !== ten(ds.k) || !x.do); ghi('Tặng ' + (TEN_THAN[n.danhPhan] || '') + ' ' + n.ten + ' 1 ' + ten(ds.k) + ': ' + ds.u);
         if (++lan >= 4) break;
       }
     }
