@@ -5217,6 +5217,7 @@
       Object.keys(run().nhanVat.tuiDo).forEach((id) => daThuXep.add(id));
       manh().forEach((m) => daThuXep.add(m.item));
       if (coLoi()) {
+        if (dinhRoi()) return; // đỉnh nhân giới: mặc bộ để đánh, do phần Vô Nhai Uyên lo
         if (tronTu()) { // tu vi đã đầy: tốc độ tu vô ích, mặc sẵn bộ cộng tỉ lệ đột phá
           let b = await boDotPha(doCo()); const r2 = await boTuRong([], b.manh); if (r2) b = { ...b, manh: r2.manh };
           const nay = tiLeTaiMoc(3, []), moi_ = tiLeTaiMoc(3, [], b.manh); giuDanh = khoaMoc();
@@ -5845,20 +5846,20 @@
     const VUC = 'slot.vo_nhai_uyen';
     let vucNho = { khoa: '', x: null }, vucNam = -99;
     const cdVuc = (thuoc) => ({ ...(loi('combat/playerAutomation').DEFAULT_COMBAT_AUTOMATION || {}), usePills: thuoc, useTalismans: thuoc });
-    function thuVuc(thuoc) {
+    function thuVuc(thuoc, bo, them = []) {
       const W = loi('tower/climb'), A = loi('combat/playerAutomation'), B = loi('combat/battle'), ct = CT(), cd = cdVuc(thuoc);
-      return trenBanSao((s) => { s.viTri = VUC; delete s.tran; }, (c, s) => {
+      return trenBanSao((s) => { s.viTri = VUC; delete s.tran; for (const id of them) s.nhanVat.tuiDo[id] = Math.max(1, s.nhanVat.tuiDo[id] || 0); if (bo) s.nhanVat.kinhMach.manh = bo.map((m) => ({ ...m })); }, (c, s) => {
         if (!s.tower?.active && W.enterTower(c, g.towerWeekNow())) return null;
-        let an = 0; const nam0 = s.nam, th0 = s.nhanVat.thuongThe || 0;
+        let an = 0, sau = 0; const nam0 = s.nam, th0 = s.nhanVat.thuongThe || 0;
         for (let i = 0; i < 90; i++) {
           delete s.active; const tang = s.tower?.active?.floor; if (!tang || W.startTowerFight(c)) break;
           const t = s.tran; if (!t.daGiaoChien) B.performAction(t, ct, { loai: 'giao_chien' });
           for (let j = 0; j < 1200 && !t.ketThuc; j++) { const a = A.nextAutomatedAction(t, ct, cd) || { loai: 'ket_luot' }; if (B.performAction(t, ct, a) && B.performAction(t, ct, { loai: 'ket_luot' })) break; }
-          if (t.ketThuc !== 'thang') break;
-          W.finishTowerFight(c); if (s.ketThuc || !s.tower?.active || (s.nhanVat.thuongThe || 0) > th0 + 1) break;
+          if (t.ketThuc !== 'thang') { const d = (t.dich || []).reduce((a, x) => a + Math.max(0, x.khiHuyet || 0), 0), m = (t.dich || []).reduce((a, x) => a + (x.khiHuyetToiDa || 0), 0); sau = tang - 1 + (m > 0 ? 0.95 * (1 - d / m) : 0); break; }
+          sau = tang; W.finishTowerFight(c); if (s.ketThuc || !s.tower?.active || (s.nhanVat.thuongThe || 0) > th0 + 1) break;
           if (tang % 4 === 0) an = tang;
         }
-        return { tang: an, nam: s.nam - nam0, thuoc };
+        return { tang: an, sau, nam: s.nam - nam0, thuoc };
       });
     }
     function xemVuc() {
@@ -5871,6 +5872,41 @@
         vucNho = { khoa, x };
       }
       return vucNho.x && vucNho.x.tang > (r.towerBestGate || 0) ? vucNho.x : null;
+    }
+    // đỉnh nhân giới, tu vi đầy: tốc độ tu hết ý nghĩa. Dò bộ kinh mạch để đánh và món đáng mua, lấy chính các trận dưới Vực làm thước đo
+    let bv = { khoa: '', nam: -99, manh: null, cho: [] };
+    const dinhRoi = () => run().nhanVat.canhGioi === 5 && tronTu();
+    const hon = (a, b) => !b || a.tang > b.tang || (a.tang === b.tang && a.sau > b.sau + 0.15);
+    async function boVuc(ids, them, kieu) {
+      let tot = null;
+      for (const h of kieu) { let b; heDanh = h; try { b = xepTot(ids, 1).manh; } finally { heDanh = 0; } await ngu(0); for (const thuoc of [false, true]) { let q = null; try { q = thuVuc(thuoc, b, them); } catch (x) { q = null; } if (q && hon(q, tot)) tot = { ...q, manh: b }; await ngu(0); } }
+      return tot;
+    }
+    async function chuanBiVuc() {
+      const r = run(), nv = r.nhanVat, co = doCo(); bv = { khoa: [r.seed, r.kiep, nv.tieuCanhGioi].join('|'), nam: r.nam, manh: null, cho: [] };
+      let nay = null; for (const t of [false, true]) { try { const q = thuVuc(t); if (q && hon(q, nay)) nay = q; } catch (x) { /* bản game khác */ } }
+      if (!nay) return;
+      let tot = await boVuc(co, [], [0.5, 1, 2, 4]); if (!tot || !hon(tot, nay)) tot = { ...nay, manh: manh().map((m) => ({ ...m })) };
+      // tiền để không thì mua món đánh mạnh: mỗi vòng lấy món xuống sâu thêm nhiều nhất
+      const suc = (id) => { const v = vatC(id), b = v.bi_dong || {}; return ((v.chieu?.uy || 0) + ((b.khi_huyet || 0) + (b.ho_the || 0) + (b.phap_luc || 0)) * 100) * conHieuLuc(id); };
+      let von = tienRanh() * 0.6; const re = new Map(), mua = [], t0 = Date.now();
+      for (const x of await quetTiem((id, gia) => laTrangBi(goc(id)) && !kieng(goc(id)) && (vatC(id).canh_gioi || 0) <= nv.canhGioi && gia <= von && suc(id) > 0 && !co.some((y) => goc(y) === goc(id)), 2)) { const c = re.get(goc(x.id)); if (!c || x.gia + x.phi < c.gia + c.phi) re.set(goc(x.id), x); }
+      const hang = [...re.values()].sort((a, b) => suc(b.id) - suc(a.id)).slice(0, 14);
+      for (let v = 0; v < 4 && Date.now() - t0 < 90000; v++) {
+        let hay = null;
+        for (const x of hang) { if (mua.includes(x) || x.gia + x.phi > von) continue; const ids = [...mua, x].map((y) => y.id), q = await boVuc([...co, ...ids], ids, [1, 3]); if (q && hon(q, hay || tot)) hay = { ...q, x }; }
+        if (!hay) break; mua.push(hay.x); von -= hay.x.gia + hay.x.phi; tot = hay;
+      }
+      for (const x of mua) { timDan.ds = timDan.ds.filter((y) => y.ten !== x.ten); timDan.ds.push({ ten: x.ten, so: 1, slot: x.slot, do: true }); window.__ttlGiu.add(goc(x.id)); }
+      bv.cho = mua.map((x) => x.ten); giuDanh = khoaMoc();
+      ghi('Vô Nhai Uyên: đang đánh được tới tầng ' + Math.floor(nay.sau) + ', ' + (mua.length ? 'mua ' + bv.cho.join(', ') + ' và ' : '') + 'xếp kinh mạch để đánh thì tới tầng ' + Math.floor(tot.sau) + ' (thủ quan ' + tot.tang + ')');
+      if (!mua.length && hon(tot, nay)) { const ok = await datKinhMach(tot.manh); if (ok) ghi('Đã xếp bộ kinh mạch để đánh'); vucNho.khoa = ''; vucNam = -99; }
+    }
+    function ungVienDinh(them) {
+      if (!coLoi() || !dinhRoi() || run().nhanVat.thuongThe || typeof g.towerFight !== 'function' || !loi('tower/climb')?.towerOpen?.(run())) return;
+      const r = run(), khoa = [r.seed, r.kiep, r.nhanVat.tieuCanhGioi].join('|');
+      const du = bv.cho.length && bv.cho.every((t) => daCo(t));
+      if (bv.khoa !== khoa || r.nam - bv.nam >= 15 || du) them(99.73, 'Chuẩn bị leo Vô Nhai Uyên', 'dò bộ kinh mạch để đánh, mua pháp khí', chuanBiVuc);
     }
     async function danhVuc() {
       const A = loi('combat/playerAutomation'), cd = cdVuc(!!vucNho.x?.thuoc), ct = CT();
@@ -5954,7 +5990,7 @@
           x.nam = tv > 0 ? can / tv : Infinity; noi = 'chơi thử ra phẩm ' + TEN_HANG[x.h] + ', tu lại chừng ' + Math.round(x.nam) + ' năm, thọ còn ' + Math.round(x.con);
           if (nv.canhGioi === 5) {
             // đỉnh nhân giới: không còn ải nào để lên, chỉ còn so điểm luân hồi. Kết lại rồi tu lại được bao nhiêu hay bấy nhiêu
-            if (xemVuc()) x = null; // còn đang mạnh thì leo Vô Nhai Uyên trước đã
+            if (xemVuc() || bv.cho.length || r.nam - bv.nam > 15) { x = null; noi = 'leo Vô Nhai Uyên trước đã'; }
             else {
               const nam = Math.max(0, x.con - 15); let tvDu = nam * tv * 1.3, tang = 0; while (tang < 3 && tvDu >= K().cultivationNeeded(5, tang)) { tvDu -= K().cultivationNeeded(5, tang); tang++; }
               const diem = (f) => { const s = structuredClone(r); f(s.nhanVat); return K().computeLifeScore(s, tt.state().meta, CT()).tong; };
@@ -6597,6 +6633,7 @@
       ungVienTinh(them);
       ungVienDay(them);
       ungVienVuc(them);
+      ungVienDinh(them);
       ungVienThue(them);
       ungVienRen(them);
       { const tk = xemTrungKet(); if (tk) them(100.6, 'Trùng kết', 'lên phẩm ' + TEN_HANG[tk.h], () => lamTrungKet(tk)); const od = !tk && vatOnDuong(); if (od) them(99.71, 'Ôn dưỡng bằng ' + ten(od.id), 'nâng phẩm một bậc, tốn ' + od.nam + ' năm', () => { g.useItem(od.id); if (tt.state().error) g.clearError(); else ghi('Ôn dưỡng: dùng ' + ten(od.id) + ', phẩm ' + run().nhanVat.phamChat?.[run().nhanVat.canhGioi]); }); }
