@@ -1274,7 +1274,8 @@
     // động phủ đạo lữ đang ở (rỗng nếu chưa có hoặc ở nơi khác)
     const nhaDL = () => { const h = run().npc?.[daoLu()]?.home; return h && nhaRieng().includes(h) ? h : ''; };
     // ngồi cùng đạo lữ nhanh gấp rưỡi: nơi cô ấy ở được cộng phần đó
-    const choNgoi = () => choTotNhat('ngoi', (k) => (thuNgoi(run(), k).tv || 0) * (CFG.daoLu && k === nhaDL() ? 1.4 : 1));
+    const tvNgoi = (r, k) => (thuNgoi(r, k).tv || 0) * (CFG.daoLu && k === nhaDL() ? 1.4 : 1);
+    const choNgoi = () => choTotNhat('ngoi', (k) => tvNgoi(run(), k));
     const choNgoiMotMinh = () => choTotNhat('ngoi1', (k) => thuNgoi(run(), k).tv);
     const choDP = () => choTotNhat('dp', (k) => trenBanSao((s) => { s.viTri = k; if (s.nhanVat.canhGioi >= 4) s.nhanVat.linhThach = 1e7; }, (c, s) => K().breakthroughChance(c, { dan: [], thieuDot: 0, ...(s.nhanVat.canhGioi >= 4 && K().siteRentOffer?.(c) ? { siteRent: true } : {}) })));
     // Tìm nơi khai phủ: thử khai trên bản sao ở mọi nơi đã biết trong tầm
@@ -5049,8 +5050,8 @@
         const phaiNgoi = r.nam - xongNgoi >= CFG.viecNgoai ? 99.58 : 97;
         let day = 0, nha_ = 0;
         const sm = choNgoi();
-        try { day = anToan(r.viTri) && !chanBQ ? thuNgoi(r, r.viTri).tv || 0 : 0; } catch (x) { /* không thử được */ }
-        try { nha_ = sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3 ? thuNgoi(r, sm).tv || 0 : 0; } catch (x) { /* không thử được */ }
+        try { day = anToan(r.viTri) && !chanBQ ? tvNgoi(r, r.viTri) : 0; } catch (x) { /* không thử được */ }
+        try { nha_ = sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3 ? tvNgoi(r, sm) : 0; } catch (x) { /* không thử được */ }
         if (nha_ > day * (g.travelYears(sm || r.viTri) <= 0.5 ? 1.08 : 1.2)) them(phaiNgoi, 'Về ' + tt.placeName(sm) + ' bế quan', 'động phủ ' + nha_.toFixed(1) + ' tu vi / năm', () => di(sm, 'bế quan'));
         else if (day > 0) them(phaiNgoi, 'Bế quan', day.toFixed(1) + ' tu vi / năm', beQuan);
       }
@@ -5119,7 +5120,7 @@
         const noi = choNgoi();
         if (noi && noi !== r.viTri && diDuoc(noi) && ds.some((o) => o.ten === 'Bế quan')) {
           let day = 0, nha = 0, duong = 99;
-          try { day = thuNgoi(r, r.viTri).tv || 0; nha = thuNgoi(r, noi).tv || 0; duong = g.travelYears(noi); } catch (x) { nha = 0; }
+          try { day = tvNgoi(r, r.viTri); nha = tvNgoi(r, noi); duong = g.travelYears(noi); } catch (x) { nha = 0; }
           if (nha * 5 > day * (5 + duong) * 1.03 && thoCon() > duong + 3) {
             const d = Math.max(...ds.filter((o) => /bế quan/i.test(o.ten)).map((o) => o.diem));
             for (let i = ds.length - 1; i >= 0; i--) if (/bế quan/i.test(ds[i].ten)) ds.splice(i, 1);
