@@ -2097,7 +2097,7 @@
         return;
       }
       const d = docDL();
-      if (!d.slot || (d.id && r.npc[d.id]?.song === false)) { if (r.nam - (d.quet ?? -99) >= 15) them(99.68, 'Tìm người kết đạo lữ', 'quét các trấn gần trên bản sao', timDL); return; }
+      if (!d.slot || (d.id && r.npc[d.id]?.song === false)) { if (r.nam - (d.quet ?? -99) >= 15 && thoCon() >= 100) them(99.68, 'Tìm người kết đạo lữ', 'quét các trấn gần trên bản sao', timDL); return; }
       if (r.nam - d.nam < 1.02 || (!diDuoc(d.slot) && d.slot !== r.viTri)) return;
       // mỗi lần ghé phải đủ quà để tăng được kha khá, trừ lần đầu làm quen và lúc chỉ còn bước ngỏ lời
       const n = d.id && r.npc[d.id], hc = n?.haoCam || 0;
@@ -2108,7 +2108,19 @@
       const so = docGio().bac?.[nv.canhGioi] || {}, tongNam = Object.values(so).reduce((a, b) => a + b, 0);
       if ((so['đạo lữ'] || 0) > 3 + tongNam * 0.06) return;
       if (d.slot === r.viTri) them(99.7, 'Thăm ' + d.ten, 'hảo cảm ' + hc + ', tới 75 thì kết đạo lữ', gapDL);
+      else if (!coMatDL()) return; // xem trước trên bản sao: người không ở đó thì khỏi đi
       else if ((!d.id || ketQuen || co >= can || hc >= 72) && (r.nam - xongNgoi < 1.5 || raNgoai || r.nam - d.nam > 12)) them(99.69, 'Đi thăm ' + d.ten, tt.placeName(d.slot) + ': hảo cảm ' + hc + '/75, đạo lữ giúp tu nhanh hơn hẳn', () => di(d.slot, 'thăm ' + d.ten));
+    }
+    let matDL = { nam: -99, slot: '', co: false };
+    function coMatDL() {
+      const r = run(), d = docDL();
+      if (matDL.slot === d.slot + d.ten && Math.abs(r.nam - matDL.nam) < 1) return matDL.co;
+      const sao = structuredClone(r); let di = d.xa || 0; try { di = g.travelYears(d.slot); } catch (x) { /* giữ số cũ */ }
+      sao.nam += di;
+      const co = nguoiO(sao, d.slot).some((x) => (d.id ? x.npcId === d.id : x.name === d.ten));
+      matDL = { nam: r.nam, slot: d.slot + d.ten, co };
+      if (!co) { d.vang = (d.vang || 0) + 1; if (d.vang >= 5) { d.mu.push(d.ten); d.id = ''; d.slot = ''; d.quet = -99; ghi('Đạo lữ: ' + d.ten + ' đã đi nơi khác, tìm người khác'); } luuDL(); }
+      return co;
     }
     const giaQua = () => Object.entries(run().nhanVat.tuiDo).reduce((t, [k, n]) => t + (['linh_duoc', 'nguyen_lieu', 'yeu_tai', 'dac_san'].includes(vatC(k).loai) && !vatC(k).dot_pha && !canKiem.includes(vatC(k).ten) ? (vatC(k).gia || 0) * n : 0), 0);
     const quaCan = () => [1, 1, 2, 4, 8, 16][docDL().cg || run().nhanVat.canhGioi] * 120; // chừng 12 hảo cảm một lần ghé
@@ -2151,7 +2163,7 @@
       if (nv.tieuCanhGioi >= 2 && kh()?.tienThieu > 0) ds.push({ ten: 'đan đột phá', thieu: kh().tienThieu, loi: 20 });
       if (nv.tieuCanhGioi >= 2 && keMoc?.khoa === khoaMoc() && keMoc.thue > nv.linhThach) ds.push({ ten: 'mượn linh mạch', thieu: keMoc.thue - nv.linhThach, loi: 20 });
       if (thi.tien > 0) ds.push({ ten: thi.ten + ' (thi thăng bậc)', thieu: thi.tien - nv.linhThach, loi: 6 });
-      const d = docDL(); if (CFG.daoLu && nv.canhGioi >= 2 && d.id && !daoLu() && (run().npc[d.id]?.haoCam || 0) < 72) ds.push({ ten: 'quà kết đạo lữ', thieu: quaCan() * 1.5 - giaQua() - nv.linhThach * 0.7, loi: 30 });
+      const d = docDL(); if (CFG.daoLu && nv.canhGioi >= 2 && d.id && !daoLu() && (run().npc[d.id]?.haoCam || 0) < 72 && !((run().npc[d.id]?.danhPhan || 'quen_biet') === 'quen_biet' && run().npc[d.id]?.haoCam >= 40)) ds.push({ ten: 'quà kết đạo lữ', thieu: quaCan() * 1.5 - giaQua() - nv.linhThach * 0.7, loi: 30 });
       return ds.filter((x) => x.thieu > 0 && x.loi > 2).sort((a, b) => b.loi / b.thieu - a.loi / a.thieu)[0] || null;
     }
     async function timPhu() {
