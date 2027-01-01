@@ -596,9 +596,9 @@
       if (du >= 1000 && lau('banlon', 3) && h.tiemGiau && nv.canhGioi >= 1) {
         const cho = h.tiemGiau(du);
         if (cho) them(du >= 5000 ? 99.648 : 93, 'Mang đồ quý đi bán', 'đồ dư chừng ' + Math.round(du) + ', tiệm ở ' + h.tt.placeName(cho) + ' nhiều vốn', async () => {
-          nho.lam.banlon = run().nam; nho.lon = 0; luu();
           if (run().viTri !== cho) { await di(cho, 'bán đồ quý'); await ngu(600); }
-          if (!run() || run().active || run().viTri !== cho) return;
+          if (!run() || run().active || run().tran || run().viTri !== cho) return; // bị chặn giữa đường: xong việc rồi đi tiếp
+          nho.lam.banlon = run().nam; nho.lon = 0; luu();
           if (!g.placeView()) { g.reopenPlace(); await ngu(400); }
           const t = (g.placeView()?.hoatDong || []).find((x) => laTiemDo(x.id)); if (t) await gheTiem(t.id);
         });
