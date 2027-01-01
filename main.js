@@ -3706,7 +3706,7 @@
         sanHoa.dich = null;
       }
       if (e.id === 'ev.dau_gia_hoi') return dauGia();
-      if (e.kind === 'cua_hang') return muaBan(e);
+      if (e.kind === 'cua_hang') { if (!e.done) return muaBan(e); if (!bam('Tiếp tục')) { g.closeEncounter(); if (tt.state().error) g.clearError(); } return; } // tiệm đã tự đóng sau khi mua
       if (e.id === 'ev.bang_treo_thuong') return xemBang();
       if (e.id === 'ev.nhiem_vu_tong_mon' && e.waiting === 'treo_thuong') return lamNhiemVu();
       if (e.id === 'ev.chap_phap_xet_an' && !e.done && !e.waiting && moChon().length) return xuLyXetAn();
