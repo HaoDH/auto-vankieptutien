@@ -1595,7 +1595,7 @@
       try {
         const W = loi('world/places'), m = r.seed + '|' + r.kiep;
         if (cacBC.k !== m) cacBC = { k: m, ds: docBC(r, (c) => c.world.slots.map((x) => x.id)).filter((x) => tt.placeKind(x) === 'noi.bi_canh') };
-        nhoCuaBC = { k, ds: cacBC.ds.filter((x) => diDuoc(x)).map((x) => ({ k: x, di: x === r.viTri ? 0 : g.travelYears(x) })).filter((x) => x.di <= 2)
+        nhoCuaBC = { k, ds: cacBC.ds.filter((x) => diDuoc(x, true)).map((x) => ({ k: x, di: x === r.viTri ? 0 : g.travelYears(x) })).filter((x) => x.di <= 2)
           .map((x) => ({ ...x, w: docBC(r, (c) => W.secretRealmWindow(c, r, x.k, r.nam + x.di)) })).filter((x) => x.w?.open).sort((a, b) => a.di - b.di) };
       } catch (e) { nhoCuaBC = { k, ds: [] }; }
       return nhoCuaBC.ds;
@@ -5234,7 +5234,8 @@
     // roadDanger trả về cả cảnh báo "đường xa"; chỉ tránh khi có địch cảnh giới cao hơn
     const chanBeQuan = () => { let c = null; try { g.read((x) => { c = K().chuanBiBeQuan(x)?.chan || null; }); } catch (e) { /* không đọc được */ } return c; };
     const dangCho = () => { const p = kh()?.phien; return p && window.__ttlKeHoach.choCho(p, run(), Object.keys(run().nhanVat.tuiDo).some((id) => run().nhanVat.tuiDo[id] > 0 && ten(id) === p.mon), run().nhanVat.linhThach, !!chanBeQuan()); };
-    const diDuoc = (k) => { const cho = dangCho(); if (cho && k !== cho) return false; if (!duDi(k)) return false; return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm && conSong(k); };
+    const diDuoc = (k, hiem = false) => { const cho = dangCho(); if (cho && k !== cho) return false; if (!hiem && !duDi(k)) return false; // hiem: dịp cả trăm năm mới có (bí cảnh), hơn đợt tuyển đồ vài năm một lần
+      return !conMu(k) && !g.travelBlockReason(k) && !g.roadDanger(k)?.strongerRealm && conSong(k); };
     // đi xong phải còn ít nhất một năm thọ
     const conSong = (k) => { try { return K().thoNguyenToiDa(run().nhanVat) - run().nhanVat.tuoi - g.travelYears(k) >= 1; } catch (x) { return true; } };
     // game chỉ báo "còn bị mây phủ" lúc đã bấm đi: nhớ lại vài năm, khỏi thử đi thử lại
