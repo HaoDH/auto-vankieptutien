@@ -72,6 +72,14 @@ Từ Trúc Cơ, auto tìm người hợp ở các trấn gần: bắt chuyện, 
 ## Khảo hạch thăng bậc
 Đánh thử thấy thua thì auto thử xếp kinh mạch để đánh, rồi thử từng pháp khí bán quanh đó bằng chính trận thi. Có món đủ thắng thì mua hoặc gom tiền; không có thì lo tu vi trước, chừng 12 năm sau tính lại.
 
+## Môn quy và xét án
+Mỗi lỗi cộng tội trạng; từ 10 trở lên là bị gọi ra xét án, càng cao hình phạt càng nặng, từ 70 là trục xuất. Tội giảm dần theo năm, lên Kết Đan và Nguyên Anh thì giảm chậm hơn nhiều, còn **đang treo án thì không giảm**. Vì vậy auto chạy thử phiên xét trên bản sao và đi dự sớm nếu kết quả tốt: biện bạch thành công thì giảm nửa tội, không tốn gì. Chỉ chuộc bằng cống hiến khi tội từ 45 hoặc xét án dự báo xấu.
+
+Auto trừ điểm nặng những lựa chọn sinh tội, làm mất bậc hay mất tông, đổi nhiệm vụ truy nã không hợp khi còn lượt miễn phí, và không tự rời tông. Bảng hiện dòng "Môn quy: …" khi đang có tội. Chưa tự làm: nhiệm vụ giao đơn ở Bảo khố.
+
+## Chơi thử sự kiện tới cuối
+Mỗi sự kiện trong tầm đi, gồm cả thế cục, được chơi thử hết các nhánh trên bản sao, tính cả trận đánh bên trong. Auto chỉ đi khi tổng lợi đáng với thời gian và không mất mạng, rồi tính lại lúc sự kiện mở ra vì kẻ địch có thể khác. Chỉ đi giữa các lần bế quan.
+
 ## Sổ thời gian
 Bảng hiện phần trăm số năm đã dùng ở cảnh giới này cho từng nhóm việc. Nút Xuất dữ liệu học kèm sổ này và nhật ký.
 

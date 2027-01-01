@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.41.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.41.3'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -3433,6 +3433,7 @@
       return (giu && window.__ttlKeHoach.chonDot([giu], r.nam, xep, daThi)) || window.__ttlKeHoach.chonDot(ds, r.nam, xep, daThi);
     }
     const nhacTong = () => {
+      if (!CFG.tuVaoTong && run().nhanVat.canhGioi <= 3 && !run().tongMon) return 'Tự vào tông môn đang TẮT: bật ô "Tự vào tông môn" nếu muốn auto nhập tông';
       const d = dotDich();
       return d ? 'Tuyển đồ: ' + d.ten + ' năm ' + Math.floor(d.tu) + ' (đường ' + d.di.toFixed(1) + ' năm)' : '';
     };
