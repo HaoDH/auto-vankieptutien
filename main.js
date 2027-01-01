@@ -5398,7 +5398,7 @@
         }
         if (!tronTu()) for (const v of CT().items.values()) if (laDanCS(v) && !v.tag && (v.canh_gioi || 0) <= nv.canhGioi && v.gia > 0 && !co(v.id) && dangMuaCS(v.id, v.gia * 1.3)) ra.set(v.id, Math.max(8, v.gia * 1.5 / 160)); // đan chỉ số tiệm hầu như không bày
         // trận tụ linh tiệm ít bày: có động phủ thì đặt một cái. Tiệm chỉ nhận đặt tới phẩm 5; trận phẩm cảnh giới + 2 là đủ trọn một bậc
-        if (nv.canhGioi >= 1 && !tronTu() && !tranTui().length && Object.keys(run().noiChon || {}).some((k) => phuCuaToi(k) && !(phuCuaToi(k).formations || []).some((id) => laTuLinh(id) && (vatC(id).pham_cap || 0) >= nv.canhGioi))) {
+        if (nv.canhGioi >= 1 && !tronTu() && !tranTui().length && Object.keys(run().noiChon || {}).some((k) => phuCuaToi(k)) && !Object.keys(run().noiChon).some((k) => (phuCuaToi(k)?.formations || []).some((id) => laTuLinh(id) && (vatC(id).pham_cap || 0) >= nv.canhGioi))) {
           const t = [...CT().items.values()].filter((v) => laTuLinh(v.id) && v.pham_cap >= nv.canhGioi && v.pham_cap <= Math.min(5, nv.canhGioi + 2) && (v.gia || 0) * 1.3 + nuoiTran(v.id) * 60 <= nv.linhThach * 0.3).sort((a, b) => b.pham_cap - a.pham_cap)[0];
           if (t && !co(t.id)) ra.set(t.id, Math.max(8, t.gia * 1.5 / 160));
         }
@@ -5754,7 +5754,7 @@
       }
       // sư môn đã mất: quanh núi cũ có đồng môn sống sót, gặp thì có di vật và biết kẻ thủ ác
       const m = r.lostSect;
-      if (m && m.stage === 0 && m.news && !r.tongMon && !tronTu() && r.nam - tamDM >= 6) {
+      if (m && m.stage === 0 && !r.tongMon && !tronTu() && r.nam - tamDM >= 12) {
         const L = loi('character/lost_sect'); let cho = null;
         try {
           if (r.nam >= m.year + L.findAfter({ run: r }, m.sect, m.year)) for (const n of oGan(1.5).filter((x) => /noi\.(thon|tran|thanh|kinh_do|phuong_thi)/.test(tt.placeKind(x.slot) || '')).slice(0, 60)) if (trenBanSao((s) => { s.viTri = n.slot; }, (c) => L.nearOldHome(c, m.sect))) { cho = n; break; }
