@@ -5717,7 +5717,7 @@
       if (d && tranTui().some((x) => goc(x) === d.id)) {
         if (r.viTri === d.k) them(99.68, 'Đặt trận tụ linh', vatC(d.id).ten, datTran);
         else if (diDuoc(d.k)) them(99.64, 'Về động phủ đặt trận tụ linh', vatC(d.id).ten, () => di(d.k, 'đặt trận tụ linh'));
-      } else if ((tranTL.khoa !== r.nhanVat.canhGioi + '|' + r.kiep || r.nam - tranTL.nam >= 20) && tienRanh() >= 300 * r.nhanVat.canhGioi) them(99.625, 'Tìm trận tụ linh', 'linh khí lúc bế quan', timTranBan);
+      } else if ((tranTL.khoa !== r.nhanVat.canhGioi + '|' + r.kiep || r.nam - tranTL.nam >= (tranTui().length ? 3 : 20)) && tienRanh() >= 300 * r.nhanVat.canhGioi) them(99.625, 'Tìm trận tụ linh', 'linh khí lúc bế quan', timTranBan);
     }
     // bế quan ngoài động phủ: có trận tụ linh chưa dành cho động phủ thì bày trong hộp bế quan
     async function bayTranNgoi() {
