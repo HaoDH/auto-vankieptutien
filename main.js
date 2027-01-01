@@ -5293,7 +5293,7 @@
       if (coLoi() && nv.canhGioi >= 1 && hoatDongCo('ev.bao_kho') && !dichCongHien()?.dot && r.nam - (o.trungKho ?? -99) >= 15 && (coTamPhap('trung') || coTamPhap('thu'))) them(99.615, 'Xem trứng ngự linh ở Bảo khố', 'rẻ hơn tiệm', muaTrungKho);
       const mon = conThieuTong();
       if (mon.length && hoatDongCo('ev.tang_kinh_cac') && (o.chXem !== nv.congHien || o.canXem !== mon.join('|')))
-        them(monDoi && !daCo(monDoi) ? 99.62 : 90, 'Xem Tàng Kinh Các', 'đổi công pháp lộ trình cần', doiCongPhap);
+        them(monDoi && !daCo(monDoi) ? 99.81 : 90, 'Xem Tàng Kinh Các', 'đổi công pháp lộ trình cần', doiCongPhap);
       if (!coThay() && typeof g.masterProfile === 'function' && hoatDongCo('ev.bai_su') && r.nam - (o.su ?? -99) >= (nv.canhGioi >= 3 ? 10 : 2)) them(nv.canhGioi >= 3 && coLoi() ? 99.617 : 98.45, 'Bái sư trong tông', 'thầy dạy công pháp, làm hộ pháp lúc đột phá', baiSu);
       const toi = toiTong();
       if (canChuoc() && (nv.congHien || 0) >= Math.min(toi, 5) * giaChuoc() && r.nam - (o.chuoc ?? -99) >= 1 && hoatDongCo('ev.chap_phap_duong') && !canQuyen()) them(99.65, 'Chuộc tội trong tông', Math.ceil(toi) + ' tội, để lâu là bị trục xuất', chuocToi);
@@ -6781,7 +6781,7 @@
       try { let can = -nv.tuVi; for (let j = nv.tieuCanhGioi; j <= 3; j++) can += K().cultivationNeeded(nv.canhGioi, j); const noi = choNgoi(), tv = Math.max(tvNgoi(r, r.viTri) || 0, noi ? tvNgoi(r, noi) || 0 : 0); v = tv > 0 && thoCon() < can / tv * 1.35 + 6; namDay = tv > 0 ? Math.max(0, can) / tv : 99; } catch (x) { v = false; }
       cuoiNho = { k, v }; return v;
     }
-    const VIEC_CUOI = /bế quan|^Uống|^Dùng|Đột phá|đột phá|tăng thọ|kéo thọ|pháp khí dư|^Đi mua|^Vào tiệm mua|^Tìm chỗ bán đan|thuốc an thần|^Săn yêu lấy đồ|Tìm công pháp|Lĩnh|kinh mạch|trị thương|chữa|đạo chướng|Mở bảng|Qua cổng|nhận hàng|lấy hàng/i;
+    const VIEC_CUOI = /bế quan|^Uống|^Dùng|Đột phá|đột phá|tăng thọ|kéo thọ|pháp khí dư|^Đi mua|^Vào tiệm mua|^Tìm chỗ bán đan|^Xem Tàng Kinh Các|đan, phù đánh tâm ma|thuốc an thần|^Săn yêu lấy đồ|Tìm công pháp|Lĩnh|kinh mạch|trị thương|chữa|đạo chướng|Mở bảng|Qua cổng|nhận hàng|lấy hàng/i;
     // Phàm nhân: lên Luyện Khí sớm nhất. Luyện Khí không chấm phẩm nên vội không mất gì, mà thọ từ 70 lên 120 và bớt gần nửa số tử địa.
     // Chỉ thiếu 20 tu vi, ngồi vài năm là đủ: ngồi được thì ngồi ngay, không được thì đi nơi gần nhất ngồi được; đại hội tuyển đồ chỉ dự khi sát bên
     function uuTienPham(ds) {
@@ -7236,7 +7236,8 @@
       // hết hạn mức việc ngoài: chỉ giữ việc phục vụ tu luyện, đột phá, rồi về ngồi
       if (coLoi() && nv.canhGioi >= 1 && !raNgoai && !hoi_ && !coKiem && ngoaiNam > hanNgoai() && !(ketBinhCanh() && !ngoiPhaAi()) && !dayTuVi() && !chanBQ0() && ds.some((o) => /bế quan/i.test(o.ten))) {
         const giu = window.__ttlKeHoach.locVungDo(ds.filter((o) => !/bán phù|phù bán|hái|thăm dò|nhiệm vụ tông|trò chuyện(?! với sư)|săn|đi bán|đi mua|tìm chỗ bán|cân nhắc/i.test(o.ten) || o.diem >= 100.9 || (ketBinhCanh() && /^(Tìm chỗ bán đan|Đi mua|Vào tiệm mua)/.test(o.ten) && o.diem >= 99.8)), false);
-        for (const o of giu) if (/bế quan/i.test(o.ten)) o.diem = Math.max(o.diem, 99.8);
+        // việc làm ngay tại chỗ, không tốn năm nào, thì làm trước khi ngồi: trước đây xếp dưới bế quan nên có khi cả đời không tới lượt
+        for (const o of giu) if (/bế quan/i.test(o.ten)) o.diem = Math.max(o.diem, 99.8); else if (o.diem >= 99.3 && o.diem < 99.81 && /^(Xem Tàng Kinh Các|Vào tiệm mua|Tìm chỗ bán đan|Tìm công pháp|Tìm thuốc an thần|Xếp kinh mạch|Lĩnh bổng lộc)/.test(o.ten)) o.diem = 99.81;
         ds.splice(0, ds.length, ...giu);
       }
       // không ngồi tạm ở nơi chậm: có động phủ hoặc tông nhanh hơn hẳn mà đường về bù được thì bỏ hẳn việc ngồi tại chỗ
