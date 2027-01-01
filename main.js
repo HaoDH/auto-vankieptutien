@@ -1263,7 +1263,7 @@
     function choTotNhat(loai, cham) {
       const r = run(), ds = [slotSuMon(), ...nhaRieng()].filter(Boolean);
       if (ds.length < 2 || !coLoi()) return ds[0] || null;
-      const khoa = [loai, r.seed, r.kiep, r.nhanVat.canhGioi, Math.floor(r.nam / 5), ds.join()].join('|');
+      const khoa = [loai, r.seed, r.kiep, r.nhanVat.canhGioi, Math.floor(r.nam / 5), ds.join(), nhaDL()].join('|');
       if (!nhoCho.has(khoa)) {
         if (nhoCho.size > 50) nhoCho.clear();
         const d = ds.map((k) => { try { return [k, cham(k) || 0]; } catch (x) { return [k, 0]; } }).sort((a, b) => b[1] - a[1]);
@@ -1271,7 +1271,11 @@
       }
       return nhoCho.get(khoa);
     }
-    const choNgoi = () => choTotNhat('ngoi', (k) => thuNgoi(run(), k).tv);
+    // động phủ đạo lữ đang ở (rỗng nếu chưa có hoặc ở nơi khác)
+    const nhaDL = () => { const h = run().npc?.[daoLu()]?.home; return h && nhaRieng().includes(h) ? h : ''; };
+    // ngồi cùng đạo lữ nhanh gấp rưỡi: nơi cô ấy ở được cộng phần đó
+    const choNgoi = () => choTotNhat('ngoi', (k) => (thuNgoi(run(), k).tv || 0) * (CFG.daoLu && k === nhaDL() ? 1.4 : 1));
+    const choNgoiMotMinh = () => choTotNhat('ngoi1', (k) => thuNgoi(run(), k).tv);
     const choDP = () => choTotNhat('dp', (k) => trenBanSao((s) => { s.viTri = k; if (s.nhanVat.canhGioi >= 4) s.nhanVat.linhThach = 1e7; }, (c, s) => K().breakthroughChance(c, { dan: [], thieuDot: 0, ...(s.nhanVat.canhGioi >= 4 && K().siteRentOffer?.(c) ? { siteRent: true } : {}) })));
     // Tìm nơi khai phủ: thử khai trên bản sao ở mọi nơi đã biết trong tầm
     let dong = { khoa: '', nam: -99, dich: null };
@@ -2128,8 +2132,10 @@
       const id = daoLu();
       if (id) {
         // tốc độ ×1,5 chỉ có khi đạo lữ ở đúng nơi mình ngồi: đón về động phủ đang dùng
-        const nha = choNgoi(), o = oDL(id);
-        if (nha && nhaRieng().includes(nha) && o && o !== nha && r.nam - dlLoi >= 3 && r.nam - donDL.nam >= 1) {
+        const o = oDL(id), dangO = nhaDL(); let nha = choNgoiMotMinh();
+        // đã ở chung rồi thì chỉ dời khi nơi mới hơn hẳn 15%
+        if (dangO && nha !== dangO) { try { if (thuNgoi(r, nha).tv <= thuNgoi(r, dangO).tv * 1.15) nha = dangO; } catch (x) { nha = dangO; } }
+        if (nha && nhaRieng().includes(nha) && nha !== dangO && o && o !== nha && r.nam - dlLoi >= 3 && r.nam - donDL.nam >= 1) {
           const moi = 'Mời ' + r.npc[id].ten + ' về ở ' + tt.placeName(nha), chu = new RegExp('^' + moi.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
           if (o === r.viTri) { if (manDL(id, o).some((x) => chu.test(x))) them(101, 'Mời đạo lữ về động phủ', 'ở chung thì bế quan cùng nhau, nhanh gấp rưỡi', async () => { donDL.nam = run().nam; if (await voiDaoLu(chu)) ghi('Đạo lữ ' + run().npc[id].ten + ' về ở ' + tt.placeName(nha)); if (g.encounterView()?.done) g.closeEncounter(); }); }
           else if (donDL.khoa !== o + '|' + nha + '|' + Math.floor(r.nam)) {
@@ -2138,7 +2144,7 @@
             donDL.khoa = o + '|' + nha + '|' + Math.floor(r.nam);
           }
         }
-        if ((nv.dualYear === undefined || r.nam - nv.dualYear >= 5) && !ketBinhCanh() && !dayTuVi() && r.nam - dlLoi >= 3 && anToan(r.viTri)) them(99.71, 'Song tu một năm', 'được 5% tu vi cả tiểu cảnh giới', async () => { const t = run().nhanVat.tuVi; if (await voiDaoLu(/^Song tu một năm/)) ghi('Song tu một năm: tu vi +' + Math.round(run().nhanVat.tuVi - t)); if (g.encounterView()?.done) g.closeEncounter(); });
+        if (o === r.viTri && (nv.dualYear === undefined || r.nam - nv.dualYear >= 5) && !ketBinhCanh() && !dayTuVi() && r.nam - dlLoi >= 3 && anToan(r.viTri)) them(99.71, 'Song tu một năm', 'được 5% tu vi cả tiểu cảnh giới', async () => { const t = run().nhanVat.tuVi; if (await voiDaoLu(/^Song tu một năm/)) ghi('Song tu một năm: tu vi +' + Math.round(run().nhanVat.tuVi - t)); if (g.encounterView()?.done) g.closeEncounter(); });
         return;
       }
       const d = docDL();
