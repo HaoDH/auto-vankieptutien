@@ -2087,7 +2087,7 @@
     const danTiLe = () => {
       const nv = run().nhanVat;
       return [...CT().items.values()].filter((it) => it.dot_pha?.ti_le && !it.dot_pha.pham && coBanDan(it.ten) && (it.canh_gioi ?? 0) <= nv.canhGioi
-        && (it.dot_pha.canh_gioi === undefined || it.dot_pha.canh_gioi === nv.canhGioi + 1) && (it.gia || 0) <= Math.max(2000, nv.linhThach) && (it.canh_gioi ?? 0) >= nv.canhGioi - 2)
+        && (it.dot_pha.canh_gioi === undefined || it.dot_pha.canh_gioi === nv.canhGioi + 1) && (it.gia || 0) <= Math.max(2000, nv.linhThach) && (it.canh_gioi ?? 0) >= nv.canhGioi - (coLoi() ? 1 : 2)) // game: đan kém cảnh giới sắp lên quá hai bậc thì mất phần tỉ lệ
         .sort((a, b) => b.dot_pha.ti_le - a.dot_pha.ti_le).slice(0, 3); // game cho dùng ba loại một lần
     };
     // tỉ lệ nếu đứng ở mốc đó, tại tông mình, đủ đan, hạ trần phẩm, KHÔNG đốt thọ (tính trên bản sao)
@@ -2188,7 +2188,7 @@
         if (thu_ < nay + 0.008) continue;
         bo = [...bo, x.id]; nay = thu_; tien -= x.gia + x.phi; mua.push(x);
       }
-      for (const x of mua) if (!timDan.ds.some((y) => y.ten === x.ten)) timDan.ds.push({ ten: x.ten, so: 1, slot: x.slot, do: true });
+      for (const x of mua) if (!timDan.ds.some((y) => y.ten === x.ten)) timDan.ds.push({ ten: x.ten, so: 1, slot: x.slot, do: true, dp: true });
       if (mua.length) { keMoc.nam = -99; timDP.lt = Math.max(200, tien); }
       ghi('Công pháp đột phá: đang +' + (dau * 100).toFixed(0) + '%, còn hụt ' + (keMoc.thieu * 100).toFixed(0) + '%; ' + (mua.length ? 'mua ' + mua.map((x) => x.ten + ' (' + x.gia + ')').join(', ') + ' thì +' + (nay * 100).toFixed(0) + '%' : 'chưa có món vừa tiền'));
     }
@@ -3098,9 +3098,9 @@
       const day = ds.filter((x) => !x.bo && x.slot === r.viTri);
       const tiem = day.length && (g.placeView()?.hoatDong || []).find((h) => laTiem(h.id) && /phuong_thi/.test(h.id));
       if (day.length && g.placeView() && !tiem) { for (const x of day) { x.bo = true; if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); } }
-      if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => x.don) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
-      const xa = ds.filter((x) => !x.bo && x.slot !== r.viTri && diDuoc(x.slot)).sort((a, b) => (b.don ? 1 : 0) - (a.don ? 1 : 0) || g.travelYears(a.slot) - g.travelYears(b.slot))[0];
-      if (xa) them(xa.don ? 99.685 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
+      if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => x.don || (x.dp && tronTu())) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
+      const xa = ds.filter((x) => !x.bo && x.slot !== r.viTri && diDuoc(x.slot)).sort((a, b) => (b.don || b.dp ? 1 : 0) - (a.don || a.dp ? 1 : 0) || g.travelYears(a.slot) - g.travelYears(b.slot))[0];
+      if (xa) them(xa.don || (xa.dp && tronTu()) ? 99.685 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
     }
     const laThuoc = (v, loai, nv) => v.loai === 'dan_duoc' && (v.canh_gioi ?? 0) <= nv.canhGioi
       && Array.isArray(v.dung) && v.dung.some((e) => (loai === 'heal' ? e.heal > 0 : e.tam_ma < 0));
@@ -5786,11 +5786,11 @@
         else if (henThang.di.length && diDuoc(henThang.di[0])) them(101, 'Đi một vòng chờ tháng đẹp', 'bấm đúng tháng thì ra phẩm cao hơn', () => di(henThang.di.shift(), 'chờ tháng ra phẩm cao'));
         else henThang = null;
       }
-      if (nv.canhGioi >= 1 && nv.canhGioi < 5 && (keMoc?.khoa !== khoaMoc() || r.nam - keMoc.nam >= (tronTu() ? 6 : 15))) them(99.6, 'Tính mốc đột phá', 'hỏi mod số đã gieo của ải kế', lapMoc);
+      if (nv.canhGioi >= 1 && nv.canhGioi < 5 && (keMoc?.khoa !== khoaMoc() || r.nam - keMoc.nam >= (tronTu() ? 6 : 15))) them(tronTu() ? 99.71 : 99.6, 'Tính mốc đột phá', 'hỏi mod số đã gieo của ải kế', lapMoc);
       if (keMoc?.khoa === khoaMoc() && coLoi() && nv.canhGioi >= 1) {
         const den = nv.tieuCanhGioi === 3 || (nv.tieuCanhGioi === 2 && somDuoc());
         if (keMoc.bo && den && dayTuVi()) them(100.6, 'Xếp bộ công pháp đột phá', 'dồn tỉ lệ trước khi xung kích', xepDotPha);
-        if (keMoc.thieu > 0 && nv.canhGioi >= 2 && nv.tieuCanhGioi >= 2 && (vonCo() >= 200 || tronTu()) && (timDP.khoa !== khoaMoc() || r.nam - timDP.nam >= (tronTu() ? 5 : 20) || vonCo() >= timDP.lt * 1.5 + 300)) them(99.54, 'Tìm công pháp đột phá', 'còn hụt tỉ lệ', timCongPhapDP);
+        if (keMoc.thieu > 0 && nv.canhGioi >= 2 && nv.tieuCanhGioi >= 2 && (vonCo() >= 200 || tronTu()) && (timDP.khoa !== khoaMoc() || r.nam - timDP.nam >= (tronTu() ? 5 : 20) || vonCo() >= timDP.lt * 1.5 + 300)) them(tronTu() ? 99.7 : 99.54, 'Tìm công pháp đột phá', 'còn hụt tỉ lệ', timCongPhapDP);
       }
       ungVienDongPhu(them); ungVienTienHoa(them); ungVienBC(them); ungVienThem(them);
       if (nv.canhGioi >= 1 && nv.tieuCanhGioi >= 2 && coLoi() && r.nam - namSeo >= 5 && monChua().some((x) => !x.ds.some((v) => nv.tuiDo[v.id] > 0))) them(99.61, 'Tìm đan chữa sẹo, hỏa độc', 'đang trừ tỉ lệ đột phá', timChua);
