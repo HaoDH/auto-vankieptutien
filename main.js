@@ -1202,7 +1202,7 @@
         + Math.max(-10, Math.min(10, dAi)) + Math.min(8, hieu((n) => n.lichLuyen) * Math.min(1.5, 0.5 * N.moi)) + Math.min(4, Math.max(-4, hieu((n) => n.congHien) * 0.04))
         + Math.min(6, (Object.values(y.intentPoints || {}).reduce((t, v) => t + v, 0) - Object.values(x.intentPoints || {}).reduce((t, v) => t + v, 0)) * (x.canhGioi >= 3 ? 0.2 : 0.05)) + (hieu((n) => n.donPhuong?.length) + hieu((n) => n.enlightenments?.length) * 5) + hieu((n) => n.familiars?.length) * 4 - thuong * 3 - tamMa * 2 - nghiep * 0.5 + tho * 0.5
         + hieu((n) => n.chiSo?.dao_tam) * 1.5 - ((b.nam || 0) - (a.nam || 0));
-      for (const k of ['than_thuc', 'ngo_tinh', 'khi_van', 'than_phap', 'can_cot']) d += hieu((n) => n.chiSo?.[k]) * (k === 'ngo_tinh' ? 6 : 2);
+      for (const k of ['than_thuc', 'ngo_tinh', 'khi_van', 'than_phap', 'can_cot']) d += hieu((n) => n.chiSo?.[k]) * (k === 'ngo_tinh' ? 6 : 3);
       for (const id of new Set([...Object.keys(x.tuiDo || {}), ...Object.keys(y.tuiDo || {})])) {
         const n = hieu((v) => v.tuiDo?.[id]);
         // đồ quý dở theo giá: nửa giá gốc là tiền bán được
@@ -1870,7 +1870,7 @@
     function loiLai(a, b) {
       const x = a.nhanVat, y = b.nhanVat, ra = [];
       for (const id of Object.keys(y?.tuiDo || {})) if ((y.tuiDo[id] || 0) > (x.tuiDo[id] || 0)) ra.push(ten(id));
-      for (const [t, f] of [['linh thạch', (n) => n.linhThach], ['tu vi', (n) => n.tuVi], ['lịch luyện', (n) => n.lichLuyen], ['đạo tâm', (n) => n.chiSo?.dao_tam], ['thọ', (n) => n.thoNguyenThem]]) {
+      for (const [t, f] of [['linh thạch', (n) => n.linhThach], ['tu vi', (n) => n.tuVi], ['lịch luyện', (n) => n.lichLuyen], ...Object.entries({ dao_tam: 'đạo tâm', ngo_tinh: 'ngộ tính', can_cot: 'căn cốt', than_thuc: 'thần thức', than_phap: 'thân pháp', khi_van: 'khí vận' }).map(([k, t]) => [t, (n) => n.chiSo?.[k]]), ['thọ', (n) => n.thoNguyenThem]]) {
         const d = (f(y) || 0) - (f(x) || 0);
         if (d > 0) ra.push('+' + Math.round(d * 10) / 10 + ' ' + t);
       }
@@ -3227,7 +3227,7 @@
     // sắp đủ tu vi thì khóa tiền mượn linh mạch, không tiêu vào việc khác
     const giuThue = () => (keMoc?.thue && keMoc.khoa === khoaMoc() && (quyThoi()?.toiThieu ?? 999) <= 25 ? keMoc.thue : 0);
     const vonCo = () => run().nhanVat.linhThach - conNo() - giuThue() + (moRong?.giaDu?.() || 0) * 0.35;
-    const dangMuaO = () => conMua().some((x) => x.slot === run().viTri);
+    const dangMuaO = () => conMua().some((x) => x.slot === run().viTri) || (coLoi() && donXong().some((d) => d.slot === run().viTri && run().nam - layHong >= 0.5)); // lấy hàng đặt ở kinh đô cũng phải nộp lệ phí vào
     async function timNoiBanDan() {
       const r = run(), nv = r.nhanVat, can = danCanMua(), ds = [];
       const doCho = timDan.ds.filter((x) => x.do && conThieuDo(x));
@@ -5397,6 +5397,11 @@
           if (t >= 0.025) ra.set(v.id, 15 + t * 1000);
         }
         if (!tronTu()) for (const v of CT().items.values()) if (laDanCS(v) && !v.tag && (v.canh_gioi || 0) <= nv.canhGioi && v.gia > 0 && !co(v.id) && dangMuaCS(v.id, v.gia * 1.3)) ra.set(v.id, Math.max(8, v.gia * 1.5 / 160)); // đan chỉ số tiệm hầu như không bày
+        // trận tụ linh cùng cảnh giới tiệm ít bày: có động phủ thì đặt một cái, món kém hơn một bậc nếu túi tiền chưa tới
+        if (nv.canhGioi >= 1 && !tronTu() && !tranTui().length && Object.keys(run().noiChon || {}).some((k) => phuCuaToi(k) && !(phuCuaToi(k).formations || []).some((id) => laTuLinh(id) && (vatC(id).pham_cap || 0) >= nv.canhGioi + 1))) {
+          const t = [...CT().items.values()].filter((v) => laTuLinh(v.id) && (v.pham_cap || 0) >= nv.canhGioi + 1 && (v.gia || 0) * 1.3 + nuoiTran(v.id) * 60 <= nv.linhThach * 0.3).sort((a, b) => b.pham_cap - a.pham_cap)[0];
+          if (t && !co(t.id)) ra.set(t.id, Math.max(8, t.gia * 1.5 / 160));
+        }
         for (const [id, loi_] of muonToc.ds) if (!coRoi.has(id) && !co(id) && !tronTu()) ra.set(id, Math.max(ra.get(id) || 0, loi_));
       }
       const thieu = new Set(coLoi() ? lieuThieu() : lieuNL().filter((t) => !daCo(t)));
@@ -5560,6 +5565,7 @@
       const lay = donXong().filter((d) => d.deposit + d.rest >= 1000 || d.slot === r.viTri || g.travelYears(d.slot) <= 0.15).sort((a, b) => (b.slot === r.viTri) - (a.slot === r.viTri))[0];
       if (lay && r.nam - layHong >= 0.5) {
         if (lay.slot !== r.viTri) { if (diDuoc(lay.slot)) them(99.67, 'Đi lấy hàng đặt', ten(lay.itemId) + ' ở ' + tt.placeName(lay.slot), () => di(lay.slot, 'lấy hàng đặt')); }
+        else if (g.placeView?.() && !co(lay.encId)) layHong = r.nam + 1; // tới nơi mà tiệm đóng cửa: năm sau quay lại, đừng chạy tới chạy lui
         else if (co(lay.encId)) them(99.67, 'Lấy hàng đặt', ten(lay.itemId), async () => { await layHang(lay.encId); if (donXong().some((d) => d.itemId === lay.itemId && d.slot === lay.slot)) layHong = run().nam; });
       }
       const thieu = (r.orders || []).filter((d) => d.found !== false && d.readyYear <= r.nam + 1 && nv.linhThach < d.rest)[0];
