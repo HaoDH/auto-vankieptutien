@@ -4,7 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
-  window.__ttlBan = '1.44.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.44.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -6054,6 +6054,9 @@
       if (tt.state().error === 'Túi đầy') g.clearError();
       if (r.thongBao) return g.closeNotice();
       if (r.thongBaoDai) return g.closeLongNotice();
+      // bảng báo trong bí cảnh (giành được cơ duyên, tổng kết chuyến): chỉ để xem, đóng cho khỏi che màn hình
+      if (tt.state().realmOpportunityNotice) g.dismissRealmOpportunityNotice?.();
+      if (tt.state().realmSummary && !r.realmTrip) g.dismissRealmSummary?.();
       if (nut('Gửi báo lỗi')) return dung('game báo lỗi');
 
       // Không tiến triển nhiều lần liên tiếp thì dừng
