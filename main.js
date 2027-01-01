@@ -1601,8 +1601,9 @@
       return nhoCuaBC.ds;
     }
     const khoaCua = () => cuaGan().map((x) => x.k + ':' + x.w.cycle).join(',');
+    let lyBC = [];
     async function quetBC() {
-      const r = run(), ra = [];
+      const r = run(), ra = []; lyBC = [];
       for (const x of cuaGan()) {
         if (ra.length >= 3) break;
         try {
@@ -1612,6 +1613,7 @@
           s = suaSao(s, (c) => { K().startEncounter(c, ma, x.k); }); s = suaSao(s, (c, y) => vaoCua(c, y)); if (!s.realmTrip) continue;
           const k = await thuChuyenBC(s, goc);
           const tru = x.di * (tronTu() ? 1.5 : 4); // tu vi đã đầy thì đi đường không mất gì nhiều
+          lyBC.push(ten_BC(ma) + ' ở ' + tt.placeName(x.k) + ': ' + (k.hong || 'lợi ' + k.d.toFixed(1) + (k.thuong > 0 ? ', thương +' + k.thuong : '') + ', đường ' + x.di.toFixed(1) + ' năm'));
           if (DU_BC(k) && k.d - tru >= 4) ra.push({ ...x, ma, d: k.d - tru, duoc: k.duoc });
         } catch (e) { /* bỏ nơi này */ }
         if (run().nam !== r.nam) return null;
@@ -1621,7 +1623,7 @@
     let hangBC = null, namBC = -99;
     async function timBC() {
       namBC = run().nam; cuaDaThu = khoaCua(); hangBC = await quetBC();
-      ghi(hangBC ? 'Bí cảnh đáng đi: ' + ten_BC(hangBC.ma) + ' ở ' + tt.placeName(hangBC.k) + ' (' + hangBC.duoc + ')' : 'Bí cảnh quanh đây: chưa có chuyến nào đáng đi');
+      ghi(hangBC ? 'Bí cảnh đáng đi: ' + ten_BC(hangBC.ma) + ' ở ' + tt.placeName(hangBC.k) + ' (' + hangBC.duoc + ')' : 'Bí cảnh quanh đây: chưa đáng đi' + (lyBC.length ? ' (' + lyBC.join('; ') + ')' : ''));
       if (hangBC) hangBC.nam = run().nam;
     }
     async function diBCXa() {
