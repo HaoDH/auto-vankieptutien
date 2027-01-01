@@ -5360,8 +5360,8 @@
       }
       return nhoCS.get(k);
     }
-    // mỗi điểm đáng chừng nửa phần trăm túi tiền
-    const dangMuaCS = (id, gia) => gia <= run().nhanVat.linhThach * 0.25 && loiCS(id) >= 1.5 && gia <= loiCS(id) * tienRanh() / 200;
+    // mỗi điểm đáng chừng hai phần ba phần trăm túi tiền
+    const dangMuaCS = (id, gia) => gia <= run().nhanVat.linhThach * 0.25 && loiCS(id) >= 1.5 && gia <= loiCS(id) * tienRanh() / 150;
     let timCS = { khoa: '', nam: -99 };
     async function timChiSo() {
       const r = run(); timCS = { khoa: r.kiep + '|' + r.nhanVat.canhGioi, nam: r.nam };
@@ -5397,9 +5397,9 @@
           if (t >= 0.025) ra.set(v.id, 15 + t * 1000);
         }
         if (!tronTu()) for (const v of CT().items.values()) if (laDanCS(v) && !v.tag && (v.canh_gioi || 0) <= nv.canhGioi && v.gia > 0 && !co(v.id) && dangMuaCS(v.id, v.gia * 1.3)) ra.set(v.id, Math.max(8, v.gia * 1.5 / 160)); // đan chỉ số tiệm hầu như không bày
-        // trận tụ linh cùng cảnh giới tiệm ít bày: có động phủ thì đặt một cái, món kém hơn một bậc nếu túi tiền chưa tới
-        if (nv.canhGioi >= 1 && !tronTu() && !tranTui().length && Object.keys(run().noiChon || {}).some((k) => phuCuaToi(k) && !(phuCuaToi(k).formations || []).some((id) => laTuLinh(id) && (vatC(id).pham_cap || 0) >= nv.canhGioi + 1))) {
-          const t = [...CT().items.values()].filter((v) => laTuLinh(v.id) && (v.pham_cap || 0) >= nv.canhGioi + 1 && (v.gia || 0) * 1.3 + nuoiTran(v.id) * 60 <= nv.linhThach * 0.3).sort((a, b) => b.pham_cap - a.pham_cap)[0];
+        // trận tụ linh tiệm ít bày: có động phủ thì đặt một cái. Tiệm chỉ nhận đặt tới phẩm 5; trận phẩm cảnh giới + 2 là đủ trọn một bậc
+        if (nv.canhGioi >= 1 && !tronTu() && !tranTui().length && Object.keys(run().noiChon || {}).some((k) => phuCuaToi(k) && !(phuCuaToi(k).formations || []).some((id) => laTuLinh(id) && (vatC(id).pham_cap || 0) >= nv.canhGioi))) {
+          const t = [...CT().items.values()].filter((v) => laTuLinh(v.id) && v.pham_cap >= nv.canhGioi && v.pham_cap <= Math.min(5, nv.canhGioi + 2) && (v.gia || 0) * 1.3 + nuoiTran(v.id) * 60 <= nv.linhThach * 0.3).sort((a, b) => b.pham_cap - a.pham_cap)[0];
           if (t && !co(t.id)) ra.set(t.id, Math.max(8, t.gia * 1.5 / 160));
         }
         for (const [id, loi_] of muonToc.ds) if (!coRoi.has(id) && !co(id) && !tronTu()) ra.set(id, Math.max(ra.get(id) || 0, loi_));
