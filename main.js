@@ -4,6 +4,7 @@
  */
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
+  window.__ttlGiu = new Set(); // món mua để dùng ngay, đừng đem bán
   window.__ttlBan = '1.46.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
@@ -293,6 +294,9 @@
     // Món hết dùng mà luật bán thường không đụng tới. Trả về số nên bỏ, null là để luật thường xét. chat: túi sắp đầy, bỏ cả món ít dùng
     function hetDung(id, v, n, nguyen, chat) {
       const nv = run().nhanVat, cg = nv.canhGioi, deo = nv.trangBi || {};
+      if (typeof window !== 'undefined' && window.__ttlGiu?.has(goc_(id))) return 0;
+      if ((v.dung || []).some?.((e) => e?.stat && Object.values(e.stat).some((x) => x > 0)) && !v.dung.some((e) => e?.recolor_cell) && (v.canh_gioi || 0) >= cg - 1 && n <= 2) return 0; // đan tăng chỉ số để tự uống
+      if (v.tran_phap?.kieu === 'tu_linh' && (v.pham_cap || 0) >= cg) return 0; // trận tụ linh để đặt động phủ, bày lúc bế quan
       if (cg < 1 || (nv.lockedItems || []).includes(id)) return null;
       if (v.loai === 'tru_vat') return v.theo_kiep || (v.tag || []).includes('di_bao') ? 0 : id === deo.tru_vat ? n - 1 : deo.tru_vat && (v.tru_vat || 0) <= (vat(goc_(deo.tru_vat)).tru_vat || 0) ? n : Math.max(0, n - 1);
       if (v.loai === 'dung_cu') { const w = deo[v.dung_cu]; return id === w ? n - 1 : w && (v.pham_cap || 0) <= (vat(goc_(w)).pham_cap || 0) ? n : Math.max(0, n - 1); }
@@ -1198,7 +1202,7 @@
         + Math.max(-10, Math.min(10, dAi)) + Math.min(8, hieu((n) => n.lichLuyen) * Math.min(1.5, 0.5 * N.moi)) + Math.min(4, Math.max(-4, hieu((n) => n.congHien) * 0.04))
         + Math.min(6, (Object.values(y.intentPoints || {}).reduce((t, v) => t + v, 0) - Object.values(x.intentPoints || {}).reduce((t, v) => t + v, 0)) * (x.canhGioi >= 3 ? 0.2 : 0.05)) + (hieu((n) => n.donPhuong?.length) + hieu((n) => n.enlightenments?.length) * 5) + hieu((n) => n.familiars?.length) * 4 - thuong * 3 - tamMa * 2 - nghiep * 0.5 + tho * 0.5
         + hieu((n) => n.chiSo?.dao_tam) * 1.5 - ((b.nam || 0) - (a.nam || 0));
-      for (const k of ['than_thuc', 'ngo_tinh', 'khi_van', 'than_phap', 'can_cot']) d += hieu((n) => n.chiSo?.[k]) * 2;
+      for (const k of ['than_thuc', 'ngo_tinh', 'khi_van', 'than_phap', 'can_cot']) d += hieu((n) => n.chiSo?.[k]) * (k === 'ngo_tinh' ? 6 : 2);
       for (const id of new Set([...Object.keys(x.tuiDo || {}), ...Object.keys(y.tuiDo || {})])) {
         const n = hieu((v) => v.tuiDo?.[id]);
         // đồ quý dở theo giá: nửa giá gốc là tiền bán được
@@ -3301,21 +3305,17 @@
     let xongNgoi = -99, dangNgoi = false, cungDL = false;
     // Từ Nguyên Anh hộp bế quan không có nút 1, 5 năm: kéo thanh thời gian. Nguyên Anh mỗi nấc một tháng, Hóa Thần hai tháng nên phải đọc nhãn ở nấc cuối mà suy ra
     const thanhNam = () => { try { return [...document.querySelectorAll('input[type=range]')].find((i) => !i.closest('#ttl-panel') && !i.closest('[class*=vkx]') && Number(i.max) >= 100 && Number(i.step || 1) === 1 && i.getClientRects().length); } catch (x) { return null; } };
-    const nhanNam = () => Number((/^([\d.,]+) năm$/.exec(sach(thanhNam()?.getAttribute('aria-valuetext'))) || [])[1]?.replace(',', '.')) || 0;
-    async function namToiDa() {
-      const t = thanhNam(); if (!t) return 0;
-      if (t.value !== t.max) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, t.max); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); await ngu(250); }
-      return nhanNam() || Number(t.max) / 12;
-    }
+    // số năm ghi trên thanh: "7 năm", "1 năm 2 tháng", "1 tháng"
+    const nhanNam = () => { const t = sach(thanhNam()?.getAttribute('aria-valuetext')), n = /([\d.]+(?:,\d+)?) năm/.exec(t), th = /(\d+) tháng/.exec(t); return n || th ? (n ? Number(n[1].replace(/\./g, '').replace(',', '.')) : 0) + (th ? Number(th[1]) / 12 : 0) : 0; };
+    const datNac = async (v) => { const t = thanhNam(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, String(v)); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); await ngu(120); return nhanNam(); };
+    // nấc dài nhất không quá n năm. Các nấc không đều nhau (có nơi cả thanh là 10 năm, có nơi 200 năm) nên dò đôi theo nhãn
     async function datNam(n) {
-      const t = thanhNam(); if (!t || n < 1) return false;
-      const nac = await namToiDa() / Number(t.max);
-      if (!(nac > 0) || n > nac * Number(t.max)) return false;
-      const dat = (v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(t, String(v)); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); };
-      const cu = t.value; dat(Math.round(n / nac)); await ngu(250);
-      const nhan = (t.parentElement?.parentElement?.innerText || '') + ' ' + (t.getAttribute('aria-valuetext') || '');
-      if (new RegExp('(^|[^\\d.,])' + n + ' năm').test(nhan)) return true;
-      dat(cu); await ngu(150); return false;
+      if (!thanhNam() || !(n >= 1)) return 0;
+      let a = 0, b = Number(thanhNam().max), tot = -1;
+      while (a <= b && thanhNam()) { const m = (a + b) >> 1, y = await datNac(m); if (y > 0 && y <= n + 0.02) { tot = m; a = m + 1; } else b = m - 1; }
+      if (tot < 0 || !thanhNam()) return 0;
+      const y = await datNac(tot);
+      return y >= 0.9 && y <= n + 0.02 ? y : 0;
     }
     async function beQuan() {
       // Ngồi ở động phủ (nút Bế quan): miễn phí; linh mạch sư môn cùng tốc độ mà tốn cống hiến
@@ -3356,14 +3356,17 @@
         else if (co && (q === null || q >= 10) && bam('10 năm')) bao = ' 10 năm';
         else if (!nut('5 năm') && q !== null && q >= 1 && q < 10 && await datNam(Math.floor(q))) bao = ' ' + Math.floor(q) + ' năm';
         else if (!nut('5 năm') && !nut('10 năm') && thanhNam()) {
-          // Hóa Thần trở lên chỉ còn mốc 20 năm: ngồi tới hạn gần nhất (hàng đặt, sư môn, đầy tu vi), không thì hết thanh
-          const toi = await namToiDa(), n = Math.floor(Math.min(toi, q ?? Infinity, vua ?? Infinity));
-          bao = ' ' + (n >= 1 && n < toi && await datNam(n) ? n : await namToiDa()) + ' năm';
+          // Hóa Thần trở lên không còn mốc 5, 10 năm, để nguyên là ngồi hết thanh (tới 200 năm): tự kéo tới hạn gần nhất
+          // (hàng đặt, sư môn, đầy tu vi), và mỗi lượt không quá 20 tới 60 năm để còn ra xem việc tông môn
+          const n = Math.min(q ?? Infinity, vua ?? Infinity, Math.max(20, Math.min(60, thoCon() * 0.04))), y = await datNam(Math.max(1, n));
+          if (!y) { xongNgoi = run().nam; bam('Thôi'); ghi('Chưa bế quan: không đặt được số năm vừa ý'); return false; }
+          bao = ' ' + Math.round(y * 10) / 10 + ' năm';
         }
         else if (!bam('5 năm') && bam('10 năm')) bao = ' 10 năm';
       }
       await ngu(250);
       await chuaYeuDan();
+      const tran = await bayTranNgoi(); if (tran) bao += ', bày ' + tran;
       const vao = () => bam('Nhập định') || bam('Vẫn nhập định');
       if (!vao()) {
         // nút khoá (thiếu linh thạch): thử 1 năm, vẫn khoá thì đóng
@@ -5336,6 +5339,48 @@
       for (const v of ung) { const t = xepTot([...doCo(), v.id], 1), loi_ = (t.toc - nen.toc) / (1 + nen.toc) * Math.min(300, canNam); await ngu(20); if (loi_ >= 6) ra.push([v.id, loi_]); }
       muonToc.ds = ra;
     }
+    // --- chỉ số nền: ngộ tính tăng thẳng tốc độ tu (10 điểm chừng 6%), căn cốt và thân pháp để sống sót, thần thức, đạo tâm cho đột phá
+    const TRONG_CS = { ngo_tinh: 6, khi_van: 2, dao_tam: 1.5, than_phap: 1.2, can_cot: 1, than_thuc: 1 };
+    const laDanCS = (v) => Array.isArray(v?.dung) && v.dung.some((e) => e?.stat && Object.values(e.stat).some((x) => x > 0)) && !v.dung.some((e) => e?.recolor_cell); // đan đổi màu ô kinh mạch thì bỏ, hỏng bộ đang xếp
+    const nhoCS = new Map();
+    // uống thử trên bản sao (dược kháng làm viên sau kém viên trước), trả về điểm đáng giá sau khi trừ tâm ma, thương, thọ
+    function loiCS(id) {
+      const nv = run().nhanVat, k = [id, nv.canhGioi, nv.drugUses?.[goc(id)] || 0].join('|');
+      if (!nhoCS.has(k)) {
+        let d = 0;
+        try {
+          d = trenBanSao((s) => { s.nhanVat.tuiDo[id] = 1; }, (c, s) => {
+            const n = s.nhanVat, a = { ...n.chiSo }, tho = K().thoNguyenToiDa(n), th = n.thuongThe || 0;
+            const loi_ = K().useItem(c, id); if (loi_ || n.tuiDo[id] > 0 || s.ketThuc) return 0;
+            let t = 0; for (const [x, w] of Object.entries(TRONG_CS)) t += ((n.chiSo[x] || 0) - (a[x] || 0)) * w;
+            return t - Math.max(0, (n.chiSo.tam_ma || 0) - (a.tam_ma || 0)) * 1.5 - Math.max(0, (n.thuongThe || 0) - th) * 2 + Math.max(-50, Math.min(100, K().thoNguyenToiDa(n) - tho)) * 0.3;
+          });
+        } catch (x) { /* món lạ: bỏ */ }
+        nhoCS.set(k, d);
+      }
+      return nhoCS.get(k);
+    }
+    // mỗi điểm đáng chừng nửa phần trăm túi tiền
+    const dangMuaCS = (id, gia) => gia <= run().nhanVat.linhThach * 0.25 && loiCS(id) >= 1.5 && gia <= loiCS(id) * tienRanh() / 200;
+    let timCS = { khoa: '', nam: -99 };
+    async function timChiSo() {
+      const r = run(); timCS = { khoa: r.kiep + '|' + r.nhanVat.canhGioi, nam: r.nam };
+      const h = (await quetTiem((id, gia) => laDanCS(vatC(id)) && (vatC(id).canh_gioi || 0) <= r.nhanVat.canhGioi && !daCo(ten(id)) && dangMuaCS(id, gia), 2.5)).sort((a, b) => loiCS(b.id) - b.di * 2 - loiCS(a.id) + a.di * 2)[0];
+      if (!h) return ghi('Chỉ số nền: tiệm quanh đây chưa bán đan đáng mua, chờ đặt hàng');
+      timDan.ds = timDan.ds.filter((x) => x.ten !== h.ten); timDan.ds.push({ ten: h.ten, so: 1, slot: h.slot, do: true }); window.__ttlGiu.add(goc(h.id));
+      ghi('Chỉ số nền: đi mua ' + h.ten + ' ở ' + tt.placeName(h.slot) + ' (' + h.gia + ' linh thạch)');
+    }
+    function ungVienCS(them) {
+      const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1) return;
+      const co = Object.keys(nv.tuiDo).find((id) => nv.tuiDo[id] > 0 && laDanCS(vatC(id)) && (vatC(id).canh_gioi || 0) <= nv.canhGioi && !(nv.lockedItems || []).includes(id) && !(vatC(id).dung.some((e) => e.injury) && (nv.thuongThe || tronTu())) && loiCS(id) >= 1.5);
+      if (co) them(99.67, 'Dùng ' + ten(co), 'tăng chỉ số nền', () => {
+        const a = { ...run().nhanVat.chiSo }; g.useItem(co);
+        if (tt.state().error) { g.clearError(); nhoCS.set([co, nv.canhGioi, nv.drugUses?.[goc(co)] || 0].join('|'), 0); return; }
+        const b = run().nhanVat.chiSo; ghi('Dùng ' + ten(co) + ': ' + Object.keys(TEN_CS).filter((k) => b[k] !== a[k]).map((k) => TEN_CS[k] + ' ' + a[k] + ' → ' + b[k]).join(', '));
+      });
+      else if (!tronTu() && !chiThieuTien() && tienRanh() >= 1500 * nv.canhGioi && (timCS.khoa !== r.kiep + '|' + nv.canhGioi || r.nam - timCS.nam >= 25)) them(99.62, 'Tìm đan tăng chỉ số', 'ngộ tính, căn cốt, thần thức', timChiSo);
+    }
+    const TEN_CS = { ngo_tinh: 'Ngộ tính', can_cot: 'Căn cốt', than_thuc: 'Thần thức', than_phap: 'Thân pháp', khi_van: 'Khí vận', dao_tam: 'Đạo tâm', tam_ma: 'Tâm ma' };
     function muonDat() {
       const nv = run().nhanVat, ra = new Map(), co = (id) => (nv.tuiDo[id] || 0) > 0 || daDat(id);
       const con = quyThoi(), canNam = con?.toiThieu || 0;
@@ -5351,6 +5396,7 @@
           const d = v.dot_pha, t = d?.ti_le && !d.pham && d.canh_gioi === nv.canhGioi + 1 ? d.ti_le : laTrangBi(v.id) && !kieng(v.id) && (v.canh_gioi || 0) <= nv.canhGioi ? (v.bi_dong?.dot_pha || 0) * conHieuLuc(v.id) : 0;
           if (t >= 0.025) ra.set(v.id, 15 + t * 1000);
         }
+        if (!tronTu()) for (const v of CT().items.values()) if (laDanCS(v) && !v.tag && (v.canh_gioi || 0) <= nv.canhGioi && v.gia > 0 && !co(v.id) && dangMuaCS(v.id, v.gia * 1.3)) ra.set(v.id, Math.max(8, v.gia * 1.5 / 160)); // đan chỉ số tiệm hầu như không bày
         for (const [id, loi_] of muonToc.ds) if (!coRoi.has(id) && !co(id) && !tronTu()) ra.set(id, Math.max(ra.get(id) || 0, loi_));
       }
       const thieu = new Set(coLoi() ? lieuThieu() : lieuNL().filter((t) => !daCo(t)));
@@ -5601,11 +5647,81 @@
     async function muaMoiLua() {
       namMuaHoa = run().nam; const nv = run().nhanVat, he = loi('character/fire')?.fireItemElements?.(vatC(nv.fire.id)) || vatC(nv.fire.id).he || [], F = loi('progress/fire'), bac = loi('character/fire')?.fireGradeOf?.(vatC(nv.fire.id)) ?? vatC(nv.fire.id).pham_cap ?? 4;
       const exp = (v) => { try { return F.fireFeedExp(v.pham_cap || 0, bac); } catch (x) { return 0; } }, von = tienRanh() * 0.08;
-      const h = (await quetTiem((id, gia) => { const v = vatC(id); return ['yeu_tai', 'linh_duoc', 'nguyen_lieu'].includes(v.loai) && !v.gate_herb && (v.he || []).some((x) => he.includes(x)) && exp(v) > 0 && gia / exp(v) <= tranMoi(); }, nv.canhGioi >= 5 ? 3 : 1.5)).sort((a, b) => a.gia / exp(vatC(a.id)) + a.di * 6 - b.gia / exp(vatC(b.id)) - b.di * 6)[0];
-      const so = h ? Math.min(h.con ?? 9, Math.floor(von / h.gia), 24) : 0;
+      const h = (await quetTiem((id, gia) => { const v = vatC(id); return ['yeu_tai', 'linh_duoc', 'nguyen_lieu'].includes(v.loai) && !v.gate_herb && (v.he || []).some((x) => he.includes(x)) && exp(v) > 0 && gia / exp(v) <= tranMoi(); }, nv.canhGioi >= 5 ? 3 : 1.5)).sort((a, b) => a.gia / exp(vatC(a.id)) + a.di * 6 - b.gia / exp(vatC(b.id)) - b.di * 6).map((x) => { const so = Math.min(x.con ?? 9, Math.floor(von / x.gia), 24); return { ...x, so, loi: so * exp(vatC(x.id)) - x.di * 8 - so * x.gia / Math.max(50, nv.linhThach / 600) }; }).sort((a, b) => b.loi - a.loi)[0];
+      const so = h?.so || 0;
       if (!h || so * exp(vatC(h.id)) < 6) return ghi('Dưỡng hỏa: quanh đây chưa có mồi lửa hợp hệ mà rẻ');
       timDan.ds = timDan.ds.filter((x) => x.ten !== h.ten); timDan.ds.push({ ten: h.ten, so, slot: h.slot, do: true });
+      window.__ttlGiu.add(goc(h.id)); namHoa = -99;
       ghi('Dưỡng hỏa: đi mua ' + h.ten + ' ×' + so + ' ở ' + tt.placeName(h.slot) + ' (' + Math.round(h.gia * so) + ' linh thạch)');
+    }
+    // --- trận tụ linh: linh khí lúc bế quan +1 bậc nếu trận cùng cảnh giới, kém một bậc còn nửa, kém ba bậc là vô dụng.
+    // Đặt ở động phủ của mình thì dùng mãi, chỉ tốn linh thạch nuôi trận; bày ngoài trời thì ngồi một lần là vỡ
+    let tranTL = { khoa: '', nam: -99, dat: null };
+    const laTuLinh = (id) => vatC(id).loai === 'tran_ban' && vatC(id).tran_phap?.kieu === 'tu_linh';
+    const tranTui = () => Object.keys(run().nhanVat.tuiDo).filter((id) => run().nhanVat.tuiDo[id] > 0 && laTuLinh(id) && (vatC(id).pham_cap || 0) >= run().nhanVat.canhGioi).sort((a, b) => vatC(b).pham_cap - vatC(a).pham_cap);
+    const phuCuaToi = (k) => { const n = run().noiChon?.[k]; return n?.dongPhu && n.chuNhan === 'nguoi_choi' ? n.dongPhu : null; };
+    function thuTran(slot, id, trong) {
+      return trenBanSao((s) => { s.viTri = slot; s.nhanVat.tuiDo[id] = (s.nhanVat.tuiDo[id] || 0) + 1; s.nhanVat.linhThach += 1e6; }, (c) => {
+        const F = loi('progress/formation');
+        if (trong) { if (F.placeFormation(c, id)) return 0; F.fundFormations(c, 1e5); return K().prepareSeclusion(c, {}).tuViNam || 0; }
+        return K().prepareSeclusion(c, {}, id).tuViNam || 0;
+      });
+    }
+    const nuoiTran = (id) => loi('progress/formation').formationUpkeep(vatC(id), run().nhanVat.canhGioi) || 0;
+    async function timTranBan() {
+      const r = run(), nv = r.nhanVat, tien = tienRanh(), nam = Math.max(10, Math.min(100, thoCon() * 0.5));
+      tranTL = { khoa: nv.canhGioi + '|' + r.kiep, nam: r.nam, dat: null };
+      const phu = Object.keys(r.noiChon || {}).filter((k) => phuCuaToi(k) && (k === r.viTri || (diDuoc(k) && g.travelYears(k) <= 2)) && !tuDia(r, k)).map((k) => thuNgoi(r, k)).sort((a, b) => b.tv - a.tv)[0];
+      const noi = noiBeQuanTot(r), nen = Math.max(thuNgoi(r, r.viTri)?.tv || 0, noi ? thuNgoi(r, noi)?.tv || 0 : 0, phu?.tv || 0);
+      const hang = [...tranTui().map((id) => ({ id, ten: ten(id), gia: 0, di: 0, co: true })), ...await quetTiem((id, gia) => laTuLinh(id) && (vatC(id).pham_cap || 0) >= nv.canhGioi && gia <= tien * (phu ? 0.15 : 0.04), 2)];
+      const re = new Map(); for (const x of hang) if (!re.has(x.id) || x.gia + x.di * 200 < re.get(x.id).gia + re.get(x.id).di * 200) re.set(x.id, x);
+      let tot = null;
+      for (const x of re.values()) {
+        try {
+          const tv = thuTran(phu ? phu.k : r.viTri, x.id, !!phu), them = tv - (phu ? nen : thuNgoi(r, r.viTri).tv), phi = x.gia + (phu ? nuoiTran(x.id) * nam : 0);
+          const d = them / nen - phi / Math.max(1, tien) * 0.4;
+          if (them / nen >= 0.03 && phi <= tien * 0.35 && d > (tot?.d ?? 0)) tot = { ...x, d, tv };
+        } catch (e) { /* bản game khác */ }
+        await ngu(0);
+      }
+      if (!tot) return ghi('Trận tụ linh: ' + (hang.length ? 'món đang có hoặc đang bán chưa đáng so với linh thạch' : 'quanh đây chưa bán trận hợp cảnh giới'));
+      if (phu) tranTL.dat = { k: phu.k, id: goc(tot.id) };
+      if (!tot.co) { timDan.ds = timDan.ds.filter((x) => x.ten !== tot.ten); timDan.ds.push({ ten: tot.ten, so: 1, slot: tot.slot, do: true }); window.__ttlGiu.add(goc(tot.id)); }
+      ghi('Trận tụ linh: ' + (tot.co ? 'dùng ' : 'đi mua ') + tot.ten + (tot.co ? '' : ' (' + tot.gia + ' linh thạch)') + (phu ? ' đặt ở ' + tt.placeName(phu.k) : ' bày lúc bế quan') + ', tu vi mỗi năm ' + nen.toFixed(1) + ' → ' + tot.tv.toFixed(1));
+    }
+    function datTran() {
+      const id = tranTui().find((x) => goc(x) === tranTL.dat?.id); tranTL.dat = null; if (!id) return;
+      g.placeFormation(id);
+      if (tt.state().error) { g.clearError(); return ghi('Trận tụ linh: không đặt được ' + ten(id)); }
+      ghi('Đặt ' + ten(id) + ' vào trận nhãn động phủ'); nhoBQ = null; gopQuyTran();
+    }
+    // trận nhãn cạn quỹ là tắt: về động phủ thì góp sẵn cho vài chục năm
+    function gopQuyTran() {
+      const r = run(), p = phuCuaToi(r.viTri); if (!coLoi() || !p?.formations?.length || typeof g.fundFormations !== 'function' || r.active) return;
+      try {
+        const nam = trenBanSao(null, (c, s) => loi('progress/formation').caveFundYears(c, s.noiChon[s.viTri].dongPhu)), moi = p.formations.reduce((a, id) => a + nuoiTran(id), 0);
+        if (!(moi > 0) || nam >= 15) return;
+        const gop = Math.floor(Math.min(moi * 60, tienRanh() * 0.15)); if (gop < moi * 2) return;
+        g.fundFormations(gop); if (tt.state().error) g.clearError(); else ghi('Góp ' + gop + ' linh thạch nuôi trận động phủ (chừng ' + Math.round(gop / moi) + ' năm)');
+      } catch (x) { /* bản game khác */ }
+    }
+    function ungVienTran(them) {
+      const r = run(), d = tranTL.dat;
+      if (!coLoi() || r.nhanVat.canhGioi < 1 || tronTu() || typeof g.placeFormation !== 'function') return;
+      if (d && tranTui().some((x) => goc(x) === d.id)) {
+        if (r.viTri === d.k) them(99.68, 'Đặt trận tụ linh', vatC(d.id).ten, datTran);
+        else if (diDuoc(d.k)) them(99.64, 'Về động phủ đặt trận tụ linh', vatC(d.id).ten, () => di(d.k, 'đặt trận tụ linh'));
+      } else if ((tranTL.khoa !== r.nhanVat.canhGioi + '|' + r.kiep || r.nam - tranTL.nam >= 20) && tienRanh() >= 300 * r.nhanVat.canhGioi) them(99.625, 'Tìm trận tụ linh', 'linh khí lúc bế quan', timTranBan);
+    }
+    // bế quan ngoài động phủ: có trận tụ linh chưa dành cho động phủ thì bày trong hộp bế quan
+    async function bayTranNgoi() {
+      if (!coLoi() || phuCuaToi(run().viTri)) return '';
+      const id = tranTui().find((x) => goc(x) !== tranTL.dat?.id); if (!id) return '';
+      const mo = [...document.querySelectorAll('button')].find((b) => !b.closest('#ttl-panel') && /^Trận bàn/.test(sach(b.textContent)) && b.getClientRects().length); if (!mo) return '';
+      const o = () => [...document.querySelectorAll('label')].find((l) => l.getClientRects().length && sach(l.textContent).startsWith(vatC(id).ten));
+      if (!o()) { mo.click(); await ngu(300); }
+      if (!o()) return '';
+      o().click(); await ngu(250); return vatC(id).ten;
     }
     const hoaTui = () => Object.keys(run().nhanVat.tuiDo).filter((id) => run().nhanVat.tuiDo[id] > 0 && vatC(id).loai === 'di_hoa');
     let skHoa = null;
@@ -6125,6 +6241,8 @@
 
       ungVienTong(them);
       ungVienSuMon(them);
+      ungVienTran(them);
+      ungVienCS(them);
       if (coLoi()) { if (nv.canhGioi >= 1 && quaTB() && !tronTu()) them(99.55, 'Tìm công pháp', 'tăng tốc độ tu, quét tiệm trong tầm', timCongPhap); }
       else if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), vung = vungTho(lt), gap = vung === 'do' || (!!lt && lt.du < 15);
@@ -6379,7 +6497,7 @@
       doThuNhap();
       moOKM(); chonYCanh(); dungChua();
       if (canXepLai && coLoi() && !run().active) { canXepLai = false; return xepKinhMach(); }
-      apNL(); tanGiaiNL(); datNL(); nuoiNL(); chonNgoNL(); chamThan(); duongHoa();
+      apNL(); tanGiaiNL(); datNL(); nuoiNL(); chonNgoNL(); chamThan(); duongHoa(); gopQuyTran();
       const ds0 = phanTich(), con = ds0.filter((o) => run().nam - (nghiViec.get(o.ten) ?? -99) >= 1), ds = con.length ? con : ds0;
       // đang dậm chân thì thôi hỏi, để auto tự gỡ
       const chon = lap > 3 ? ds[0] : await quyetViec(ds);
