@@ -1994,7 +1994,7 @@
       if (run().nhanVat.canhGioi < MOC_TM || !coLoi()) return true;
       const chon = [...document.querySelectorAll('input[type=checkbox]')].filter((i) => i.checked).map((i) => sach(i.closest('label')?.textContent));
       const dan = [...CT().items.values()].filter((it) => it.dot_pha && soCo(it.ten) > 0 && chon.some((t) => t.startsWith(it.ten))).map((it) => it.id);
-      const ch = { dan, thieuDot: 0, capGrade: /Trung/.test(muc || '') ? 'trung' : /Hạ/.test(muc || '') ? 'ha' : undefined };
+      const ch = { dan, thieuDot: 0, capGrade: /Thượng/.test(muc || '') ? 'thuong' : /Trung/.test(muc || '') ? 'trung' : /Hạ/.test(muc || '') ? 'ha' : undefined };
       let kq;
       try { kq = thuTamMa({ ch }); } catch (x) { ghi('Tâm ma: không thử trước được trận, chưa xung kích'); return false; }
       if (!kq || kq.thang) { if (kq) ghi('Tâm ma: thử trước thấy thắng, thấp nhất còn ' + Math.round(kq.con * 100) + '% khí huyết'); return true; }
@@ -4784,7 +4784,7 @@
     // tu vi đầy mà mới là Nội môn: cống hiến để dành đổi chiêu thi lên Chân truyền, rồi tới đan đột phá; đừng tiêu vào thứ khác
     const danhChoThi = () => coLoi() && tronTu() && run().tongMon?.capBac === 2 && !khongCanDan();
     const canDoi = () => {
-      if (danhChoThi()) return [];
+      if (danhChoThi()) return dsDich().filter((x) => !x.dot && !x.pha && !x.tho && !x.toi && x.gia <= 200).map((x) => x.ten).filter((t) => !daCo(t)).slice(0, 1); // riêng công pháp đột phá rẻ thì vẫn lấy
       const d = dichCongHien();
       if (coLoi() && tronTu() && d?.dot && (run().nhanVat.congHien || 0) < d.gia) return []; // đang gom cho đan đột phá
       return [...new Set([...(d?.pha || d?.tho || d?.dot ? [d.ten] : []), ...canMua()])].filter((t) => !daCo(t));
