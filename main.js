@@ -666,7 +666,7 @@
       if (tot[0]) { const { x, c } = tot[0]; them(97.6, 'Đi hái thuốc', x.t + ', chừng ' + Math.round(c.moiNam) + ' linh thạch mỗi năm, hơn ngồi', () => { nho.lam['toi|' + x.k] = run().nam; luu(); return di(x.k, 'hái ' + x.t); }); }
       if (ng !== null && hd.includes('ev.hd_hai_thuoc_dai') && lau('hai|' + r.viTri, 1) && nho.hai.some((x) => x.k === r.viTri && x.gt >= 80)) them(97.7, 'Hái thuốc', 'ổ quý ngay đây', haiThuoc);
       // Sự kiện đáng làm đổi theo năm và theo chỗ đứng: đọc lại mỗi năm
-      if ((quetSuKien || window.__vkxMerged) && Math.abs(r.nam - (nho.quetSK ?? -99)) >= (quetSuKien ? 3 : 1)) them(quetSuKien && h.raDuoc?.() ? 99.583 : quetSuKien && h.giuaHaiLanNgoi?.() ? 99.575 : 90.5, 'Xem sự kiện đáng làm', 'chạy thử các sự kiện trong tầm', docSuKien);
+      if ((quetSuKien || window.__vkxMerged) && Math.abs(r.nam - (nho.quetSK ?? -99)) >= (quetSuKien ? (h.raDuoc?.() ? 1 : 3) : 1)) them(quetSuKien && h.raDuoc?.() ? 99.583 : quetSuKien && h.giuaHaiLanNgoi?.() ? 99.575 : 90.5, 'Xem sự kiện đáng làm', 'chạy thử các sự kiện trong tầm', docSuKien);
       for (const x of nho.dang || []) {
         if (!lau('sk|' + x.k + '|' + x.ten, 5) || (x.ma && !lau('skma|' + x.ma, 2))) continue;
         if (!khoe && /mất /.test(x.duoc)) continue;
@@ -5795,6 +5795,16 @@
       const b = nv.canhGioi + noi.replace(/\d+/g, '#'); if (noi && trungK.bao !== b) ghi('Trùng kết: ' + noi);
       trungK = { khoa, x, bao: b }; return x;
     }
+    // ôn dưỡng: nâng phẩm cảnh giới đang đứng thêm một bậc, tối đa Thượng, mỗi cảnh giới một lần, tốn vài năm tới vài chục năm. Trùng kết tính lại từ đầu nên nếu sắp trùng kết được thì khỏi
+    function vatOnDuong() {
+      const nv = run().nhanVat, hang = ['ha', 'trung', 'thuong', 'hoan_my'], nay = hang.indexOf(nv.phamChat?.[nv.canhGioi]);
+      if (!coLoi() || nv.canhGioi < 2 || nay < 0 || nay > 1 || nv.thuongThe || trungK.x) return null;
+      for (const id of Object.keys(nv.tuiDo)) {
+        const e = nv.tuiDo[id] > 0 && (Array.isArray(vatC(id).dung) ? vatC(id).dung : []).find((y) => y.duong_pham)?.duong_pham; if (!e || e.canh_gioi !== nv.canhGioi || e.nam > thoCon() * 0.15) continue;
+        try { if (trenBanSao(null, (c, s) => { K().useItem(c, id); return !s.ketThuc && hang.indexOf(s.nhanVat.phamChat?.[nv.canhGioi]) > nay; })) return { id, nam: e.nam }; } catch (x) { /* chưa dùng được */ }
+      }
+      return null;
+    }
     async function lamTrungKet(x) {
       const cg = run().nhanVat.canhGioi; g.breakthrough('trung_ket'); await ngu(500);
       if (tt.state().error || run().active?.waiting?.kind !== 'trung_ket') { if (tt.state().error) g.clearError(); trungK.x = null; if (run().active) bam('Thôi'); return ghi('Trùng kết: chưa mở được, bỏ'); }
@@ -6413,7 +6423,7 @@
       ungVienCS(them);
       ungVienThan(them);
       ungVienTinh(them);
-      { const tk = xemTrungKet(); if (tk) them(100.6, 'Trùng kết', 'lên phẩm ' + TEN_HANG[tk.h], () => lamTrungKet(tk)); }
+      { const tk = xemTrungKet(); if (tk) them(100.6, 'Trùng kết', 'lên phẩm ' + TEN_HANG[tk.h], () => lamTrungKet(tk)); const od = !tk && vatOnDuong(); if (od) them(99.71, 'Ôn dưỡng bằng ' + ten(od.id), 'nâng phẩm một bậc, tốn ' + od.nam + ' năm', () => { g.useItem(od.id); if (tt.state().error) g.clearError(); else ghi('Ôn dưỡng: dùng ' + ten(od.id) + ', phẩm ' + run().nhanVat.phamChat?.[run().nhanVat.canhGioi]); }); }
       if (coLoi()) { if (nv.canhGioi >= 1 && quaTB() && !tronTu()) them(99.55, 'Tìm công pháp', 'tăng tốc độ tu, quét tiệm trong tầm', timCongPhap); }
       else if (troLy() && !nhoLoTrinh()) them(96, 'Lập lộ trình', 'hỏi mod cần kiếm món nào', lapLoTrinh);
       const lt = loTrinh(), vung = vungTho(lt), gap = vung === 'do' || (!!lt && lt.du < 15);
@@ -6568,7 +6578,7 @@
       if (nha && !anToan(r.viTri)) them(ll >= 3 ? 40 + Math.min(ll, 5) * 6 - g.travelYears(nha.slot) * 10 : 30, 'Về ' + tt.placeName(nha.slot), 'rời nơi hoang dã', () => di(nha.slot));
       else if (nha) them(8, 'Sang ' + tt.placeName(nha.slot), 'tìm việc ở nơi khác', () => di(nha.slot));
 
-      moRong ||= window.__ttlMoRong({ conSK: (ma, k) => { if (!ma) return true; try { const d = g.travelYears(k); return trenBanSao((s) => { s.viTri = k; s.nam += d; delete s.tran; }, (c) => K().placeActivities(c, k).some((a) => a.id === ma && !a.lockedReason)); } catch (x) { return true; } }, timTui: coLoi() ? timTui : null, tiemGiau: coLoi() ? tiemGiau : null, g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, phaAi: () => (ketBinhCanh() ? danBinhCanh().map((x) => x.ten) : []), giu: () => [...canMua(), ...lieuNL(), ...[0, 1].map((l) => donKy(l)?.ten).filter(Boolean)], giuCung, giuNem, nenMangTran, thieuTien: () => run().nhanVat.linhThach < quyCan(), giong: (id) => (nhaRieng().length && giongTot() === id ? 3 : 0), banTrangBi, nguongHai: () => { try { return nguongHai(); } catch (x) { return null; } }, quetSuKien: coLoi() ? quetSuKien : null, chuanSK_: chuanSK, raDuoc: () => coLoi() && run().nhanVat.canhGioi >= 3 && !tronTu() && vungTho() !== 'do' && ngoaiNam <= hanNgoai() * 0.7, giuaHaiLanNgoi: () => run().nhanVat.canhGioi < 1 || run().nam - xongNgoi < 2.5 || raNgoai, quetThuoc: coLoi() ? quetThuoc : null, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
+      moRong ||= window.__ttlMoRong({ conSK: (ma, k) => { if (!ma) return true; try { const d = g.travelYears(k); return trenBanSao((s) => { s.viTri = k; s.nam += d; delete s.tran; }, (c) => K().placeActivities(c, k).some((a) => a.id === ma && !a.lockedReason)); } catch (x) { return true; } }, timTui: coLoi() ? timTui : null, tiemGiau: coLoi() ? tiemGiau : null, g, tt, run, ghi, ngu, bam, diDuoc, di, cfg: CFG, vung: () => vungTho(), hoiNL, phaAi: () => (ketBinhCanh() ? danBinhCanh().map((x) => x.ten) : []), giu: () => [...canMua(), ...lieuNL(), ...[0, 1].map((l) => donKy(l)?.ten).filter(Boolean)], giuCung, giuNem, nenMangTran, thieuTien: () => run().nhanVat.linhThach < quyCan(), giong: (id) => (nhaRieng().length && giongTot() === id ? 3 : 0), banTrangBi, nguongHai: () => { try { return nguongHai(); } catch (x) { return null; } }, quetSuKien: coLoi() ? quetSuKien : null, chuanSK_: chuanSK, raDuoc: () => coLoi() && run().nhanVat.canhGioi >= 3 && !tronTu() && vungTho() !== 'do' && ngoaiNam <= hanNgoai() * 0.9, giuaHaiLanNgoi: () => run().nhanVat.canhGioi < 1 || run().nam - xongNgoi < 2.5 || raNgoai, quetThuoc: coLoi() ? quetThuoc : null, thuTruoc: (i) => (chayThuDuoc() ? moPhong(run(), i) : null) });
       moRong.ungVien(them);
       ungVienHoPhap(them);
 

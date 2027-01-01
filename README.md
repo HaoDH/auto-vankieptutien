@@ -130,6 +130,11 @@ Họ hay chết vì đột phá hỏng hoặc hết thọ. Auto tặng đan đ�
 ## Ô Tình trạng (từ 1.46)
 Đọc thư triệu giữ núi, thư việc tông và "sư môn đã mất". Việc nào cũng chơi thử trên bản sao trước, không qua được thì không nhận.
 
+## Việc tiện ích, trùng kết, ôn dưỡng (từ 1.46.1)
+- Ngoài sự kiện, auto chơi thử cả việc tiện ích: trấn địa mạch, khai đàn giảng đạo, ban phúc, đứng tên bảo lãnh, trấn tà, đọc sách ở thư viện, xin quẻ, thăm bạn cũ. Từ Kết Đan, việc ngoài lợi cao được làm trước khi về bế quan, trong hạn mức năm ngoài của cảnh giới.
+- Trùng kết: viên mãn, đầy tu vi mà phẩm chưa Hoàn Mỹ thì chơi thử phá đi kết lại. Chỉ làm khi chắc lên phẩm, không tẩu hỏa, và thọ còn đủ để tu lại cả cảnh giới rồi đột phá tiếp.
+- Ôn dưỡng: có linh vật ôn dưỡng đúng cảnh giới mà phẩm Hạ hoặc Trung thì dùng, tối đa lên Thượng.
+
 ## Hoạt động nuôi dưỡng (từ 1.46)
 - Dưỡng hỏa: mua mồi cùng hệ với dị hỏa, đốt khi hỏa độc thấp.
 - Bản mệnh pháp bảo: nền thấp thì đổi món phẩm cao hơn khi đủ cảnh giới và linh thạch (kết bản mệnh mới tốn thọ).
