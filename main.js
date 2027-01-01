@@ -1853,7 +1853,9 @@
       const nv = run().nhanVat, n = nhipTu(), lt = loTrinh(), het = (nv.lichLuyen || 0) * n.moi < 1;
       let h = [1, 2.5, 2.5, 2, 3, 4][nv.canhGioi] || 3;
       if (het) h += 1;
-      if (lt) h *= lt.con > 2 * lt.ngoi ? 1.6 : lt.con < lt.ngoi ? 0.7 : 1;
+      // siết dần từ sớm để không trôi vào vùng đỏ
+      const ap = lt ? lt.con / Math.max(1, lt.ngoi) : 2;
+      h *= ap >= 2 ? 1.6 : ap >= 1.5 ? 1 : ap >= 1.15 ? 0.6 : 0.4;
       return h;
     }
     function tieuThoiGian(ten, nam) { if (nam > 0) tinhGio(ten, nam); if (moc10 && nam > 0) { const k = loaiViec(ten); moc10.viec[k] = (moc10.viec[k] || 0) + nam; } }
@@ -2369,7 +2371,7 @@
       }
       return ds;
     }
-    const canMua = () => [...timDan.ds.filter((x) => x.do && conThieuDo(x)).map((x) => x.ten), ...window.__ttlKeHoach.danTuCanMua([...(g.env.content?.items?.values() || [])], run().nhanVat), ...(vungTho() === 'do' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 || coLoi() ? [] : conThieu())]; // có lõi game thì chỉ mua món đã thử xếp là có ích
+    const canMua = () => [...timDan.ds.filter((x) => x.do && conThieuDo(x)).map((x) => x.ten), ...window.__ttlKeHoach.danTuCanMua([...(g.env.content?.items?.values() || [])], run().nhanVat), ...(vungTho() !== 'xanh' ? DAN_THO.filter((t) => !daCo(t)) : []), ...thuocCanMua(), ...danCanMua(), ...(kh()?.thieu.map((x) => x.ten) || []), ...(kh()?.tienThieu > 0 || coLoi() ? [] : conThieu())]; // có lõi game thì chỉ mua món đã thử xếp là có ích
     const laTiem = (id) => /^ev\.(tiem_tap_hoa|phuong_thi)/.test(id);
     const tiemDaGhe = new Map(); // chỗ -> tên các món tiệm ở đó có bán
 
@@ -4737,7 +4739,7 @@
       // đan tăng thọ: có thì uống khi thọ gấp
       if (coLoi() && nv.canhGioi >= 3 && r.nam - muaLieu >= 3) { const p = dpTho(); if (p && duLieu(p) < 3 && vonCo() >= 300) them(99.53, 'Mua nguyên liệu kéo thọ', ten(p.ra), muaLieuTho); }
       const thoDan = (vung === 'do' || nv.canhGioi >= 3) && Object.keys(nv.tuiDo).find((id) => nv.tuiDo[id] > 0 && (DAN_THO.includes(ten(id)) || (coLoi() && thoMon(vatC(id)) > 0 && !haiThan(vatC(id)))) && (vatC(id)?.canh_gioi ?? 0) <= nv.canhGioi && (!coLoi() || thoThem(id) >= 2));
-      if (coLoi() && nv.canhGioi >= 3 && vonCo() >= 800 && r.nam - timTho >= 15) them(99.52, 'Tìm đồ tăng thọ', 'quét tiệm trong tầm', timDoTho);
+      if (coLoi() && nv.canhGioi >= 3 && vonCo() >= 800 && r.nam - timTho >= (vungTho() === 'xanh' ? 15 : 8)) them(99.52, 'Tìm đồ tăng thọ', 'quét tiệm trong tầm', timDoTho);
       if (thoDan && (coLoi() ? thoDan + soCo(ten(thoDan)) !== vuaDungTho : Math.floor(r.nam) !== namDungTho))
         them(coLoi() ? 99.66 : 98, 'Dùng ' + ten(thoDan), 'thêm thọ nguyên', () => {
           namDungTho = Math.floor(run().nam); vuaDungTho = thoDan + soCo(ten(thoDan));
@@ -4902,6 +4904,11 @@
       // thọ gấp: bỏ việc đi xa tốn năm mà không thêm tu vi
       if (vung === 'do') for (let i = ds.length - 1; i >= 0; i--) if (/^Đi (bán đồ quý|buôn)/.test(ds[i].ten)) ds.splice(i, 1);
       if ((vung === 'do' || r.nam < epTu) && nv.canhGioi > 0 && ll > 0.3 && !ketBinhCanh() && (q === null || q >= 1) && ds.some((o) => o.ten === 'Bế quan')) ds.splice(0, ds.length, ...window.__ttlKeHoach.locVungDo(ds, r.nam - xongNgoi < 1));
+      // vàng hoặc đỏ: bỏ hẳn việc tốn cả năm mà không thêm tu vi, trừ nhiệm vụ tông bắt buộc
+      if (vung !== 'xanh' && coLoi() && nv.canhGioi >= 1 && nv.tieuCanhGioi !== undefined) {
+        const buoc_ = !!viecGiao();
+        for (let i = ds.length - 1; i >= 0; i--) if ((/^Làm nhiệm vụ tông/.test(ds[i].ten) && !buoc_) || (/^(Đi săn|Săn yêu|Đi hái thuốc|Thăm dò ổ thuốc)/.test(ds[i].ten) && !dichTien() && ll * nhipTu().moi >= 2)) ds.splice(i, 1);
+      }
       // Từ Kết Đan một điểm lịch luyện nuôi được nhiều năm ngồi: cạn thì ra ngoài vài năm lời hơn ngồi nửa tốc độ
       if (coLoi() && nv.canhGioi >= 1) {
         const moi = nhipTu().moi, du = (nv.lichLuyen || 0) * moi;
