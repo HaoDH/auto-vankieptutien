@@ -5219,7 +5219,7 @@
             trenBanSao((s) => { s.viTri = n.slot; s.nam += n.di; delete s.tran; }, (c, s) => {
               if (K().gateCheck?.(c, n.slot)?.banned) return;
               const a = K().placeActivities(c, n.slot).find((x) => laTiem(x.id) && !x.lockedReason); if (!a) return;
-              K().startEncounter(c, a.id, n.slot); const von = F.shopRoom(c); if (von > 0) ds.push({ slot: n.slot, di: n.di, von }); delete s.active;
+              K().startEncounter(c, a.id, n.slot); const von = F.shopRoom(c) ?? 1e6; if (von > 0) ds.push({ slot: n.slot, di: n.di, von }); delete s.active;
             });
           } catch (x) { /* tiệm lạ */ }
         }
