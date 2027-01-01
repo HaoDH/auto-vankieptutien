@@ -6703,12 +6703,12 @@
     // Thọ còn lại chỉ vừa đủ ngồi tới viên mãn để lên cảnh giới sau: mỗi năm đi dạo là một năm mất cơ hội
     let cuoiNho = { k: '', v: false }, namDay = 99; // namDay: số năm ngồi để đầy tu vi ở Đại viên mãn
     // những năm cuối: còn kịp ngồi cho đầy tu vi thì ngồi đã, tỉ lệ lúc đầy cao hơn hẳn (Luyện Khí: 8% và 54%)
-    const choDayTV = () => { const nv = run().nhanVat; if (!coLoi() || tronTu() || nv.tieuCanhGioi < 2) return false; cuoiDoi(); return thoCon() > 3 && (nv.tieuCanhGioi < 3 || namDay * 1.1 < thoCon() - 2); };
+    const choDayTV = () => { const nv = run().nhanVat; if (!coLoi() || tronTu() || nv.tieuCanhGioi < 2) return false; cuoiDoi(); return thoCon() > 3 && !(nv.tieuCanhGioi === 2 && ketBinhCanh()) && namDay * 1.1 < thoCon() - 2; };
     function cuoiDoi() {
       const r = run(), nv = r.nhanVat; if (!coLoi() || nv.canhGioi < 1 || nv.canhGioi > 4 || tronTu()) return false;
       const k = [r.seed, nv.canhGioi, nv.tieuCanhGioi, Math.round(nv.tuVi), Math.floor(r.nam)].join('|'); if (cuoiNho.k === k) return cuoiNho.v;
       let v = false;
-      try { let can = -nv.tuVi; for (let j = nv.tieuCanhGioi; j <= 3; j++) can += K().cultivationNeeded(nv.canhGioi, j); const noi = choNgoi(), tv = Math.max(tvNgoi(r, r.viTri) || 0, noi ? tvNgoi(r, noi) || 0 : 0); v = tv > 0 && thoCon() < can / tv * 1.35 + 6; namDay = tv > 0 ? Math.max(0, K().cultivationNeeded(nv.canhGioi, 3) - nv.tuVi) / tv : 99; } catch (x) { v = false; }
+      try { let can = -nv.tuVi; for (let j = nv.tieuCanhGioi; j <= 3; j++) can += K().cultivationNeeded(nv.canhGioi, j); const noi = choNgoi(), tv = Math.max(tvNgoi(r, r.viTri) || 0, noi ? tvNgoi(r, noi) || 0 : 0); v = tv > 0 && thoCon() < can / tv * 1.35 + 6; namDay = tv > 0 ? Math.max(0, can) / tv : 99; } catch (x) { v = false; }
       cuoiNho = { k, v }; return v;
     }
     const VIEC_CUOI = /bế quan|^Uống|^Dùng|Đột phá|đột phá|tăng thọ|kéo thọ|pháp khí dư|^Đi mua|^Vào tiệm mua|Tìm công pháp|Lĩnh|kinh mạch|trị thương|chữa|đạo chướng|Mở bảng|Qua cổng|nhận hàng|lấy hàng/i;
