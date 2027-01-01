@@ -5561,7 +5561,7 @@
     // --- dị hỏa ---
     const coHoa = () => !!run().nhanVat.fire?.refined;
     // Dưỡng hỏa: đốt đồ cùng hệ cho dị hỏa lên bậc. Hỏa độc trừ tỉ lệ đột phá nên chỉ nuôi khi độc còn thấp và chưa tới tầng cuối
-    const nuoiDuocHoa = () => { const nv = run().nhanVat, f = nv.fire; if (!coLoi() || !f?.refined || typeof g.fireFeedList !== 'function' || (nv.tieuCanhGioi === 3 && nv.tuVi > K().cultivationNeeded(nv.canhGioi, 3) * 0.6) || (nv.fireToxin || 0) >= 4 || nv.thuongThe) return false; let tran = nv.canhGioi; try { const it = vatC(f.id); tran = loi('character/fire').fireTierCap(nv.canhGioi, (it.he || []).length); } catch (x) { /* ước theo cảnh giới */ } return (f.tier || 1) < tran; };
+    const nuoiDuocHoa = () => { const nv = run().nhanVat, f = nv.fire; if (!coLoi() || !f?.refined || typeof g.fireFeedList !== 'function' || (nv.tieuCanhGioi === 3 && nv.tuVi > K().cultivationNeeded(nv.canhGioi, 3) * 0.6 && !(keMoc?.thieu > 0.03)) || (nv.fireToxin || 0) >= 4 || nv.thuongThe) return false; let tran = nv.canhGioi; try { const it = vatC(f.id); tran = loi('character/fire').fireTierCap(nv.canhGioi, (it.he || []).length); } catch (x) { /* ước theo cảnh giới */ } return (f.tier || 1) < tran; };
     let namHoa = -99, namMuaHoa = -99;
     function lamLua(a) {
       const w = () => run().active?.waiting?.kind; if (run().active) return false;
@@ -6093,13 +6093,15 @@
         const sm = (nv.tieuCanhGioi === 3 || somDuoc()) && choDP();
         // xung kích ở tông mình được cộng tỉ lệ; còn đan đang chờ mua thì mua trước
         // đủ tu vi, đủ tỉ lệ, đủ tiền, đã ngộ đạo: đột phá ngay, đứng trên mọi việc khác
-        const sanSang = (nv.canhGioi >= 4 || tronTu()) && keMoc?.khoa === khoaMoc() && nv.tieuCanhGioi === 3 && (keMoc.truot > 0 || (keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0))) && (nv.canhGioi !== 4 || r.flags?.ngo_dao); // trận tâm ma được đánh thử đúng năm đó ngay trước khi bấm
+        // một lần xung kích mất cả chục năm: còn hàng đặt chưa lấy thì lấy về đã, kẻo quá hạn mất cọc
+        const conHang = coLoi() && (r.orders || []).some((d) => d.found !== false && d.deposit + d.rest >= 1000 && r.nam < d.readyYear + 8);
+        const sanSang = !conHang && (nv.canhGioi >= 4 || tronTu()) && keMoc?.khoa === khoaMoc() && nv.tieuCanhGioi === 3 && (keMoc.truot > 0 || (keMoc.thieu === 0 && nv.linhThach >= (keMoc.thue || 0))) && (nv.canhGioi !== 4 || r.flags?.ngo_dao); // trận tâm ma được đánh thử đúng năm đó ngay trước khi bấm
         if (sanSang && !keMoc.bo) {
           if (sm && sm !== r.viTri && diDuoc(sm)) them(100.45, 'Về ' + tt.placeName(sm) + ' đột phá', 'đã đủ mọi thứ', () => di(sm, 'đột phá'));
           else if (!sm || sm === r.viTri) them(100.45, 'Đột phá', 'đã đủ mọi thứ', () => bam('Đột phá'));
         } else if (conMua().length) { /* mua xong đã */ }
         else if (sm && sm !== r.viTri && diDuoc(sm) && g.travelYears(sm) <= 3) them(tronTu() && keMoc?.khoa === khoaMoc() && !(keMoc.thieu > 0) ? 99.9 : 99, 'Về ' + tt.placeName(sm) + ' đột phá', 'ở đó tỉ lệ cao nhất', () => di(sm, 'đột phá'));
-        else them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
+        else if (!conHang) them(100, 'Đột phá', 'đã đủ tu vi', () => bam('Đột phá'));
       }
       if ((nv.tieuCanhGioi !== 3 || coLoi()) && (r.nam - namXep >= 3 || coLoi()) && !giuDanh && Object.keys(nv.tuiDo).some((id) => laTrangBi(id) && !daThuXep.has(id) && !nv.kinhMach.manh.some((m) => m.item === id)))
         them(coLoi() ? 99.7 : 95, 'Xếp kinh mạch', 'có đồ mới chưa dùng', xepKinhMach);
