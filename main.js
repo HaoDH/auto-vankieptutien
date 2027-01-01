@@ -5,7 +5,7 @@
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
   window.__ttlGiu = new Set(); // món mua để dùng ngay, đừng đem bán
-  window.__ttlBan = '1.46.3'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.46.4'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -4384,6 +4384,14 @@
       if (await viecDuPhong()) return;
       const thoat = [...document.querySelectorAll('button')].find((x) => !x.closest('#ttl-panel') && x.getClientRects().length && !x.disabled && /^(Thôi|Đóng|Rời đi)$/.test(sach(x.textContent)));
       if (thoat && !daHoiLa.has('thoat|' + dau)) { daHoiLa.add('thoat|' + dau); ghi('Kẹt màn hình: đóng lại rồi phân tích lại'); thoat.click(); lap = 0; return; }
+      // trước khi dừng hẳn: nạp lại bộ nhớ của auto (như bấm Dừng rồi Bắt đầu), vẫn không có việc thì sang nơi gần nhất
+      const r = run();
+      if (r && !r.ketThuc && !r.active && !r.tran && coLoi()) {
+        const k = khoaKiep() + '|' + r.nam.toFixed(1), T = window.__ttlTuMo?.k === k ? window.__ttlTuMo : (window.__ttlTuMo = { k, n: 0 });
+        T.n++;
+        if (T.n === 1) { ghi('Hết việc ở đây: nạp lại bộ nhớ rồi phân tích lại'); dung(lyDo); khoiDong(tt); window.__tuTuLuyen.chay(); return; }
+        if (T.n <= 4) { let n = null; try { n = oGan(1.5).filter((x) => x.slot !== r.viTri && !g.travelBlockReason(x.slot))[T.n - 2]; } catch (x) { n = null; } if (n) { lap = 0; return di(n.slot, 'đổi chỗ tìm việc'); } }
+      }
       dung(lyDo);
     }
 
