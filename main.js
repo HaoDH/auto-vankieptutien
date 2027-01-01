@@ -2076,9 +2076,17 @@
 
     // ---------- Kế hoạch mốc đột phá: số của mỗi ải gieo sẵn từ đầu kiếp, chờ không đổi ----------
     let keMoc = null;
+    // đan đột phá thật sự kiếm được: đang có, đang đi mua, hoặc có tiệm trong tầm bán. Không tính món cả vùng không ai bán, kẻo chờ nó mãi
+    let banDan = { khoa: '', ds: new Set() };
+    const coBanDan = (t) => banDan.khoa !== khoaMoc() || soCo(t) > 0 || banDan.ds.has(t) || timDan.ds.some((x) => x.ten === t);
+    async function doBanDan() {
+      const nv = run().nhanVat; if (!coLoi() || nv.tieuCanhGioi < 2) return;
+      const mon = [...CT().items.values()].filter((it) => it.dot_pha?.ti_le && !it.dot_pha.pham).map((it) => it.ten);
+      try { const ds = await quetTiem(mon, 4); banDan = { khoa: khoaMoc(), ds: new Set(ds.filter((x) => x.gia <= Math.max(2000, nv.linhThach)).map((x) => x.ten)) }; } catch (x) { /* giữ cách cũ */ }
+    }
     const danTiLe = () => {
       const nv = run().nhanVat;
-      return [...CT().items.values()].filter((it) => it.dot_pha?.ti_le && !it.dot_pha.pham && (it.canh_gioi ?? 0) <= nv.canhGioi
+      return [...CT().items.values()].filter((it) => it.dot_pha?.ti_le && !it.dot_pha.pham && coBanDan(it.ten) && (it.canh_gioi ?? 0) <= nv.canhGioi
         && (it.dot_pha.canh_gioi === undefined || it.dot_pha.canh_gioi === nv.canhGioi + 1) && (it.gia || 0) <= Math.max(2000, nv.linhThach) && (it.canh_gioi ?? 0) >= nv.canhGioi - 2)
         .sort((a, b) => b.dot_pha.ti_le - a.dot_pha.ti_le).slice(0, 3); // game cho dùng ba loại một lần
     };
@@ -2103,7 +2111,7 @@
       try {
         const muon = thue && K().siteRentOffer?.(o.ctx);
         if (thue) thue(muon?.cost || 0);
-        return Math.max(...(khongTran ? [undefined] : [undefined, 'trung', 'ha']).map((capGrade) => K().breakthroughChance(o.ctx, { dan: dan.map((d) => d.id), thieuDot: 0, capGrade, ...(muon ? { siteRent: true } : {}) }) || 0));
+        return Math.max(...(khongTran ? [undefined] : coLoi() && tronTu() ? dsMuc().map((m) => (/Thượng/.test(m || '') ? 'thuong' : /Trung/.test(m || '') ? 'trung' : m ? 'ha' : undefined)) : [undefined, 'trung', 'ha']).map((capGrade) => K().breakthroughChance(o.ctx, { dan: dan.map((d) => d.id), thieuDot: 0, capGrade, ...(muon ? { siteRent: true } : {}) }) || 0));
       } finally { o.close(); }
     }
     const khoaMoc = () => { const r = run(), nv = r.nhanVat; return [r.seed, r.kiep, nv.canhGioi, soTruot].join('|'); };
@@ -2125,6 +2133,7 @@
     }
     async function lapMoc() {
       keMoc = { khoa: khoaMoc(), nam: run().nam, moc: 'dinh' };
+      await doBanDan();
       const h = docGieo(2, 6), d = docGieo(3, 6);
       const can = h && d ? { hau: h[0], dinh: d[0] } : window.__ttlKeHoach.docMoc(await trongMod('dp', async (_, chu) => chu()) || '');
       if (!can) return;
@@ -2165,7 +2174,8 @@
     // Còn hụt tỉ lệ: mua công pháp cộng tỉ lệ đột phá, món nào làm bộ tốt lên mà rẻ thì lấy trước
     let timDP = { khoa: '', nam: -99, lt: 0 };
     async function timCongPhapDP() {
-      const nv = run().nhanVat, von = vonCo() * 0.9, co = doCo();
+      // tu vi đã đầy: linh thạch dồn vào công pháp đột phá trước, tiền mượn linh mạch kiếm lại sau
+      const nv = run().nhanVat, von = (coLoi() && tronTu() ? Math.max(vonCo(), nv.linhThach - conNo()) : vonCo()) * 0.95, co = doCo();
       timDP = { khoa: khoaMoc(), nam: run().nam, lt: vonCo() };
       const dpCua = (id) => (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id);
       const hang = await quetTiem((id, gia) => dpCua(id) >= 0.02 && laTrangBi(goc(id)) && !laTa(goc(id)) && (vatC(id).canh_gioi || 0) <= nv.canhGioi && gia <= von && !co.some((y) => goc(y) === goc(id)), Math.min(4, thoCon() / 10));
@@ -2179,7 +2189,7 @@
         bo = [...bo, x.id]; nay = thu_; tien -= x.gia + x.phi; mua.push(x);
       }
       for (const x of mua) if (!timDan.ds.some((y) => y.ten === x.ten)) timDan.ds.push({ ten: x.ten, so: 1, slot: x.slot, do: true });
-      if (mua.length) keMoc.nam = -99;
+      if (mua.length) { keMoc.nam = -99; timDP.lt = Math.max(200, tien); }
       ghi('Công pháp đột phá: đang +' + (dau * 100).toFixed(0) + '%, còn hụt ' + (keMoc.thieu * 100).toFixed(0) + '%; ' + (mua.length ? 'mua ' + mua.map((x) => x.ten + ' (' + x.gia + ')').join(', ') + ' thì +' + (nay * 100).toFixed(0) + '%' : 'chưa có món vừa tiền'));
     }
     async function xepDotPha() {
@@ -5776,11 +5786,11 @@
         else if (henThang.di.length && diDuoc(henThang.di[0])) them(101, 'Đi một vòng chờ tháng đẹp', 'bấm đúng tháng thì ra phẩm cao hơn', () => di(henThang.di.shift(), 'chờ tháng ra phẩm cao'));
         else henThang = null;
       }
-      if (nv.canhGioi >= 1 && nv.canhGioi < 5 && (keMoc?.khoa !== khoaMoc() || r.nam - keMoc.nam >= 15)) them(99.6, 'Tính mốc đột phá', 'hỏi mod số đã gieo của ải kế', lapMoc);
+      if (nv.canhGioi >= 1 && nv.canhGioi < 5 && (keMoc?.khoa !== khoaMoc() || r.nam - keMoc.nam >= (tronTu() ? 6 : 15))) them(99.6, 'Tính mốc đột phá', 'hỏi mod số đã gieo của ải kế', lapMoc);
       if (keMoc?.khoa === khoaMoc() && coLoi() && nv.canhGioi >= 1) {
         const den = nv.tieuCanhGioi === 3 || (nv.tieuCanhGioi === 2 && somDuoc());
         if (keMoc.bo && den && dayTuVi()) them(100.6, 'Xếp bộ công pháp đột phá', 'dồn tỉ lệ trước khi xung kích', xepDotPha);
-        if (keMoc.thieu > 0 && nv.canhGioi >= 2 && nv.tieuCanhGioi >= 2 && vonCo() >= 200 && (timDP.khoa !== khoaMoc() || r.nam - timDP.nam >= 20 || vonCo() >= timDP.lt * 1.5 + 300)) them(99.54, 'Tìm công pháp đột phá', 'còn hụt tỉ lệ', timCongPhapDP);
+        if (keMoc.thieu > 0 && nv.canhGioi >= 2 && nv.tieuCanhGioi >= 2 && (vonCo() >= 200 || tronTu()) && (timDP.khoa !== khoaMoc() || r.nam - timDP.nam >= (tronTu() ? 5 : 20) || vonCo() >= timDP.lt * 1.5 + 300)) them(99.54, 'Tìm công pháp đột phá', 'còn hụt tỉ lệ', timCongPhapDP);
       }
       ungVienDongPhu(them); ungVienTienHoa(them); ungVienBC(them); ungVienThem(them);
       if (nv.canhGioi >= 1 && nv.tieuCanhGioi >= 2 && coLoi() && r.nam - namSeo >= 5 && monChua().some((x) => !x.ds.some((v) => nv.tuiDo[v.id] > 0))) them(99.61, 'Tìm đan chữa sẹo, hỏa độc', 'đang trừ tỉ lệ đột phá', timChua);
