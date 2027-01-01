@@ -1757,6 +1757,10 @@
     let namDB = -99, dichDB = null; const daGheDB = new Set();
     // sự kiện ghi địa danh chứ không ghi ô bản đồ
     let oTheoDD = null;
+    // tới nơi thì dị bảo có hiện không: đi thử trên bản sao (chờ càng lâu càng dễ hiện, mỗi lần ghé gieo lại một lượt)
+    function hienDB(k, id) {
+      try { let co = false; suaSao(run(), (c, s) => { delete s.tran; delete s.active; K().travelTo(c, k); co = s.viTri === k && !s.ketThuc && (s.noiChon?.[k]?.suKien || []).includes(id); }); return co; } catch (x) { return false; }
+    }
     function oCuaDiaDanh(d) {
       if (!oTheoDD) { oTheoDD = new Map(); try { docBC(run(), (c) => { for (const s of c.world.slots) if (s.dia_danh && !oTheoDD.has(s.dia_danh)) oTheoDD.set(s.dia_danh, s.id); }); } catch (x) { /* bản game khác */ } }
       return oTheoDD.get(d) || (/^slot\./.test(d) ? d : null);
@@ -1770,7 +1774,7 @@
           try {
             if (k !== r.viTri && !diDuoc(k, true)) continue;
             const di = k === r.viTri ? 0 : g.travelYears(k), nc = r.noiChon?.[k], cho = nc?.relicWaitSince?.[e.id];
-            const san = (nc?.suKien || []).includes(e.id) || Object.values(r.nodes || {}).some((n) => n.slot === k && n.encounter === e.id), chac = typeof cho === 'number' && r.nam + di >= cho + (B.RELIC_WAIT_GUARANTEE || 300);
+            XX(nc?.suKien || []).includes(e.id) || Object.values(r.nodes || {}).some((n) => n.slot === k && n.encounter === e.id), chac = typeof cho === 'number' && r.nam + di >= cho + (B.RELIC_WAIT_GUARANTEE || 300) || (cho !== undefined && k !== r.viTri && di <= 1.5 && hienDB(k, e.id));
             // chưa từng ghé thì game chưa tính năm chờ: gần thì ghé một lần để bắt đầu tính
             if (!(san || chac ? di <= 6 : cho === undefined && !daGheDB.has(r.seed + k) && di <= (nv.canhGioi >= 5 ? 1.5 : 0.5) && thoCon() > 60)) continue;
             const t = choiThu(e.id, k, di); if (!t || (san && t.d < 2.5)) continue; // không qua nổi, có hại hoặc chẳng được gì
@@ -1847,7 +1851,7 @@
       const x = (r.viecNhan || []).length ? viecNho() : null;
       if (x) them(99.6, 'Giao việc nhờ', sach(x.v.ten || '') + ' ở ' + tt.placeName(x.k), () => giaoViecNho(x));
       if (nv.canhGioi >= 4 && nv.thuongThe === 0 && vungTho() !== 'do') {
-        if (r.nam - namDB >= 8) { namDB = r.nam; dichDB = quetDiBao(); if (dichDB) ghi('Dị bảo: ' + dichDB.ten + ' ở ' + tt.placeName(dichDB.k) + (dichDB.san ? ' đang chờ sẵn' : ', ghé một lần để bắt đầu tính năm chờ')); }
+        if (r.nam - namDB >= (nv.canhGioi >= 5 ? 4 : 8)) { namDB = r.nam; dichDB = quetDiBao(); if (dichDB) ghi('Dị bảo: ' + dichDB.ten + ' ở ' + tt.placeName(dichDB.k) + (dichDB.san ? ' đang chờ sẵn' : ', ghé một lần để bắt đầu tính năm chờ')); }
         if (dichDB) { const t = dichDB; them(nv.canhGioi >= 5 ? 99.735 : 99.58, 'Tìm dị bảo ' + t.ten, tt.placeName(t.k), async () => { dichDB = null; daGheDB.add(run().seed + t.k); namDB = -99; if (run().viTri !== t.k) await di(t.k, 'dị bảo'); if (run().viTri !== t.k || run().active) return; if ((g.placeView()?.hoatDong || []).some((h) => h.id === t.ma)) { const lai = choiThu(t.ma, t.k, 0); if (!lai || lai.d < 2.5) return ghi('Dị bảo ' + t.ten + ': thử lại tại chỗ thấy chưa đáng, để sau'); t.duong = lai.duong; g.chooseActivity(t.ma); await ngu(700); for (const b of t.duong) { const c = moChon().find((x) => sach(x.text) === b); if (!c || run().tran) break; await chonVa(c); } } else ghi('Dị bảo ' + t.ten + ': chưa hiện'); }); }
       }
       if (nv.canhGioi >= 2 && ketBinhCanh() && r.nam - namNT >= 3 && vungTho() !== 'do' && !/bình cảnh|Cảnh giới|đồng hành|chiến sự|đã nhập thế|bản game/.test(chanNhapThe(r.viTri)) && noiNhapThe()) them(99.63, 'Nhập thế', 'kẹt ải đỉnh: sống đời phàm để nới ải', nhapThe);
@@ -5875,7 +5879,7 @@
       const r = run(); if (!coLoi() || r.nhanVat.canhGioi < 1 || r.nhanVat.thuongThe || typeof loi('progress/craft_exam')?.examFee !== 'function') return;
       if (!thiNghe.x && r.nam - thiNghe.nam >= 8) thiNghe = { nam: r.nam, x: timThi() };
       const x = thiNghe.x; if (!x || r.nam - thiNghe.nam > 2) { thiNghe.x = null; return; }
-      them(99.64, x.slot === r.viTri ? 'Thi nghề' : 'Đi thi nghề', DUONG_THI[x.nghe] + ' ở ' + tt.placeName(x.slot), () => (x.slot === run().viTri ? diThi(x) : di(x.slot, 'thi nghề')));
+      them(x.slot === r.viTri ? 99.745 : 99.64, x.slot === r.viTri ? 'Thi nghề' : 'Đi thi nghề', DUONG_THI[x.nghe] + ' ở ' + tt.placeName(x.slot), () => (x.slot === run().viTri ? diThi(x) : di(x.slot, 'thi nghề')));
     }
     function ungVienRen(them) {
       const r = run(), tui = r.nhanVat.trangBi?.tru_vat;
