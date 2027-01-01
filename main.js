@@ -3798,7 +3798,7 @@
       if (coLoi() && nv.canhGioi >= 1) Object.keys(nv.tuiDo).filter((id) => laTrangBi(id) && vatC(id).chieu).sort((a, b) => (vatC(b).chieu.uy || 0) * conHieuLuc(b) - (vatC(a).chieu.uy || 0) * conHieuLuc(a)).slice(0, 4).forEach((id) => dangXep.add(id));
       for (const id of Object.keys(nv.tuiDo)) {
         // chỉ bán công pháp / pháp khí không được xếp vào kinh mạch
-        if (dangXep.has(id) || xepDo.has(id) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
+        if (dangXep.has(id) || xepDo.has(id) || (run().tongMon?.capBac === thi.bac && thi.giu?.includes(ten(id))) || !daThuXep.has(id) || nv.natal?.item === id || (!nv.natal && menhGiu && id === menhGiu)) continue;
         if (!laTrangBi(id) || dangGom(id) || canKiem.includes(ten(id)) || (nv.canhGioi >= 1 && (vatC(id).bi_dong?.dot_pha || 0) * conHieuLuc(id) >= (nv.tieuCanhGioi >= 2 ? 0.005 : 0.02))) continue; // giữ đan, phù, nguyên liệu và món lộ trình cần
         const gia = g.shopSellQuote(id, 1);
         if (gia > 0) { g.shopSell(id, 1); ghi('Bán ' + id.replace('item.', '') + ' được ' + gia); await ngu(60); }
@@ -4247,7 +4247,7 @@
     let thi = { khoa: '', nam: -99, lt: 0, tien: 0, ten: '', xepLai: false };
     // Bảo khố, Tàng Kinh Các của tông bày pháp khí đúng cảnh giới đổi bằng cống hiến: thử từng món (tới hai món) bằng chính trận thi
     async function khoDeThi(co, nay, thuBo) {
-      const nv = run().nhanVat, sm = slotSuMon(); if (!sm || run().viTri !== sm || !(nv.congHien >= 50)) return null;
+      const nv = run().nhanVat, sm = slotSuMon(); if (!sm || run().viTri !== sm) return null;
       let hang = [];
       try {
         hang = trenBanSao((s) => { delete s.tran; }, (c, s) => ['ev.bao_kho', 'ev.tang_kinh_cac'].flatMap((ev) => {
@@ -4257,25 +4257,35 @@
         }));
       } catch (x) { return null; }
       const suc = (x) => { const v = vatC(x.id), b = v.bi_dong || {}; return ((v.chieu?.uy || 0) + ((b.khi_huyet || 0) + (b.ho_the || 0)) * 100) * conHieuLuc(x.id); };
-      hang = hang.filter((x) => vatC(x.id).chieu || suc(x) > 0).sort((a, b) => suc(b) - suc(a)).slice(0, 45);
+      const von = Math.max(0, nv.linhThach - conNo()) * 0.85, re = new Map(); // tiệm trong tầm: mua bằng linh thạch
+      for (const x of await quetTiem((id, gia) => laTrangBi(goc(id)) && !kieng(goc(id)) && !!vatC(id).chieu && (vatC(id).canh_gioi || 0) <= nv.canhGioi && gia <= von && !co.some((y) => goc(y) === goc(id)), 1.5)) { const c = re.get(goc(x.id)); if (!c || x.gia + x.phi < c.gia) re.set(goc(x.id), { id: x.id, gia: x.gia + x.phi, lt: true, slot: x.slot, ten: x.ten }); }
+      hang = [...hang.filter((x) => vatC(x.id).chieu || suc(x) > 0), ...re.values()].sort((a, b) => suc(b) - suc(a)).slice(0, 60);
+      const phan = (x) => x.gia / Math.max(1, x.lt ? von : nv.congHien || 1); // phần ngân sách món này ăn
       // gom dần tới năm món: mỗi vòng lấy món thêm được nhiều sức nhất trên mỗi cống hiến; nhiều chiêu rẻ thường hơn một món đắt
-      const mua = []; let con = nv.congHien, tot = nay; const t0 = Date.now(), het = () => Date.now() - t0 > 75000;
-      for (let v = 0; v < 5 && !het(); v++) {
+      const mua = []; let con = nv.congHien || 0, conLT = von, tot = nay; const t0 = Date.now(), het = () => Date.now() - t0 > 120000;
+      for (let v = 0; v < 6 && !het(); v++) {
         const thuVong = [];
         for (const x of hang) {
-          if (x.gia > con || mua.includes(x) || het()) continue;
-          const ids = [...mua, x].map((y) => y.id), t = await thuBo([...co, ...ids], ids, [1, 3, 6]);
+          if (x.gia > (x.lt ? conLT : con) || mua.some((y) => goc(y.id) === goc(x.id)) || het()) continue;
+          const ids = [...mua, x].map((y) => y.id), t = await thuBo([...co, ...ids], ids, v ? [1, 3, 6] : [2, 6]);
           if (t) thuVong.push({ ...t, x });
         }
-        const thang = thuVong.filter((t) => t.k.thang).sort((a, b) => a.x.gia - b.x.gia)[0];
-        const hon = thang || thuVong.filter((t) => t.k.diem > tot.k.diem + 0.005).sort((a, b) => (b.k.diem - tot.k.diem) / (b.x.gia + 60) - (a.k.diem - tot.k.diem) / (a.x.gia + 60))[0];
-        if (!v) hang = thuVong.sort((a, b) => b.k.diem - a.k.diem).slice(0, 14).map((t) => t.x);
+        const thang = thuVong.filter((t) => t.k.thang).sort((a, b) => phan(a.x) - phan(b.x))[0];
+        const loi_ = (t) => (t.k.diem - tot.k.diem) / (phan(t.x) + 0.15);
+        const hon = thang || thuVong.filter((t) => t.k.diem > tot.k.diem + 0.005).sort((a, b) => loi_(b) - loi_(a))[0];
+        if (!v) hang = thuVong.sort((a, b) => b.k.diem - a.k.diem).slice(0, 16).map((t) => t.x);
         if (!hon) break;
-        mua.push(hon.x); con -= hon.x.gia; tot = hon;
+        mua.push(hon.x); if (hon.x.lt) conLT -= hon.x.gia; else con -= hon.x.gia; tot = hon;
         if (hon.k.thang) break;
       }
       khoThu = { so: hang.length, mon: mua.map((x) => ten(x.id)), diem: tot.k.diem };
       if (!tot.k.thang || !mua.length) return null;
+      if (mua.some((x) => x.lt)) { // mua ở tiệm trước, đủ món rồi về đổi nốt ở Bảo khố và thi
+        for (const x of mua.filter((y) => y.lt)) { timDan.ds = timDan.ds.filter((y) => y.ten !== x.ten); timDan.ds.push({ ten: x.ten, so: 1, slot: x.slot, do: true, thi: true }); }
+        thi.cho = mua.filter((x) => x.lt).map((x) => x.ten); thi.giu = [...thi.cho]; thi.bac = run().tongMon.capBac; thi.chRieng = mua.filter((x) => !x.lt).length;
+        ghi('Khảo hạch: mua ' + thi.cho.join(', ') + (thi.chRieng ? ', rồi đổi ' + mua.filter((x) => !x.lt).map((x) => ten(x.id)).join(', ') + ' ở Bảo khố' : '') + ' thì thi đỗ');
+        return null;
+      }
       for (const x of mua) {
         g.chooseActivity(x.ev); await ngu(900);
         const c = moChon().find((y) => /^Đổi (.+?)(?: \(\d|$)/.exec(sach(y.text))?.[1] === ten(x.id)); if (c) { ghi('Để thi đỗ: ' + sach(c.text)); await chonVa(c); }
@@ -4306,8 +4316,9 @@
     }
     async function manhLenDeThi() {
       const r = run(), nv = r.nhanVat, khoa = [r.seed, r.kiep, nv.canhGioi, nv.tieuCanhGioi, r.tongMon?.capBac].join('|'), co = doCo();
+      if (thi.cho?.every((t) => daCo(t))) thi = { ...thi, khoa: '', cho: null }; // đã mua đủ: xếp lại rồi thi
       if (thi.khoa === khoa && r.nam - thi.nam < 12 && (nv.congHien || 0) < (thi.ch || 0) + 300 && nv.linhThach < Math.max(thi.tien || Infinity, thi.lt * 1.3)) return null;
-      const cu = thi.ten; thi = { khoa, nam: r.nam, ch: nv.congHien || 0, lt: nv.linhThach, tien: 0, ten: '', xepLai: thi.xepLai };
+      const cu = thi.ten; thi = { khoa, nam: r.nam, ch: nv.congHien || 0, lt: nv.linhThach, tien: 0, ten: '', xepLai: thi.xepLai, giu: thi.giu, bac: thi.bac };
       if (cu) timDan.ds = timDan.ds.filter((x) => !(x.thi && x.ten === cu));
       const thuBo = async (ids, them, kieu) => {
         let tot = null;
@@ -4323,6 +4334,7 @@
         if (leo.k.thang) { ghi('Khảo hạch: dò bộ kinh mạch khác thì thắng'); return leo.b; }
         const kho = await khoDeThi(co, leo.k.diem > nay.k.diem ? leo : nay, thuBo);
         if (kho) return kho;
+        if (thi.cho) return null;
         const tien = nv.linhThach * 0.9, tran = Math.max(tien, 1500 * nv.canhGioi), hang = new Map();
         for (const x of await quetTiem((id, gia) => laTrangBi(goc(id)) && !laTa(goc(id)) && !!vatC(id).chieu && (vatC(id).canh_gioi || 0) <= nv.canhGioi && gia <= tran && !co.some((y) => goc(y) === goc(id)), 1.5)) if (!(hang.get(goc(x.id))?.gia <= x.gia)) hang.set(goc(x.id), x);
         const suc = (x) => (vatC(x.id).chieu.uy || 0) * conHieuLuc(x.id);
