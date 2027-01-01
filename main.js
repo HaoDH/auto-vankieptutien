@@ -3325,17 +3325,18 @@
       const r = run(), nv = r.nhanVat;
       if (nv.canhGioi < 1) return;
       const can = canDanDP() ? danCanMua() : nv.linhThach >= 200 ? danTu() : [];
-      if (can.length && vonCo() >= 90 && (r.nam - timDan.nam >= (canDanDP() ? 3 : 10) || vonCo() >= timDan.lt * 1.2 + 100)) them(99.5, 'Tìm chỗ bán đan', 'quét tiệm trong tầm', timNoiBanDan);
+      if (can.length && vonCo() >= 90 && (r.nam - timDan.nam >= (canDanDP() ? 3 : 10) || vonCo() >= timDan.lt * 1.2 + 100)) them(coLoi() && ketBinhCanh() ? 99.83 : 99.5, 'Tìm chỗ bán đan', 'quét tiệm trong tầm', timNoiBanDan);
       if (timDan.ds.some((x) => x.don)) timDan.ds = timDan.ds.filter((x) => !x.don || (x.ky >= kyDon() && soCo(x.ten) < x.so)); // đã mua đủ hoặc đơn đã qua kỳ
       const ds = conMua();
-      for (const x of ds) if (x.slot === r.viTri && x.vao !== undefined && !run().active) { x.bo = true; if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); }
+      for (const x of ds) if (x.slot === r.viTri && x.vao !== undefined && !run().active) { x.bo = true; if (!x.do) timDan.nam = Math.max(timDan.nam, r.nam); if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); }
       timDan.ds = timDan.ds.filter((x) => !x.bo);
       const day = ds.filter((x) => !x.bo && x.slot === r.viTri);
       const tiem = day.length && (g.placeView()?.hoatDong || []).find((h) => laTiem(h.id) && /phuong_thi/.test(h.id));
       if (day.length && g.placeView() && !tiem) { for (const x of day) { x.bo = true; if (x.do) timTB.nam = Math.min(timTB.nam, r.nam - 10); } }
-      if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => x.don || x.tui || (x.do && coLoi()) || (x.dp && tronTu())) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
+      if (tiem && !(day[0].lan >= 3)) return them(day.some((x) => coLoi() && ketBinhCanh() && danBinhCanh().some((d) => d.ten === x.ten)) ? 99.82 : day.some((x) => x.don || x.tui || (x.do && coLoi()) || (x.dp && tronTu())) ? 99.69 : 99.4, 'Vào tiệm mua ' + day[0].ten, tiem.ten, () => { day[0].lan = (day[0].lan || 0) + 1; day[0].vao = run().nam; g.chooseActivity(tiem.id); });
       const xa = ds.filter((x) => !x.bo && x.slot !== r.viTri && diDuoc(x.slot)).sort((a, b) => (b.don || b.dp || b.tui ? 1 : 0) - (a.don || a.dp || a.tui ? 1 : 0) || g.travelYears(a.slot) - g.travelYears(b.slot))[0];
-      if (xa) them(xa.don || xa.tui || (xa.dp && tronTu()) ? 99.685 : xa.do && coLoi() ? 99.662 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
+      const phaNay = (x) => coLoi() && ketBinhCanh() && danBinhCanh().some((d) => d.ten === x?.ten); // một viên đỡ cả chục năm ngồi: đi mua trước khi ngồi tiếp
+      if (xa) them(phaNay(xa) ? 99.82 : xa.don || xa.tui || (xa.dp && tronTu()) ? 99.685 : xa.do && coLoi() ? 99.662 : 99.3, 'Đi mua ' + xa.ten, tt.placeName(xa.slot), () => di(xa.slot, 'mua đan'));
     }
     const laThuoc = (v, loai, nv) => v.loai === 'dan_duoc' && (v.canh_gioi ?? 0) <= nv.canhGioi
       && Array.isArray(v.dung) && v.dung.some((e) => (loai === 'heal' ? e.heal > 0 : e.tam_ma < 0));
@@ -6864,9 +6865,9 @@
     // ---------- Trúc Cơ, Kết Đan: thiếu tiền mua đan phá ải thì đi săn con rơi đồ đắt. Một viên đỡ hàng chục năm ngồi, săn vài năm là đủ ----------
     function dichDanPha() {
       const nv = run().nhanVat; if (nv.canhGioi < 2 || nv.canhGioi > 3 || nv.tieuCanhGioi > 2) return 0;
-      const d = danBinhCanh().filter((x) => x.gia > 0).sort((a, b) => a.gia / a.phan - b.gia / b.phan)[0]; if (!d) return 0;
+      const d = danBinhCanh().filter((x) => x.gia > 0 && vatC(x.id).loai === 'dan_duoc').sort((a, b) => a.gia / a.phan - b.gia / b.phan)[0]; if (!d) return 0;
       const ng = K().bottleneckThreshold(nv) || 0, con = ketBinhCanh() && ng > 0 ? Math.max(0, 1 - (nv.binhCanh || 0) / ng) : 1;
-      return con < 0.15 ? 0 : d.gia / d.phan * con * 1.25;
+      return con < 0.15 ? 0 : d.gia / d.phan * con * 1.5;
     }
     let kiemTien = false, tienNho = { k: '', x: null };
     function dangKiem() {
