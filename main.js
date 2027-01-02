@@ -5,7 +5,7 @@
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
   window.__ttlGiu = new Set(); // món mua để dùng ngay, đừng đem bán
-  window.__ttlBan = '1.49.0'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.49.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -1080,7 +1080,20 @@
     const hienAI = () => { const d = aiDem(); if (oDem) oDem.textContent = d.goi ? 'AI: ' + d.goi + ' lần · ' + d.vao + ' vào / ' + d.ra + ' ra token · ~$' + d.usd.toFixed(4) : ''; };
     const nhatKy = panel.querySelector('div');
     const phanTichEl = panel.querySelector('.ttl-pt');
+    // một chuyến săn gộp thành một dòng trên bảng; từng trận vẫn ghi đủ trong console
+    let chuyenSan = null;
+    const gopSan = (s) => {
+      const nam = run() ? Math.floor(run().nam) : 0;
+      if (/^Truy tìm yêu thú → Đối mặt|^Giao chiến: Truy tìm yêu thú|^Đi tới .*\(săn yêu /.test(s)) return true;
+      const m = /^Săn (.+?) (lấy đồ bán|để hồi lịch luyện)/.exec(s); if (!m) { chuyenSan = null; return false; }
+      if (!chuyenSan || chuyenSan.vi !== m[2] || !chuyenSan.el.isConnected || nam - chuyenSan.nam > 1) { chuyenSan = { vi: m[2], nam, dau: nam, con: {}, el: document.createElement('div') }; nhatKy.prepend(chuyenSan.el); }
+      chuyenSan.con[m[1]] = (chuyenSan.con[m[1]] || 0) + 1; chuyenSan.nam = nam;
+      const c = Object.entries(chuyenSan.con), tong = c.reduce((a, [, n]) => a + n, 0);
+      chuyenSan.el.textContent = 'Năm ' + chuyenSan.dau + (nam > chuyenSan.dau ? '–' + nam : '') + ': Săn ' + tong + ' con ' + m[2] + ' (' + c.map(([t, n]) => t + (n > 1 ? ' ×' + n : '')).join(', ') + ')';
+      return true;
+    };
     const ghi = (s) => {
+      if (gopSan(s)) { console.info('[TTL]', (run() ? 'Năm ' + Math.floor(run().nam) + ': ' : '') + s); return; }
       const d = document.createElement('div');
       d.textContent = (run() ? 'Năm ' + Math.floor(run().nam) + ': ' : '') + s;
       nhatKy.prepend(d);
