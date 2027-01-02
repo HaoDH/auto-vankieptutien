@@ -5,7 +5,7 @@
 (function () {
   // ===== Module hoạt động: hái thuốc, sự kiện có lợi, linh điền, săn yêu, bán linh dược =====
   window.__ttlGiu = new Set(); // món mua để dùng ngay, đừng đem bán
-  window.__ttlBan = '1.49.1'; // số bản đang chạy, hiện ở đầu bảng điều khiển
+  window.__ttlBan = '1.49.2'; // số bản đang chạy, hiện ở đầu bảng điều khiển
   window.__ttlMoRong = function (h) {
     const { g, tt, run, ghi, ngu, bam, diDuoc, di, cfg = {}, vung = () => 'xanh', hoiNL = async () => null, phaAi = () => [], quetSuKien, quetThuoc, nguongHai = () => null } = h;
     const sach = (s) => String(s || '').normalize('NFC').replace(/[\uE000-\uF8FF]/g, '').replace(/\s+/g, ' ').trim();
@@ -5267,7 +5267,7 @@
       return [...new Set([...canKiem, ...(du && !d.pha && !d.toi && !d.tho ? [d.ten] : [])])].filter((t) => !daCo(t));
     };
     // Đơn của tông ở Bảo khố: một đơn được vài trăm cống hiến lẫn công tích, bằng mấy chục năm làm nhiệm vụ lẻ
-    let timDon = -99, donHong = -1;
+    let timDon = -99, donHong = -1, donVang = -99;
     // Mỗi kỳ ba năm một đơn, tính theo kỳ: đọc được đơn kỳ này lẫn kỳ sau, nên kịp mua sẵn. Đơn ghi trong sổ có thể là của kỳ đã qua
     const kyDon = () => Math.floor(run().nam / (loi('balance/sect')?.SECT_ORDER_TERM_YEARS || 3));
     const nhoDon = new Map();
@@ -5353,7 +5353,8 @@
       const don = donTong();
       if (don && !don.thieu && donHong !== don.ky) {
         if (r.viTri === slot && hoatDongCo('ev.bao_kho')) them(99.68, 'Giao đơn của tông', don.ten + ' ×' + don.so, async () => { donHong = don.ky; await giaoDon(); });
-        else if (r.viTri !== slot && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) < don.con) them(99.692, 'Về tông giao đơn', don.ten + ' ×' + don.so, () => di(slot, 'giao đơn của tông'));
+        else if (r.viTri === slot) donVang = r.nam; // bảo khố chưa mở: khỏi quay đi quay lại, hẹn một năm
+        else if (r.viTri !== slot && !(r.nam - donVang >= 0 && r.nam - donVang < 1) && !conMu(slot) && !g.travelBlockReason(slot) && g.travelYears(slot) < don.con) them(99.692, 'Về tông giao đơn', don.ten + ' ×' + don.so, () => di(slot, 'giao đơn của tông'));
       } else if (coLoi() && nv.canhGioi >= 2 && (gom || don?.giao || viecDan() || dichCongHien()?.dot) && timDon !== kyDon() && !timDan.ds.some((y) => y.don) && (don?.thieu || donKy(1)?.thieu)) them(99.67, 'Tìm hàng cho đơn của tông', 'kỳ này và kỳ sau', timHangDon);
       if (r.viTri !== slot) {
         // quá hạn vắng mặt là bị xóa tên: về trước khi hết hạn
@@ -7218,7 +7219,8 @@
       const lauChuaNgoi = r.nam - lanBeQuan >= 15 && ll >= 2;
       const voDuyen = nv.linhCan?.pham === 'vo' && window.__ttlKeHoach.thieuCongPhap(nv, (id) => vatC(id).loai === 'cong_phap'); // ngồi cũng không đột phá được
       // lịch luyện dồn nhiều (vùng đỏ: từ 5, thường: từ 15) thì ngồi trước, trò chuyện và sự kiện đợi được
-      const llDon = !chanBQ && !voDuyen && ll >= (vungTho() === 'do' ? 5 : 15) && hp >= CFG.khiHuyetToiThieu;
+      const ngoiThua = coLoi() && nv.canhGioi >= 1 && nv.canhGioi <= 3 && nv.tieuCanhGioi === 3 && dayTuVi() && !ketBinhCanh();
+      const llDon = !ngoiThua && !chanBQ && !voDuyen && ll >= (vungTho() === 'do' ? 5 : 15) && hp >= CFG.khiHuyetToiThieu;
       if (anToan(r.viTri) && !chanBQ && !voDuyen) {
         if (llDon) them(95, 'Bế quan', 'lịch luyện dồn ' + ll.toFixed(1) + ', ngồi ngay cho khỏi phí thọ', beQuan);
         else if (ll > 0.3) them(hp < CFG.khiHuyetToiThieu ? 80 : lauChuaNgoi ? 89 : ll >= 2 ? 44 : 30 + ll * 6, 'Bế quan', hp < CFG.khiHuyetToiThieu ? 'đang bị thương' : 'còn lịch luyện ' + ll.toFixed(1), beQuan);
@@ -7248,7 +7250,8 @@
       // Nhịp chính từ Luyện Khí: ngồi 5 năm ở chỗ tốt nhất, làm việc khác tối đa 1 năm, rồi ngồi tiếp
       if (nv.canhGioi >= 1 && !(ketBinhCanh() && !ngoiPhaAi()) && !voDuyen && r.nam - xongNgoi >= 1) {
         // tu luyện là chính: việc ngoài (kể cả hái thuốc kiếm tiền) quá hạn thì phải về ngồi, đứng trên mọi việc kiếm tiền
-        const phaiNgoi = r.nam - xongNgoi >= CFG.viecNgoai ? 99.58 : 97;
+        // tu vi đã đầy mà chưa phá được ải thì ngồi thêm không được gì: mọi việc khác đứng trước
+        const phaiNgoi = ngoiThua ? 22 : r.nam - xongNgoi >= CFG.viecNgoai ? 99.58 : 97;
         let day = 0, nha_ = 0;
         const sm = choNgoi();
         try { day = anToan(r.viTri) && !chanBQ ? tvNgoi(r, r.viTri) : 0; } catch (x) { /* không thử được */ }
